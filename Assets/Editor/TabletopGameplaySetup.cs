@@ -81,6 +81,7 @@ public static class TabletopGameplaySetup
                 Require(GameSaveService.SceneId(entry.Key) == entry.Value, "Изменился идентификатор сохранения: " + entry.Value);
             Require(EditorJsonUtility.ToJson(camera) == cameraSettings && EditorJsonUtility.ToJson(rig) == rigSettings,
                 "Настройки камеры должны остаться прежними.");
+            rig.FollowTarget = player.transform;
             Validate(target);
             Require(EditorSceneManager.SaveScene(target), "Не удалось сохранить настольную сцену.");
             var buildScenes = EditorBuildSettings.scenes.Where(scene => scene.path != GameMenuSetup.GamePath).ToList();
@@ -290,6 +291,8 @@ public static class TabletopGameplaySetup
             "На сцене требуется по одному экземпляру основных игровых систем.");
         Require(Components<Camera>(scene).Length == 1 && Components<TabletopCameraRig>(scene).Length == 1 &&
             Components<IsoCameraFollow>(scene).Length == 0, "На сцене должна остаться только настольная камера.");
+        Require(Components<TabletopCameraRig>(scene).Single().FollowTarget == Components<PlayerToken>(scene).Single().transform,
+            "Настольная камера должна быть закреплена на фишке игрока.");
         var cities = Components<CityManager>(scene).Single().AllCities;
         Require(cities.Count == 18 && cities.All(city => city != null && city.Data != null), "Требуются данные восемнадцати городов.");
         var paths = Components<PathCellInitializer>(scene);

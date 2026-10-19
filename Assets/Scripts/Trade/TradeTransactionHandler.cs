@@ -10,7 +10,7 @@ public static class TradeTransactionHandler
         if (!ValidRequest(cityItem, quantity, city, playerInventory)) return false;
 
         // Вычисление не расходует модификаторы до проверки сделки.
-        totalCost = CalculateTransactionCost(cityItem, quantity, true, playerStats);
+        totalCost = GetTransactionPrice(cityItem, quantity, true, playerStats);
         int totalWeight = cityItem.item.weight * quantity;
 
         if (!CanBuy(cityItem, quantity, totalCost, totalWeight, city, playerInventory))
@@ -32,8 +32,7 @@ public static class TradeTransactionHandler
         if (!ValidRequest(cityItem, quantity, city, playerInventory)) return false;
 
         // Полная выручка, включая фиксированный бонус, должна быть у города.
-        totalValue = CalculateTransactionCost(cityItem, quantity, false, playerStats)
-            + (TradeCardModifiers.Instance?.PendingSaleBonus ?? 0);
+        totalValue = GetTransactionPrice(cityItem, quantity, false, playerStats);
 
         if (!CanSell(cityItem, quantity, totalValue, city, playerInventory))
         {
@@ -45,6 +44,16 @@ public static class TradeTransactionHandler
         TradeCardModifiers.Instance?.ConsumeSaleBonus();
         ExecuteSellTransaction(cityItem, quantity, totalValue, city, playerInventory);
         return true;
+    }
+
+    /// <summary>Стоимость следующей сделки для UI, без изменения рынка и расходования бонусов.</summary>
+    public static int GetTransactionPrice(CityData.CityItem cityItem, int quantity,
+        bool isBuying, PlayerStats playerStats)
+    {
+        if (cityItem?.item == null || quantity <= 0) return 0;
+
+        return CalculateTransactionCost(cityItem, quantity, isBuying, playerStats)
+            + (isBuying ? 0 : (TradeCardModifiers.Instance?.PendingSaleBonus ?? 0));
     }
 
     // Расчёт стоимости не меняет рынок и не расходует одноразовые бонусы.

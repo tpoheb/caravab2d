@@ -1,24 +1,36 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>Независимое управление обзором настольной игровой карты.</summary>
+/// <summary>Следит за фишкой игрока с фиксированным ракурсом и управляемым масштабом.</summary>
 [ExecuteAlways]
 [RequireComponent(typeof(Camera))]
 public sealed class TabletopCameraRig : MonoBehaviour
 {
-    [Header("Table View")]
+    [Header("Слежение за игроком")]
+    [SerializeField] private Transform _followTarget;
+    [SerializeField] private Vector3 _followOffset = new Vector3(0, .45f, 0);
+
+    [Header("Обзор доски вне Play Mode")]
     [SerializeField] private Vector3 _target = new Vector3(0, .25f, 0);
+
+    [Header("Ракурс и масштаб")]
     [SerializeField, Range(30, 89)] private float _pitch = 52;
     [SerializeField] private float _yaw;
     [SerializeField, Range(8, 42)] private float _distance = 28;
     [SerializeField, Range(25, 60)] private float _fieldOfView = 36;
     [SerializeField] private bool _orthographic;
 
-    [Header("View Controls")]
-    [SerializeField] private float _rotationSpeed = .18f;
-    [SerializeField] private float _panSpeed = .018f;
-    [SerializeField] private float _keyboardSpeed = 7;
+    [Header("Масштабирование колесом")]
+    [Tooltip("Чувствительность приближения и отдаления. Уменьшите значение для более медленного масштаба.")]
+    [SerializeField, Min(0), InspectorName("Скорость колеса")] private float _zoomSpeed = .0012f;
+
     private Camera _camera;
+
+    public Transform FollowTarget
+    {
+        get => _followTarget;
+        set { _followTarget = value; ApplyView(); }
+    }
 
     private void OnEnable() { _camera = GetComponent<Camera>(); ApplyView(); }
     private void LateUpdate()
@@ -37,35 +49,10 @@ public sealed class TabletopCameraRig : MonoBehaviour
     }
     private void ReadInput()
     {
-        var keyboard = Keyboard.current;
-        if (keyboard != null)
-        {
-            if (keyboard.homeKey.wasPressedThisFrame || keyboard.digit1Key.wasPressedThisFrame) ResetView();
-            if (keyboard.digit2Key.wasPressedThisFrame) TopView();
-            float x = (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed ? 1 : 0) -
-                (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed ? 1 : 0);
-            float z = (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed ? 1 : 0) -
-                (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed ? 1 : 0);
-            Pan(new Vector2(x, z) * (_keyboardSpeed * Time.unscaledDeltaTime));
-        }
         var mouse = Mouse.current;
         if (mouse == null) return;
-        var delta = mouse.delta.ReadValue();
-        if (mouse.rightButton.isPressed)
-        {
-            _yaw += delta.x * _rotationSpeed;
-            _pitch -= delta.y * _rotationSpeed;
-        }
-        if (mouse.middleButton.isPressed) Pan(-delta * (_panSpeed * _distance / 28));
         // Экспоненциальный масштаб одинаково работает с мышью и плавным скроллом.
-        _distance *= Mathf.Exp(-mouse.scroll.ReadValue().y * .0012f);
-    }
-    private void Pan(Vector2 delta)
-    {
-        var orientation = Quaternion.Euler(0, _yaw, 0);
-        _target += orientation * new Vector3(delta.x, 0, delta.y);
-        _target.x = Mathf.Clamp(_target.x, -12, 12);
-        _target.z = Mathf.Clamp(_target.z, -7, 7);
+        _distance *= Mathf.Exp(-mouse.scroll.ReadValue().y * _zoomSpeed);
     }
     public void ApplyView()
     {
@@ -73,7 +60,10 @@ public sealed class TabletopCameraRig : MonoBehaviour
         _pitch = Mathf.Clamp(_pitch, 30, 89); _distance = Mathf.Clamp(_distance, 8, 42);
         var rotation = Quaternion.Euler(_pitch, _yaw, 0);
         float aspectScale = Mathf.Max(1, (16f / 9) / Mathf.Max(.1f, _camera.aspect));
-        transform.SetPositionAndRotation(_target - rotation * Vector3.forward * (_distance * aspectScale), rotation);
+        // В игре центр всегда связан с игроком, включая переходы и загрузку сохранения.
+        var target = Application.isPlaying && _followTarget != null
+            ? _followTarget.position + _followOffset : _target;
+        transform.SetPositionAndRotation(target - rotation * Vector3.forward * (_distance * aspectScale), rotation);
         _camera.fieldOfView = _fieldOfView;
         _camera.orthographic = _orthographic;
         _camera.orthographicSize = _distance * .32f * aspectScale;

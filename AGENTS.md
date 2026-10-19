@@ -2,6 +2,10 @@
 
 This file provides guidance to agents working in this repository. Technical documentation was synchronized with code on 2026-10-06; cards, UI, saves and deferred city effects were updated on 2026-10-18; always verify behavior against `.cs` files.
 
+## Git
+
+- Основная ветка разработки и синхронизации с GitHub — `master1`.
+
 ## Stack
 
 - Unity 6 (6000.4.0f1), C#. Game "1000 Дорог" uses URP 17.4.0; HDRP 17.4.0 is installed but unused by game code.
@@ -9,6 +13,8 @@ This file provides guidance to agents working in this repository. Technical docu
 - Build, run and checks go through Unity Editor (`caravan2d.slnx`). No npm/CLI game scripts.
 
 ## Checks
+
+- Не создавать дубли или изолированные физические копии проекта без предварительного одобрения пользователя. Если проверка требует отдельной копии, передать пользователю шаги проверки в его Unity Editor.
 
 - Unity Test Framework 1.6.0 is installed; there are no project NUnit `[Test]` / `[UnityTest]` suites.
 - Real Editor checks exist in [CardSystemChecks.cs](Assets/Editor/Tests/CardSystemChecks.cs). Run **Tools → Проверки → Фазы хода, колода и общий рынок**, or Unity `-batchmode -nographics -projectPath <project> -executeMethod CardSystemChecks.Run -quit -logFile <log>` when no other Editor has the project open.

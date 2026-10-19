@@ -17,6 +17,10 @@ public class ItemUI : MonoBehaviour
     [SerializeField] private GameObject arrowUp;   // зелёная стрелка ↑ (Image/Sprite)
     [SerializeField] private GameObject arrowDown; // красная стрелка ↓
 
+    private TradeSystem _tradeSystem;
+    private int? _displayedBuyPrice;
+    private int? _displayedSellPrice;
+
     // Свойство для доступа к данным (делаем его сериализованным, если нужно для отладки)
     public CityData.CityItem CityItem { get; private set; }
 
@@ -30,6 +34,9 @@ public class ItemUI : MonoBehaviour
         TradeSystem tradeSystem) // Теперь принимаем TradeSystem
     {
         this.CityItem = cityItem;
+        _tradeSystem = tradeSystem;
+        _displayedBuyPrice = null;
+        _displayedSellPrice = null;
         
         // --- Обновление визуальных данных ---
         
@@ -67,9 +74,7 @@ public class ItemUI : MonoBehaviour
         cityStock.text = CityItem.stock.ToString();
         playerStock.text = currentPlayerStock.ToString();
 
-        // Обновляем цены (обращаемся к нашим новым свойствам buyPrice и sellPrice)
-        cityBuyPrice.text = CityItem.buyPrice.ToString();
-        citySellPrice.text = CityItem.sellPrice.ToString();
+        RefreshPrices();
         
         // Обновляем текст средней цены (если он привязан в инспекторе)
         if (playerAveragePriceText != null)
@@ -83,6 +88,30 @@ public class ItemUI : MonoBehaviour
         if (arrowUp != null)   arrowUp.SetActive(CityItem.demand == DemandLevel.High);
         if (arrowDown != null) arrowDown.SetActive(CityItem.demand == DemandLevel.Low);
         // ────
+    }
+
+    private void LateUpdate()
+    {
+        // Карты и характеристики могут изменить цену, пока торговля открыта.
+        if (CityItem != null) RefreshPrices();
+    }
+
+    private void RefreshPrices()
+    {
+        int buyPrice = _tradeSystem != null ? _tradeSystem.GetUnitPrice(CityItem, true) : CityItem.buyPrice;
+        int sellPrice = _tradeSystem != null ? _tradeSystem.GetUnitPrice(CityItem, false) : CityItem.sellPrice;
+
+        // Не перестраиваем текст каждый кадр, если цена не изменилась.
+        if (_displayedBuyPrice != buyPrice)
+        {
+            cityBuyPrice.text = $"<size=60%>Купить 1 шт.</size>\n{buyPrice}";
+            _displayedBuyPrice = buyPrice;
+        }
+        if (_displayedSellPrice != sellPrice)
+        {
+            citySellPrice.text = $"<size=60%>Продать 1 шт.</size>\n{sellPrice}";
+            _displayedSellPrice = sellPrice;
+        }
     }
 
     /// <summary>

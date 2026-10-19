@@ -35,7 +35,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: -131.18536, y: 0}
-  m_SizeDelta: {x: 147.63, y: 40}
+  m_SizeDelta: {x: 147.63, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &456715626674847015
 CanvasRenderer:
@@ -65,7 +65,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: cost
+  m_text: "<size=60%>Купить 1 шт.</size>\n0"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 82a87514a01e96d49bbcb9db7def99c9, type: 2}
   m_sharedMaterial: {fileID: -5165170686860256496, guid: 82a87514a01e96d49bbcb9db7def99c9, type: 2}
@@ -1138,7 +1138,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 123.21901, y: -0.09490967}
-  m_SizeDelta: {x: 156.2, y: 40}
+  m_SizeDelta: {x: 156.2, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2352924552505933202
 CanvasRenderer:
@@ -1168,7 +1168,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Cost
+  m_text: "<size=60%>Продать 1 шт.</size>\n0"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 82a87514a01e96d49bbcb9db7def99c9, type: 2}
   m_sharedMaterial: {fileID: -5165170686860256496, guid: 82a87514a01e96d49bbcb9db7def99c9, type: 2}

@@ -188,7 +188,7 @@ public static class TabletopCameraStudySetup
         title.name = "Title";
         title.rectTransform.anchorMin = title.rectTransform.anchorMax = title.rectTransform.pivot = new Vector2(0, 1);
         title.rectTransform.anchoredPosition = new Vector2(28, -22);
-        var hint = ui.Label(root.transform, "Колесо — масштаб   ·   ПКМ — поворот   ·   СКМ / WASD — сдвиг   ·   1 / 2 — ракурсы   ·   Home — сброс",
+        var hint = ui.Label(root.transform, "Колесо — приближение / отдаление   ·   Камера следует за игроком",
             Vector2.zero, new Vector2(1800, 45), 23);
         hint.name = "Controls";
         hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = hint.rectTransform.pivot = new Vector2(.5f, 0);

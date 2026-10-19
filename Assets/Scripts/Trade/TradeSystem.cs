@@ -65,6 +65,10 @@ public class TradeSystem : MonoBehaviour
         Debug.Log($"Открытие торговли с городом: {_currentCity.CityName}");
     }
 
+    /// <summary>Цена одной единицы с учётом торга и активных карточных бонусов.</summary>
+    public int GetUnitPrice(CityData.CityItem cityItem, bool isBuying)
+        => TradeTransactionHandler.GetTransactionPrice(cityItem, 1, isBuying, playerStats);
+
     // --- Методы, вызываемые UI-кнопками ---
     public void BuyItem(CityData.CityItem cityItem, int quantity)
     {
