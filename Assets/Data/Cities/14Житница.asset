@@ -73,7 +73,8 @@ MonoBehaviour:
     currentBuyPrice: 111
     minBuyPrice: 55.5
     maxBuyPrice: 222
-    demand: 0
+    baseDemand: 1
+    demand: 1
     baseSellPrice: 85
     currentSellPrice: 85
     minSellPrice: 42.5
@@ -164,7 +165,8 @@ MonoBehaviour:
     currentBuyPrice: 8
     minBuyPrice: 4
     maxBuyPrice: 16
-    demand: 0
+    baseDemand: -1
+    demand: -1
     baseSellPrice: 5
     currentSellPrice: 5
     minSellPrice: 2.5

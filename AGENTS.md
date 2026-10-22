@@ -2,6 +2,11 @@
 
 This file provides guidance to agents working in this repository. Technical documentation was synchronized with code on 2026-10-06; cards, UI, saves and deferred city effects were updated on 2026-10-18; always verify behavior against `.cs` files.
 
+## Порядок работы с пользователем
+
+- Прежде чем переходить к реализации, подробно объяснять пользователю принципы предлагаемого решения: как оно будет работать, почему выбран этот подход и какие есть существенные ограничения или риски.
+- Заранее описывать планируемую реализацию: затрагиваемые системы и файлы, последовательность изменений, ожидаемое поведение и способ проверки результата. Переходить к изменениям после этого объяснения.
+
 ## Git
 
 - Основная ветка разработки и синхронизации с GitHub — `master1`.
@@ -68,6 +73,7 @@ This file provides guidance to agents working in this repository. Technical docu
 
 ## Code style
 
+- Использовать английские имена объектов Unity (GameObject), отображаемые в Hierarchy и Inspector, включая объекты сцен, префабов и создаваемые во время игры.
 - Main game systems use the global namespace; preserve existing explicit namespaces where present.
 - Russian comments, logs and Inspector labels. Prefer `_camelCase` private fields, PascalCase public members and `[SerializeField] private` dependencies.
 - Prefer static logic taking dependencies as parameters where appropriate (see TradeTransactionHandler). Verify side effects and Unity dependencies before calling a helper from background planning.

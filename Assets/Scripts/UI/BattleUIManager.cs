@@ -90,7 +90,7 @@ public class BattleUIManager : MonoBehaviour
         obj.transform.SetParent(endTurnButton.transform, false);
         phaseText = obj.AddComponent<TextMeshProUGUI>();
         phaseText.font = template.font;
-        phaseText.fontSize = 18;
+        phaseText.fontSize = 16;
         phaseText.alignment = TextAlignmentOptions.Center;
         phaseText.raycastTarget = false;
         var rect = phaseText.rectTransform;

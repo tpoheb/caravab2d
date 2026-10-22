@@ -21,9 +21,6 @@ public class PauseMenuController : MonoBehaviour
     private GameObject _overlay;
     private GameObject _menuPanel;
     private GameObject _quitPanel;
-    private Button _openButton;
-    private Button _cityHandButton;
-    private TMP_Text _cityHandLabel;
     private Button _resumeButton;
     private Button _cancelQuitButton;
     private GameObject _previousSelection;
@@ -56,7 +53,6 @@ public class PauseMenuController : MonoBehaviour
 
     private void Update()
     {
-        RefreshCityHandButton();
         if (ApplicationFlow.Instance != null && ApplicationFlow.Instance.BlocksPauseInput) return;
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             TogglePause();
@@ -98,8 +94,6 @@ public class PauseMenuController : MonoBehaviour
         _paused = true;
         Time.timeScale = 0f;
         AudioListener.pause = true;
-        _openButton.gameObject.SetActive(false);
-        RefreshCityHandButton();
         _overlay.SetActive(true);
         _menuPanel.SetActive(true);
         _quitPanel.SetActive(false);
@@ -114,8 +108,6 @@ public class PauseMenuController : MonoBehaviour
         Time.timeScale = _previousTimeScale;
         AudioListener.pause = _previousAudioPause;
         if (_overlay != null) _overlay.SetActive(false);
-        if (_openButton != null) _openButton.gameObject.SetActive(true);
-        RefreshCityHandButton();
         Select(_previousSelection != null && _previousSelection.activeInHierarchy
             ? _previousSelection : null);
         _previousSelection = null;
@@ -175,19 +167,6 @@ public class PauseMenuController : MonoBehaviour
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(target);
     }
 
-    private void RefreshCityHandButton()
-    {
-        if (_cityHandButton == null) return;
-        var hand = HandManager.Instance;
-        bool visible = !_paused && hand != null && GameManager.Instance != null &&
-            GameManager.Instance.State == GameState.InCity &&
-            (ApplicationFlow.Instance == null || !ApplicationFlow.Instance.BlocksPauseInput);
-        _cityHandButton.gameObject.SetActive(visible);
-        if (!visible) return;
-        string label = hand.IsCityHandOpen ? "Скрыть карты" : $"Карты ({hand.CardCount})";
-        if (_cityHandLabel.text != label) _cityHandLabel.text = label;
-    }
-
     private void BuildUI()
     {
         var root = new GameObject("Меню паузы — Canvas", typeof(RectTransform),
@@ -201,23 +180,6 @@ public class PauseMenuController : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
-
-        _openButton = CreateButton(root.transform, "Пауза", "Пауза  ·  Esc", Vector2.zero,
-            new Vector2(180f, 52f), Pause);
-        var openRect = (RectTransform)_openButton.transform;
-        openRect.anchorMin = openRect.anchorMax = new Vector2(0f, 1f);
-        openRect.pivot = new Vector2(0f, 1f);
-        openRect.anchoredPosition = new Vector2(24f, -24f);
-        _openButton.navigation = new Navigation { mode = Navigation.Mode.None };
-
-        _cityHandButton = CreateButton(root.transform, "Карты в городе", "Карты", Vector2.zero,
-            new Vector2(180f, 52f), () => { HandManager.Instance?.ToggleCityHand(); RefreshCityHandButton(); });
-        var handRect = (RectTransform)_cityHandButton.transform;
-        handRect.anchorMin = handRect.anchorMax = handRect.pivot = new Vector2(0f, 1f);
-        handRect.anchoredPosition = new Vector2(24f, -88f);
-        _cityHandButton.navigation = new Navigation { mode = Navigation.Mode.None };
-        _cityHandLabel = _cityHandButton.GetComponentInChildren<TMP_Text>();
-        _cityHandButton.gameObject.SetActive(false);
 
         var overlay = CreateRect("Затемнение и блокировка ввода", root.transform);
         Stretch(overlay);

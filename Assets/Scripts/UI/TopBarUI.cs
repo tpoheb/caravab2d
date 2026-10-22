@@ -7,6 +7,8 @@ public class TopBarUI : MonoBehaviour
     [Header("UI Elements")]
     [SerializeField] private GameObject panel;
     [SerializeField] private TextMeshProUGUI moneyText;
+    [Tooltip("Кнопка паузы. Если не назначена, используется дочерний объект EscButton.")]
+    [SerializeField] private Button _escButton;
 
     [Header("Кнопка карты")]
     [SerializeField] private Button mapButton;
@@ -28,6 +30,7 @@ public class TopBarUI : MonoBehaviour
 
     private void Start()
     {
+        SetupPauseButton();
         // Кнопка открытия карты
         if (mapButton != null)
             mapButton.onClick.AddListener(OpenMap);
@@ -73,10 +76,46 @@ public class TopBarUI : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (_escButton != null)
+            _escButton.onClick.RemoveListener(OpenPauseMenu);
         if (mapButton != null)
             mapButton.onClick.RemoveListener(OpenMap);
         if (journalButton != null)
             journalButton.onClick.RemoveListener(OpenJournal);
+    }
+
+    private void SetupPauseButton()
+    {
+        if (_escButton == null)
+        {
+            // Топбар или его кнопки могут быть скрыты при запуске.
+            foreach (var child in GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name != "EscButton") continue;
+                _escButton = child.GetComponent<Button>();
+                if (_escButton == null)
+                    _escButton = child.gameObject.AddComponent<Button>();
+                break;
+            }
+        }
+        if (_escButton == null) return;
+
+        var graphic = _escButton.GetComponent<Graphic>();
+        if (graphic != null)
+        {
+            graphic.raycastTarget = true;
+            if (_escButton.targetGraphic == null)
+                _escButton.targetGraphic = graphic;
+        }
+
+        _escButton.onClick.RemoveListener(OpenPauseMenu);
+        _escButton.onClick.AddListener(OpenPauseMenu);
+    }
+
+    private void OpenPauseMenu()
+    {
+        if (ApplicationFlow.Instance != null && ApplicationFlow.Instance.BlocksPauseInput) return;
+        PauseMenuController.Instance?.Pause();
     }
 
     public void OpenPanel()

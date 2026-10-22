@@ -33,8 +33,11 @@ public class CityData : ScriptableObject
         public float minBuyPrice;
         public float maxBuyPrice;
 
-        // Спрос теперь вычисляется автоматически через UpdateDemand(),
-        // поэтому скрываем поле от ручного редактирования в Inspector.
+        [Header("Спрос по балансу")]
+        [Tooltip("Low — город производит товар, High — дефицит, Normal — обычный рынок.")]
+        public DemandLevel baseDemand = DemandLevel.Normal;
+
+        // Текущий спрос для существующих стрелок UI рассчитывается автоматически.
         [HideInInspector]
         public DemandLevel demand = DemandLevel.Normal;
 
@@ -63,15 +66,14 @@ public class CityData : ScriptableObject
         }
 
         /// <summary>
-        /// Автоматически пересчитывает уровень спроса на основе отклонения
-        /// текущей цены покупки от базовой. Если цена выросла/упала более чем
-        /// на DemandThreshold, выставляется High/Low, иначе Normal.
+        /// При отклонении цены на DemandThreshold показывает динамический спрос.
+        /// В обычном диапазоне возвращает спрос города из таблицы баланса.
         /// </summary>
         public void UpdateDemand()
         {
             if (baseBuyPrice <= 0f)
             {
-                demand = DemandLevel.Normal;
+                demand = baseDemand;
                 return;
             }
 
@@ -82,7 +84,7 @@ public class CityData : ScriptableObject
             else if (deviation <= -DemandThreshold)
                 demand = DemandLevel.Low;
             else
-                demand = DemandLevel.Normal;
+                demand = baseDemand;
         }
 
         public void RegeneratePrice()

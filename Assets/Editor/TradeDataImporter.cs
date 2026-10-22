@@ -65,6 +65,7 @@ namespace Editor
 
             var itemByName = new Dictionary<string, Item>();
             var cityByName = new Dictionary<string, CityData>();
+            var baseDemandByCity = new Dictionary<string, Dictionary<Item, DemandLevel>>();
             
             int processedRows = 0;
             int skippedRows   = 0;
@@ -142,7 +143,14 @@ namespace Editor
                         }
                         else
                         {
-                            // Город существует. ОЧИЩАЕМ его, а не удаляем сам файл.
+                            // Сохраняем спрос из баланса при импорте CSV без этой колонки.
+                            var savedDemand = new Dictionary<Item, DemandLevel>();
+                            foreach (var entry in city.items)
+                            {
+                                if (entry != null && entry.item != null)
+                                    savedDemand[entry.item] = entry.baseDemand;
+                            }
+                            baseDemandByCity[cityName] = savedDemand;
                             city.items.Clear();
                             EditorUtility.SetDirty(city);
                         }
@@ -155,6 +163,9 @@ namespace Editor
                     float sellPrice = TryParseFloat(parts[ColSellPrice], 8f);
 
                     var cityItem = new CityData.CityItem { item = item };
+                    if (baseDemandByCity.TryGetValue(cityName, out var savedDemandByItem) &&
+                        savedDemandByItem.TryGetValue(item, out var savedBaseDemand))
+                        cityItem.baseDemand = savedBaseDemand;
                     cityItem.stock            = TryParseInt(parts[ColStock], DefaultStock);
                     cityItem.baseBuyPrice     = buyPrice;
                     cityItem.currentBuyPrice  = buyPrice;
@@ -178,7 +189,7 @@ namespace Editor
                         if (parts.Length > ColDemand)
                         {
                             string demandStr = parts[ColDemand].Trim().ToLowerInvariant();
-                            cityItem.demand = demandStr switch
+                            cityItem.baseDemand = demandStr switch
                             {
                                 "high" or "1" or "высокий" => DemandLevel.High,
                                 "low" or "-1" or "низкий" => DemandLevel.Low,
@@ -197,6 +208,7 @@ namespace Editor
                         cityItem.regenRate    = DefaultRegenRate;
                     }
 
+                    cityItem.UpdateDemand();
                     city.items.Add(cityItem);
                     EditorUtility.SetDirty(city);
                     processedRows++;

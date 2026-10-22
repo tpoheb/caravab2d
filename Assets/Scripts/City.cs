@@ -45,8 +45,7 @@ public class City : MonoBehaviour
             RuntimeData = Instantiate(sourceData);
             RuntimeData.name = sourceData.name + "_RuntimeCopy";
 
-            // Спрос пересчитывается автоматически на основе цен,
-            // ручные значения из ассета не должны влиять на стрелки.
+            // Инициализируем стрелки из базового спроса города и текущих цен.
             if (RuntimeData.items != null)
             {
                 foreach (var item in RuntimeData.items)

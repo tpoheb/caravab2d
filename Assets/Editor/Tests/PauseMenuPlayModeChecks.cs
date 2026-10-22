@@ -128,10 +128,10 @@ public static class PauseMenuPlayModeChecks
                     Require(_game.State == _initialState && _game.TurnNumber == _initialTurn &&
                         _inventory.Money == _initialMoney, "Продолжение не должно расходовать личный ход.");
                     Escape(false);
-                    Get<Button>(_pause, "_openButton").onClick.Invoke();
+                    _pause.Pause();
                     Get<Button>(_pause, "_resumeButton").onClick.Invoke();
-                    Require(!PauseMenuController.IsPaused, "Экранные кнопки должны открывать и закрывать паузу.");
-                    Get<Button>(_pause, "_openButton").onClick.Invoke();
+                    Require(!PauseMenuController.IsPaused, "Вызов паузы и кнопка продолжения должны открывать и закрывать меню.");
+                    _pause.Pause();
                     _pause.RequestQuit();
                     _pause.ConfirmQuit();
                     Require(!PauseMenuController.IsPaused && Time.timeScale == 1f,

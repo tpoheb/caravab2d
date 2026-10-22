@@ -298,6 +298,8 @@ public partial class HandManager : MonoBehaviour
     {
         if (PauseMenuController.IsPaused || GameManager.Instance == null ||
             GameManager.Instance.State != GameState.InCity) return;
+        // Явный запрос открытия не сбрасывается при первом обновлении в городе.
+        _wasInCity = true;
         _cityHandOpen = !_cityHandOpen;
         RefreshUI();
     }

@@ -387,24 +387,19 @@ public static class GameMenuPlayModeChecks
     {
         var hand = HandManager.Instance;
         var panel = Get<Transform>(hand, "handTransform").gameObject;
-        var pauseRect = (RectTransform)Get<Button>(pause, "_openButton").transform;
-        Require(pauseRect.anchorMin == new Vector2(0, 1) && pauseRect.pivot == new Vector2(0, 1) &&
-            pauseRect.anchoredPosition.x > 0 && pauseRect.anchoredPosition.y < 0,
-            "Пауза должна находиться у левого верхнего края.");
         Require(!panel.activeSelf && !hand.IsCityHandOpen, "При въезде в город рука закрыта.");
         int count = hand.CardCount;
-        var button = Get<Button>(pause, "_cityHandButton");
-        button.onClick.Invoke();
-        Require(panel.activeSelf && hand.IsCityHandOpen, "Кнопка карт должна открывать руку в городе.");
+        hand.ToggleCityHand();
+        Require(panel.activeSelf && hand.IsCityHandOpen, "Вызов руки должен открывать карты в городе.");
         hand.RefreshUI();
         Require(panel.activeSelf && hand.CardCount == count, "Обновление руки не закрывает её и не расходует карты.");
         pause.Pause();
         hand.ToggleCityHand();
-        Require(!button.gameObject.activeSelf && panel.activeSelf && hand.IsCityHandOpen,
-            "Пауза скрывает кнопку карт и блокирует переключение руки.");
-        pause.Resume(); button.onClick.Invoke();
+        Require(panel.activeSelf && hand.IsCityHandOpen,
+            "Пауза блокирует переключение руки.");
+        pause.Resume(); hand.ToggleCityHand();
         Require(!panel.activeSelf && !hand.IsCityHandOpen && hand.CardCount == count,
-            "Повторное нажатие скрывает руку, сохраняя карты.");
+            "Повторный вызов скрывает руку, сохраняя карты.");
     }
 
     private static void PrepareCaravan()

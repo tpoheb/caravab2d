@@ -14,6 +14,8 @@ public class CityPanel : MonoBehaviour
     [SerializeField] private Button hireTeamButton;
     [SerializeField] private Button buyGoodsButton;
     [SerializeField] private Button guildButton;
+    [Tooltip("Кнопка руки. Если не назначена, используется дочерний объект HandCard.")]
+    [SerializeField] private Button _handCardButton;
     [SerializeField] private TMP_Text cityNameText;
     [SerializeField] private TMP_Text cityInfoText;
     [SerializeField] private TMP_Text cityRumorsText;
@@ -27,7 +29,17 @@ public class CityPanel : MonoBehaviour
     private City _currentCity;
     private readonly List<Button> _pathButtons = new List<Button>();
 
-    private void Awake() => ValidateReferences();
+    private void Awake()
+    {
+        ValidateReferences();
+        SetupHandCardButton();
+    }
+
+    private void OnDestroy()
+    {
+        if (_handCardButton != null)
+            _handCardButton.onClick.RemoveListener(OnHandCardClicked);
+    }
 
     public void OpenPanel(City city)
     {
@@ -119,6 +131,7 @@ public class CityPanel : MonoBehaviour
 
     private void SetupActionButtons()
     {
+        SetupHandCardButton();
         hireTeamButton.onClick.RemoveAllListeners();
         buyGoodsButton.onClick.RemoveAllListeners();
 
@@ -134,6 +147,40 @@ public class CityPanel : MonoBehaviour
             if (isCapital)
                 guildButton.onClick.AddListener(OnGuildClicked);
         }
+    }
+
+    private void SetupHandCardButton()
+    {
+        if (_handCardButton == null)
+        {
+            // Ищем также среди неактивных объектов скрытой панели города.
+            foreach (var child in GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name != "HandCard") continue;
+                _handCardButton = child.GetComponent<Button>();
+                if (_handCardButton == null)
+                    _handCardButton = child.gameObject.AddComponent<Button>();
+                break;
+            }
+        }
+        if (_handCardButton == null) return;
+
+        var graphic = _handCardButton.GetComponent<Graphic>();
+        if (graphic != null)
+        {
+            graphic.raycastTarget = true;
+            if (_handCardButton.targetGraphic == null)
+                _handCardButton.targetGraphic = graphic;
+        }
+        // Повторное открытие города не должно добавлять второй обработчик.
+        _handCardButton.onClick.RemoveListener(OnHandCardClicked);
+        _handCardButton.onClick.AddListener(OnHandCardClicked);
+    }
+
+    private void OnHandCardClicked()
+    {
+        if (_currentCity == null) return;
+        HandManager.Instance?.ToggleCityHand();
     }
 
     private void OnHireTeamClicked()
