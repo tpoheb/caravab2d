@@ -46,6 +46,7 @@
 
 | Документ | Назначение |
 |---|---|
+| [DEBUG_AUTO_TESTS.md](DEBUG_AUTO_TESTS.md) | Общий запуск автотестов, JSON-отчёт и batchmode |
 | [MENU_AND_SAVES.md](MENU_AND_SAVES.md) | Главное меню, загрузка, настройки и автосохранение |
 | [TABLETOP_CAMERA_STUDY.md](TABLETOP_CAMERA_STUDY.md) | Отдельный визуальный макет для подбора настольного ракурса |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | FSM, зависимости, ход игрока и ИИ, общий рынок |

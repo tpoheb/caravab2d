@@ -16,6 +16,31 @@ public partial class ShadowEffectManager : MonoBehaviour
     // ── Стек временных эффектов ──────────────────────────────────────────
     private readonly List<ActiveEffect> _activeEffects = new List<ActiveEffect>();
 
+    // Снимок для интерфейса: просмотр не изменяет эффекты или данные карты.
+    public readonly struct EffectSnapshot
+    {
+        public readonly string Name;
+        public readonly ShadowEffectType Type;
+        public readonly int Value, RemainingTurns;
+        public EffectSnapshot(string name, ShadowEffectType type, int value, int remainingTurns)
+        { Name = name; Type = type; Value = value; RemainingTurns = remainingTurns; }
+    }
+
+    public EffectSnapshot[] GetActiveEffects()
+    {
+        var result = new EffectSnapshot[_activeEffects.Count];
+        for (int i = 0; i < result.Length; i++)
+        {
+            var effect = _activeEffects[i];
+            result[i] = new EffectSnapshot(effect.Data.cardName, effect.Data.effectType,
+                effect.Data.value, effect.RemainingTurns);
+        }
+        return result;
+    }
+
+    public bool HasPendingWagePenalty => _wagePenaltyActive;
+    public float PendingCityTradeBonus => _bonusTradePercent;
+
     // Карты нового набора меняют только атаку; сумма нужна для разовых боевых защит.
     public int AttackModifier
     {

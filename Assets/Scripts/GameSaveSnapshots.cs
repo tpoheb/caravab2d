@@ -16,8 +16,8 @@ public partial class GameManager
         var data = new CaravanSaveData
         {
             savedAt = DateTime.UtcNow.ToString("O"), turn = TurnNumber, phase = State,
-            pendingBattle = _pendingBattle, choosingDice = _awaitingDiceChoice,
-            selectedDice = _selectedDiceValue ?? 0, statsAsset = catalog.Id(playerStats),
+            pendingBattle = Encounter.PendingBattle, choosingDice = Encounter.IsChoosingDice,
+            selectedDice = Encounter.SelectedDiceValue ?? 0, statsAsset = catalog.Id(playerStats),
             randomState = UnityEngine.Random.state
         };
         playerInventory.CaptureSave(data, catalog);
@@ -86,10 +86,9 @@ public partial class GameManager
         GameSaveService.Find<StorySystem.StoryStateAdapter>()?.RestoreSave(data.story);
         GameSaveService.Find<StorySystem.StoryManager>()?.RestoreSave(data.story);
         GameJournal.Instance?.RestoreEntries(data.journal);
-        TurnNumber = data.turn; _pendingBattle = data.pendingBattle;
-        _selectedDiceValue = data.selectedDice == 0 ? null : (int?)data.selectedDice;
-        _awaitingDiceChoice = data.choosingDice;
-        if (diceChoicePanel != null) diceChoicePanel.SetActive(_awaitingDiceChoice);
+        TurnNumber = data.turn;
+        Encounter.RestoreState(data.pendingBattle,
+            data.selectedDice == 0 ? null : (int?)data.selectedDice, data.choosingDice);
         battleManager.RestoreSave(data, catalog);
         SetState(data.phase);
         UnityEngine.Random.state = data.randomState;

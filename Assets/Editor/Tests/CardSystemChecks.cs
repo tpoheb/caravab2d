@@ -253,6 +253,10 @@ public static class CardSystemChecks
         Set(game, "shadowEffectManager", effects);
         Set(game, "diceSystem", root.AddComponent<DiceSystem>());
         Set(battle, "teamSystem", team);
+        var diceChoice = new GameObject("DiceChoicePanel");
+        diceChoice.transform.SetParent(root.transform, false);
+        diceChoice.SetActive(false);
+        Set(game, "diceChoicePanel", diceChoice);
         var battleUI = root.AddComponent<BattleUIManager>();
         Set(battle, "uiManager", battleUI);
         var continueObject = new GameObject("Продолжить", typeof(RectTransform), typeof(UnityEngine.UI.Button));
@@ -452,6 +456,33 @@ public static class CardSystemChecks
                 Invoke(game, "CompleteEncounter");
                 cards.HideEventCard();
             }
+
+            cards.DrawCard();
+            game.PromptDiceChoice();
+            Require(game.IsChoosingDice && diceChoice.activeSelf && !game.CanAdvancePhase,
+                "Выбор кубика блокирует продолжение подготовки.");
+            game.AdvancePhase();
+            Require(game.State == GameState.PreparingEncounter && !battle.HasDiceRoll,
+                "Подтверждение при открытом выборе кубика не запускает бой.");
+            game.OnDiceChoiceSelected(4);
+            var encounter = (GameEncounterController)typeof(GameManager)
+                .GetField("_encounter", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(game);
+            Require(!game.IsChoosingDice && !diceChoice.activeSelf && encounter.SelectedDiceValue == 4,
+                "Выбранное число хранится до начала боя.");
+            encounter.RestoreState(true, encounter.SelectedDiceValue, false);
+            game.AdvancePhase();
+            Require(game.State == GameState.InBattle &&
+                (int)typeof(BattleManager).GetField("_lastDiceRoll", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(battle) == 4,
+                "Восстановленный выбор кубика используется при начале боя без случайного переброса.");
+            game.PromptDiceChoice();
+            cards.CancelCurrentCard();
+            Require(game.State == GameState.PostEncounter && !game.IsChoosingDice &&
+                !diceChoice.activeSelf && !encounter.PendingBattle && encounter.SelectedDiceValue == null,
+                "Отмена встречи закрывает выбор кубика и очищает состояние встречи.");
+            Invoke(game, "CompleteEncounter");
+            cards.HideEventCard();
+            Require(inventory.Money == 1010 && game.TurnNumber == 1,
+                "Отменённый бой не списывает штраф и не начинает новый личный ход.");
 
             var choose = Create<HandCardData>(objects);
             choose.effectType = HandCardData.CardEffectType.ChooseDice;
