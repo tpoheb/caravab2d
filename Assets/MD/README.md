@@ -52,6 +52,7 @@
 | [ARCHITECTURE.md](ARCHITECTURE.md) | FSM, зависимости, ход игрока и ИИ, общий рынок |
 | [SYSTEMS.md](SYSTEMS.md) | Актуальные API и события систем |
 | [ShadowCards_Mechanics.md](ShadowCards_Mechanics.md) | Общая колода, сброс, эффекты и UI |
+| [CITY_STORIES.md](CITY_STORIES.md) | Описания и торговые слухи всех 18 городов, характер провинций |
 | [CITY_EFFECTS.md](CITY_EFFECTS.md) | Отложенное жалованье, бонус продажи и проверки |
 | [DOCUMENT_CARDS.md](DOCUMENT_CARDS.md) | Актуальные карты из документа, доступность и проверки |
 | [CARD_CREATION_GUIDE.md](CARD_CREATION_GUIDE.md) | Создание и подключение ассетов карт |
