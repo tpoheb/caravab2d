@@ -25,5 +25,5 @@ MonoBehaviour:
   effectType: 0
   value: 0
   isTemporary: 0
-  duration: 0
+  duration: 1
   penaltyValue: 0

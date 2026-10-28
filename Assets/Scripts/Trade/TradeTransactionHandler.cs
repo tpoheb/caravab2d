@@ -136,7 +136,7 @@ public static class TradeTransactionHandler
     }
 
     private static bool ValidRequest(CityData.CityItem cityItem, int quantity, CityData city, PlayerInventory inventory)
-        => quantity > 0 && cityItem?.item != null && city != null && inventory != null
+        => !GameManager.IsGameplayBlocked && quantity > 0 && cityItem?.item != null && city != null && inventory != null
             && city.items != null && city.items.Contains(cityItem);
 
     private static bool CanBuy(CityData.CityItem cityItem, int quantity, int totalCost, int totalWeight, CityData city, PlayerInventory playerInventory)

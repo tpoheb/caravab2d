@@ -23,7 +23,8 @@ public class TurnQueue
 
     public IEnumerator ProcessTurnCoroutine()
     {
-        while (PauseMenuController.IsPaused) yield return null;
+        while (PauseMenuController.IsPaused && !GameManager.IsGameOverActive) yield return null;
+        if (GameManager.IsGameOverActive) yield break;
         TurnNumber++;
         OnTurnStarted?.Invoke(TurnNumber);
         AIDebugLog.NewTurn(TurnNumber);
@@ -45,13 +46,19 @@ public class TurnQueue
         // Один снимок для всех планов. Исполнение строго последовательное.
         var tasks = _traders.Select(trader => Task.Run(() => trader.PlanTurn(snapshot))).ToArray();
         var planning = Task.WhenAll(tasks);
-        while (!planning.IsCompleted || PauseMenuController.IsPaused) yield return null;
+        while (!planning.IsCompleted || PauseMenuController.IsPaused)
+        {
+            if (GameManager.IsGameOverActive) yield break;
+            yield return null;
+        }
+        if (GameManager.IsGameOverActive) yield break;
         if (planning.IsFaulted) _ = planning.Exception;
 
         var claims = new PathClaims();
         for (int i = 0; i < tasks.Length; i++)
         {
-            while (PauseMenuController.IsPaused) yield return null;
+            while (PauseMenuController.IsPaused && !GameManager.IsGameOverActive) yield return null;
+            if (GameManager.IsGameOverActive) yield break;
             if (tasks[i].IsFaulted)
             {
                 Debug.LogException(tasks[i].Exception);
@@ -74,7 +81,8 @@ public class TurnQueue
                 intent.SelectedPath?.FinishCity?.CityName ?? "?");
             yield return intent.Trader.ExecuteMovement(intent);
         }
-        while (PauseMenuController.IsPaused) yield return null;
+        while (PauseMenuController.IsPaused && !GameManager.IsGameOverActive) yield return null;
+        if (GameManager.IsGameOverActive) yield break;
         OnTurnResolved?.Invoke(TurnNumber);
     }
 }

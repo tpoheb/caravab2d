@@ -39,7 +39,7 @@ public partial class GameManager : MonoBehaviour
         () => State, SetState, UpdatePhaseUI, EndPlayerTurn);
 
     public HandCardData.PlayTiming CurrentHandTiming => Encounter.CurrentHandTiming;
-    public bool CanAdvancePhase => Encounter.CanAdvancePhase;
+    public bool CanAdvancePhase => !IsGameOver && Encounter.CanAdvancePhase;
 
     // ─────────────────────────────────────────────────────────────────────
     // Lifecycle
@@ -59,7 +59,9 @@ public partial class GameManager : MonoBehaviour
     {
         GetUIManager().ShowEndTurnButton(false);
         playerStats.Initialize();
+        _gameStarted = true;
         StartTurn();
+        CheckBankruptcy();
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -68,6 +70,7 @@ public partial class GameManager : MonoBehaviour
 
     private void Subscribe()
     {
+        if (playerInventory != null) playerInventory.OnMoneyChanged += CheckBankruptcy;
         if (diceSystem    != null) diceSystem.OnDiceRolled     += OnDiceRolled;
         if (playerToken   != null) playerToken.OnArrivedAtCity += OnArrivedAtCity;
         if (drawCardButton != null) drawCardButton.onClick.AddListener(OnDrawCardButtonPressed);
@@ -75,6 +78,7 @@ public partial class GameManager : MonoBehaviour
 
     private void Unsubscribe()
     {
+        if (playerInventory != null) playerInventory.OnMoneyChanged -= CheckBankruptcy;
         if (diceSystem    != null) diceSystem.OnDiceRolled     -= OnDiceRolled;
         if (playerToken   != null) playerToken.OnArrivedAtCity -= OnArrivedAtCity;
         if (drawCardButton != null) drawCardButton.onClick.RemoveListener(OnDrawCardButtonPressed);
@@ -86,6 +90,7 @@ public partial class GameManager : MonoBehaviour
 
     private void SetState(GameState newState)
     {
+        if (IsGameOver) return;
         Debug.Log($"FSM: {State} -> {newState}");
         State = newState;
         HandManager.Instance?.RefreshUI();
@@ -106,7 +111,7 @@ public partial class GameManager : MonoBehaviour
 
     private void OnDrawCardButtonPressed()
     {
-        if (PauseMenuController.IsPaused) return;
+        if (GameManager.IsGameplayBlocked) return;
         if (State != GameState.DrawingCard)
         {
             Debug.LogWarning($"[GameManager] DrawCard проигнорирован, состояние {State}");
@@ -133,7 +138,9 @@ public partial class GameManager : MonoBehaviour
 
     private void EndPlayerTurn()
     {
+        if (IsGameOver) return;
         CompleteEncounter();
+        if (IsGameOver) return;
         FinishEndTurn();
     }
 
@@ -142,6 +149,7 @@ public partial class GameManager : MonoBehaviour
         // Блокировка действий до выплаты штрафа, тика эффектов и запуска ИИ.
         SetState(GameState.EndingTurn);
         Encounter.CompleteEncounter();
+        if (IsGameOver) return;
         shadowEffectManager?.ProcessTurn();
     }
 
@@ -159,10 +167,12 @@ public partial class GameManager : MonoBehaviour
 
     private System.Collections.IEnumerator WaitForAIAndBeginPlayerTurn()
     {
+        if (IsGameOver) yield break;
         if (AITurnManager.Instance != null)
             yield return AITurnManager.Instance.ProcessAITurnAndWait();
 
-        while (PauseMenuController.IsPaused) yield return null;
+        while (PauseMenuController.IsPaused && !IsGameOver) yield return null;
+        if (IsGameOver) yield break;
 
         // Начинается следующий личный ход. Вход в город не завершает его:
         // после городских действий OnPathSelected приведёт на первую клетку.
@@ -214,7 +224,7 @@ public partial class GameManager : MonoBehaviour
 
     public void OnPathSelected(PathCellInitializer path)
     {
-        if (PauseMenuController.IsPaused) return;
+        if (GameManager.IsGameplayBlocked) return;
         if (State != GameState.InCity)
         {
             Debug.LogWarning($"[GameManager] Путь проигнорирован, состояние {State}");
@@ -229,7 +239,7 @@ public partial class GameManager : MonoBehaviour
 
     public void ContinueMovement()
     {
-        if (PauseMenuController.IsPaused) return;
+        if (GameManager.IsGameplayBlocked) return;
         if (State != GameState.Moving)
         {
             Debug.LogWarning($"[GameManager] ContinueMovement прерван, состояние {State}");

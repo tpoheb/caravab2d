@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /// <summary>Пауза поверх игровых окон, без изменения фазы личного хода.</summary>
 [DisallowMultipleComponent]
 [DefaultExecutionOrder(-100)]
-public class PauseMenuController : MonoBehaviour
+public partial class PauseMenuController : MonoBehaviour
 {
     public static PauseMenuController Instance { get; private set; }
     public static bool IsPaused => Instance != null && Instance._paused;
@@ -78,6 +78,7 @@ public class PauseMenuController : MonoBehaviour
 
     public void TogglePause()
     {
+        if (GameManager.IsGameOverActive) return;
         if (!_paused) Pause();
         else if (_quitPanel.activeSelf) CancelQuit();
         else Resume();
@@ -85,6 +86,7 @@ public class PauseMenuController : MonoBehaviour
 
     public void Pause()
     {
+        if (_gameOverPanel != null && _gameOverPanel.activeSelf) return;
         if (_paused || !isActiveAndEnabled || _overlay == null) return;
 
         _previousTimeScale = Time.timeScale;

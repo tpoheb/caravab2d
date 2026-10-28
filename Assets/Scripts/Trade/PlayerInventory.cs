@@ -23,7 +23,18 @@ public partial class PlayerInventory : MonoBehaviour
     [Header("Debug")]
     [SerializeField] private List<InventoryItem> items = new List<InventoryItem>();
 
-    public int Money { get; set; }
+    private int _money;
+    public int Money
+    {
+        get => _money;
+        set
+        {
+            int balance = Mathf.Max(0, value);
+            if (_money == balance) return;
+            _money = balance;
+            OnMoneyChanged?.Invoke();
+        }
+    }
     public IReadOnlyList<InventoryItem> Items => items.AsReadOnly();
 
     public event System.Action OnInventoryChanged;
@@ -108,18 +119,16 @@ public partial class PlayerInventory : MonoBehaviour
 
     public bool TrySpendMoney(int amount)
     {
-        if (Money < amount)
+        if (amount < 0 || Money < amount || GameManager.IsGameOverActive)
             return false;
 
         Money -= amount;
-        OnMoneyChanged?.Invoke();
         return true;
     }
 
     public void AddMoney(int amount)
     {
         Money += amount;
-        OnMoneyChanged?.Invoke();
     }
 
     #endregion

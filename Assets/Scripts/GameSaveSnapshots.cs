@@ -6,7 +6,7 @@ using UnityEngine;
 // Частичные классы держат запись состояния рядом с моделью, без доступа через Reflection.
 public partial class GameManager
 {
-    public bool CanSave => State == GameState.InCity || State == GameState.DrawingCard ||
+    public bool CanSave => State == GameState.GameOver || State == GameState.InCity || State == GameState.DrawingCard ||
         State == GameState.PreparingEncounter || State == GameState.InBattle ||
         State == GameState.ResolvingEvent || State == GameState.PostEncounter;
 

@@ -3397,7 +3397,7 @@ MonoBehaviour:
   hireTeamButton: {fileID: 1411950390}
   buyGoodsButton: {fileID: 1177616007}
   guildButton: {fileID: 1272802527}
-  _handCardButton: {fileID: 0}
+  _handCardButton: {fileID: 1679368857}
   cityNameText: {fileID: 1899534770}
   cityInfoText: {fileID: 2124889346}
   cityRumorsText: {fileID: 598640879}
@@ -11247,7 +11247,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 877484635}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3dec65926dc13364aaef3d653b6853f6, type: 3}
   m_Name: 
@@ -13024,7 +13024,7 @@ MonoBehaviour:
   pathController: {fileID: 973928744}
   teamSystem: {fileID: 2041521370}
   endTurnButton: {fileID: 1817803071}
-  startCity: {fileID: 2065463019}
+  startCity: {fileID: 1870378441}
 --- !u!1 &978250743
 GameObject:
   m_ObjectHideFlags: 0
@@ -21204,7 +21204,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1549448262}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8, type: 3}
   m_Name: 
@@ -22324,7 +22324,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -1413.9, y: -721}
+  m_AnchoredPosition: {x: -1374.3, y: -736}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1679368857
@@ -29033,7 +29033,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2041521369}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9, type: 3}
   m_Name: 

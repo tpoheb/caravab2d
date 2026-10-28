@@ -112,5 +112,7 @@ public partial class TeamSystem : MonoBehaviour
     }
 
     public void AddMoney(int amount) => playerInventory.AddMoney(amount);
-    public void RemoveMoney(int amount) => playerInventory.TrySpendMoney(amount);
+    // Обязательная потеря: при нехватке денег списываем остаток до нуля.
+    // Покупки и найм по-прежнему используют TrySpendMoney и могут быть отклонены.
+    public void RemoveMoney(int amount) => playerInventory.AddMoney(-Mathf.Max(0, amount));
 }

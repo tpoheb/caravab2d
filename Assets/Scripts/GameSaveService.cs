@@ -145,5 +145,5 @@ public static class GameSaveService
             throw new InvalidDataException("Сохранённая клетка маршрута отсутствует.");
     }
     private static bool IsStablePhase(GameState phase) => phase == GameState.InCity || phase == GameState.DrawingCard ||
-        phase == GameState.PreparingEncounter || phase == GameState.InBattle || phase == GameState.ResolvingEvent || phase == GameState.PostEncounter;
+        phase == GameState.PreparingEncounter || phase == GameState.InBattle || phase == GameState.ResolvingEvent || phase == GameState.PostEncounter || phase == GameState.GameOver;
 }

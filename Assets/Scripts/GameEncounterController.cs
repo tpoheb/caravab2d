@@ -73,7 +73,7 @@ public sealed class GameEncounterController
         _ => HandCardData.PlayTiming.None,
     };
 
-    public bool CanAdvancePhase => !PauseMenuController.IsPaused && !_awaitingDiceChoice &&
+    public bool CanAdvancePhase => !GameManager.IsGameplayBlocked && !_awaitingDiceChoice &&
         (State == GameState.PreparingEncounter || State == GameState.ResolvingEvent ||
          State == GameState.PostEncounter ||
          (State == GameState.InBattle && _battleManager.HasDiceRoll));
@@ -158,7 +158,7 @@ public sealed class GameEncounterController
 
     public void OnDiceRolled(int value)
     {
-        if (PauseMenuController.IsPaused) return;
+        if (GameManager.IsGameplayBlocked) return;
         if (State != GameState.InBattle || !_pendingBattle || _awaitingDiceChoice) return;
         _battleManager.ExecuteBattle(value);
         UpdatePhaseUI();
@@ -186,7 +186,7 @@ public sealed class GameEncounterController
 
     public void OnDiceChoiceSelected(int value)
     {
-        if (PauseMenuController.IsPaused) return;
+        if (GameManager.IsGameplayBlocked) return;
         if (!_awaitingDiceChoice) return;
         value = Mathf.Clamp(value, 1, 6);
         if (_diceChoicePanel != null) _diceChoicePanel.SetActive(false);

@@ -487,6 +487,8 @@ public static class CardSystemChecks
             var choose = Create<HandCardData>(objects);
             choose.effectType = HandCardData.CardEffectType.ChooseDice;
             choose.playTiming = HandCardData.PlayTiming.BeforeBattle | HandCardData.PlayTiming.DuringBattle;
+            // Без панели проверяем автоматический выбор максимума; с панелью нужен ввод игрока.
+            Set(game, "diceChoicePanel", null);
             cards.DrawCard();
             hand.AddCard(choose);
             hand.UseCard(0);

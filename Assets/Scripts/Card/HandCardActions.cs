@@ -5,6 +5,7 @@ public static class HandCardActions
 {
     public static void PromptDoubleGoods(PlayerInventory playerInventory, GameObject doubleGoodsPanelPrefab)
     {
+        if (GameManager.IsGameplayBlocked) return;
         if (playerInventory == null || playerInventory.Items.Count == 0)
         {
             Debug.LogWarning("[GameManager] PromptDoubleGoods: инвентарь пуст, удваивать нечего.");
@@ -30,7 +31,7 @@ public static class HandCardActions
 
     public static void DoubleGoods(PlayerInventory playerInventory, Item item)
     {
-        if (PauseMenuController.IsPaused) return;
+        if (GameManager.IsGameplayBlocked) return;
         playerInventory.DoubleGoods(item);
         Debug.Log($"[GameManager] DoubleGoods: выбран товар {item.name}.");
     }

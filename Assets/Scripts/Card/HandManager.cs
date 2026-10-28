@@ -48,7 +48,7 @@ public partial class HandManager : MonoBehaviour
 
     public bool CanUseCard(int index)
     {
-        if (PauseMenuController.IsPaused) return false;
+        if (GameManager.IsGameplayBlocked) return false;
         if (index < 0 || index >= currentHand.Count || currentHand[index] == null) return false;
         var game = GameManager.Instance;
         if (game == null || game.IsChoosingDice) return false;
@@ -148,7 +148,7 @@ public partial class HandManager : MonoBehaviour
 
     public void DiscardCard(int index)
     {
-        if (PauseMenuController.IsPaused) return;
+        if (GameManager.IsGameplayBlocked) return;
         if (index < 0 || index >= currentHand.Count) return;
         Debug.Log($"[HandManager] Сброшена карта '{currentHand[index].cardName}'.");
         currentHand.RemoveAt(index);
@@ -296,7 +296,7 @@ public partial class HandManager : MonoBehaviour
 
     public void ToggleCityHand()
     {
-        if (PauseMenuController.IsPaused || GameManager.Instance == null ||
+        if (GameManager.IsGameplayBlocked || GameManager.Instance == null ||
             GameManager.Instance.State != GameState.InCity) return;
         // Явный запрос открытия не сбрасывается при первом обновлении в городе.
         _wasInCity = true;

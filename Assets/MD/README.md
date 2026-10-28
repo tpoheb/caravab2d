@@ -95,3 +95,5 @@ Assets/
 Полный сценарий главного меню, настроек и продолжения партии проверяет `GameMenuPlayModeChecks.RunBatch`. Запуск и формат сохранения описаны в [MENU_AND_SAVES.md](MENU_AND_SAVES.md).
 
 `CityEffectChecks.RunBatch` объединяет проверки городских эффектов, 29 карт из документа и полный маршрут Play Mode с сохранением/продолжением. Маркер городских проверок: `CITY_EFFECT_CHECKS_PASSED`. Правила и запуск: [CITY_EFFECTS.md](CITY_EFFECTS.md).
+
+- [Завершение партии при нулевом балансе](END_GAME.md) — правило поражения, сохранения и проверка в Unity.

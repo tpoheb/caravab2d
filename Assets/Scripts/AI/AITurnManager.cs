@@ -95,6 +95,7 @@ public partial class AITurnManager : MonoBehaviour
     /// </summary>
     public void ProcessAITurn()
     {
+        if (GameManager.IsGameOverActive) return;
         if (_isProcessing)
         {
             Debug.LogWarning("[AITurnManager] Ход уже обрабатывается — пропускаем.");
@@ -106,6 +107,7 @@ public partial class AITurnManager : MonoBehaviour
 
     public IEnumerator ProcessAITurnAndWait()
     {
+        if (GameManager.IsGameOverActive) yield break;
         while (_isProcessing) yield return null;
         if (_turnQueue == null) yield break;
         _isProcessing = true;
@@ -123,4 +125,10 @@ public partial class AITurnManager : MonoBehaviour
     // ------------------------------------------------------------------
 
     public IReadOnlyList<AITrader> AiTraders => _aiTraders;
+
+    public void StopForGameOver()
+    {
+        StopAllCoroutines();
+        _isProcessing = false;
+    }
 }

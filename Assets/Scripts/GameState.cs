@@ -10,4 +10,5 @@ public enum GameState
     WaitingForAI,       // Ожидаем последовательные ходы ИИ.
     PreparingEncounter, // Карта раскрыта; доступны карты «перед битвой/событием».
     PostEncounter,      // Результат известен; доступны карты «после битвы/события».
+    GameOver,
 }

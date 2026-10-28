@@ -86,6 +86,8 @@ public sealed class ApplicationFlow : MonoBehaviour
     private void RefreshContinue()
     {
         bool exists = GameSaveService.TryRead(out var data, out var error);
+        bool finished = exists && (data.phase == GameState.GameOver || data.money <= 0);
+        exists &= !finished;
         _continue.interactable = exists;
         if (exists)
         {
@@ -94,16 +96,22 @@ public sealed class ApplicationFlow : MonoBehaviour
         }
         else _saveText.text = error == null ? "Ваше путешествие начинается здесь" : "Сохранение недоступно. Можно начать новую игру.";
         if (_lastSaveError != null) _saveText.text = _lastSaveError;
+        else if (finished) _saveText.text = "Путешествие завершено. Начните новую игру.";
     }
     public void RequestNewGame()
     {
         if (IsBusy) return;
-        if (GameSaveService.TryRead(out _, out _))
+        if (GameSaveService.TryRead(out var data, out _) && data.phase != GameState.GameOver && data.money > 0)
             ShowDialog("Начать новое путешествие?\nТекущее автосохранение будет заменено.", "Новая игра", "Отмена",
                 () => StartCoroutine(LoadGame(false)), () => Select(_newGame));
         else StartCoroutine(LoadGame(false));
     }
-    public void ContinueGame() { if (!IsBusy && GameSaveService.TryRead(out _, out _)) StartCoroutine(LoadGame(true)); }
+    public void ContinueGame()
+    {
+        if (!IsBusy && GameSaveService.TryRead(out var data, out _) &&
+            data.phase != GameState.GameOver && data.money > 0)
+            StartCoroutine(LoadGame(true));
+    }
 
     private IEnumerator LoadGame(bool resume)
     {
