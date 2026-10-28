@@ -9,7 +9,9 @@ using UnityEngine;
     public string savedAt;
     public int turn;
     public GameState phase;
-    public bool pendingBattle, choosingDice;
+    public bool pendingBattle;
+    // Совместимость со старыми сохранениями; выбор кубика больше не используется.
+    public bool choosingDice;
     public int selectedDice;
     public string city;
     public RouteSave playerRoute = new RouteSave();

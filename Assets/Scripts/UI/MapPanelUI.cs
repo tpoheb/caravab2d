@@ -119,7 +119,7 @@ public class MapPanelUI : MonoBehaviour
         var cities = cityManager.AllCities;
         if (cities == null) return;
 
-        var drawnPairs = new HashSet<(int, int)>();
+        var drawnPairs = new HashSet<(EntityId, EntityId)>();
 
         foreach (var city in cities)
         {
@@ -133,8 +133,8 @@ public class MapPanelUI : MonoBehaviour
                 var other = path.FinishCity;
                 if (!_cityMarkers.TryGetValue(other, out var rtB)) continue;
 
-                int idA = city.GetEntityId();
-                int idB = other.GetEntityId();
+                var idA = city.GetEntityId();
+                var idB = other.GetEntityId();
                 if (idA == idB) continue;
 
                 var pair = idA < idB ? (idA, idB) : (idB, idA);

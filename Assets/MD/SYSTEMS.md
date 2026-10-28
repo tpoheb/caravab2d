@@ -19,8 +19,6 @@
 | `OnBattleCardRevealed()` | Помечает активный бой и открывает `PreparingEncounter` без броска |
 | `OnBattleForceEnded()` / `OnCardCancelled()` | Переводят в `PostEncounter` |
 | `OnDiceRolled(int value)` | Только в `InBattle`: обновляет бросок через `ExecuteBattle()`, оставляет окно боевых карт открытым |
-| `PromptDiceChoice()` / `OnDiceChoiceSelected(int)` | Выбор числа 1–6 в подготовке или во время боя; блокирует переход до ответа |
-| `PromptDoubleGoods()` / `OnDoubleGoodsSelected(Item)` | Удвоение товара; полноценный UI выбора пока заменён заглушками |
 
 `StartTurn()` и `WaitForAIAndBeginPlayerTurn()` — приватные методы. Результат остаётся на экране до подтверждения постфазы; автоматической задержки завершения нет. Вход в город и выход на первую клетку следующего маршрута не увеличивают счётчик по отдельности.
 

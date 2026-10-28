@@ -195,7 +195,7 @@ public static class DocumentCardChecks
         f.Game.AdvancePhase(); f.Game.AdvancePhase();
         Require(f.Stats.Attack == 3 && f.Game.State == GameState.PostEncounter, "Событие применяется после подтверждения.");
         f.Play("Не сегодня", GameState.PostEncounter);
-        Require(f.Stats.Attack == 10 && !f.Cards.CanUndoEventPenalty && f.Cards.CurrentCard == f.Event, "Отменяется только штраф, один раз.");
+        Require(f.Stats.Attack == 10 && !f.Cards.CanUndoEventPenalty && ReferenceEquals(f.Cards.CurrentCard, f.Event), "Отменяется только штраф, один раз.");
         f.Cards.CaptureSave(data, f.Catalog); f.Cards.RestoreSave(data, f.Catalog);
         Require(!f.Cards.CanUndoEventPenalty, "Отмена штрафа сохраняется.");
         f.Cards.HideEventCard();

@@ -18,15 +18,6 @@ public partial class GameManager : MonoBehaviour
     [Header("Кнопка вытянуть карту")]
     [SerializeField] private Button drawCardButton;
 
-    [Header("UI выбора кубика (Старая Карта)")]
-    [Tooltip("Панель с кнопками 1–6 для выбора значения кубика атаки")]
-    [SerializeField] private GameObject diceChoicePanel;
-
-    [Header("UI выбора товара (Мистический Узел)")]
-    [Tooltip("Панель выбора товара для удвоения")]
-    [SerializeField] private GameObject doubleGoodsPanelPrefab;
-    [SerializeField] private Transform uiRoot;
-
     public GameState State { get; private set; } = GameState.Idle;
 
     /// <summary>Текущий личный ход игрока. Увеличивается после завершения ходов ИИ.</summary>
@@ -35,7 +26,7 @@ public partial class GameManager : MonoBehaviour
     private GameEncounterController _encounter;
     // Создаётся после назначения Inspector-зависимостей; отдельных компонентов сцены не требует.
     private GameEncounterController Encounter => _encounter ??= new GameEncounterController(
-        diceSystem, battleManager, cardManager, handManager, diceChoicePanel,
+        diceSystem, battleManager, cardManager, handManager,
         () => State, SetState, UpdatePhaseUI, EndPlayerTurn);
 
     public HandCardData.PlayTiming CurrentHandTiming => Encounter.CurrentHandTiming;
@@ -158,7 +149,7 @@ public partial class GameManager : MonoBehaviour
         cardManager.HideEventCard();
 
         var ui = GetUIManager();
-        ui.ClearEventText();
+        ui.ClearEncounterText();
         ui.ShowDiceButton(false);
 
         SetState(GameState.WaitingForAI);
@@ -187,36 +178,6 @@ public partial class GameManager : MonoBehaviour
     // ─────────────────────────────────────────────────────────────────────
 
     public void OnDiceRolled(int value) => Encounter.OnDiceRolled(value);
-
-    // ─────────────────────────────────────────────────────────────────────
-    // Карты руки — UI промпты
-    // ─────────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Показывает панель выбора числа кубика (1–6).
-    /// Кнопки в панели должны вызывать OnDiceChoiceSelected(int value).
-    /// Активируется картой "Старая Карта".
-    /// </summary>
-    public void PromptDiceChoice() => Encounter.PromptDiceChoice();
-
-    /// <summary>
-    /// Вызывается кнопкой в diceChoicePanel.
-    /// </summary>
-    public void OnDiceChoiceSelected(int value) => Encounter.OnDiceChoiceSelected(value);
-
-    public bool IsChoosingDice => Encounter.IsChoosingDice;
-
-    /// <summary>
-    /// Показывает UI выбора товара для удвоения (Мистический Узел).
-    /// После выбора игрок вызывает OnDoubleGoodsSelected(Item item).
-    /// </summary>
-    public void PromptDoubleGoods() => HandCardActions.PromptDoubleGoods(playerInventory, doubleGoodsPanelPrefab);
-
-    /// <summary>
-    /// Коллбэк для будущего UI выбора товара.
-    /// Вызвать из GoodsSelectorUI когда он будет готов.
-    /// </summary>
-    public void OnDoubleGoodsSelected(Item item) => HandCardActions.DoubleGoods(playerInventory, item);
 
     // ─────────────────────────────────────────────────────────────────────
     // Движение
@@ -294,6 +255,6 @@ public partial class GameManager : MonoBehaviour
         if (battleManager  == null) Debug.LogError("[GameManager] BattleManager не назначен");
         if (cardManager    == null) Debug.LogError("[GameManager] CardManager не назначен");
         if (drawCardButton == null) Debug.LogWarning("[GameManager] DrawCardButton не назначен");
-        if (playerInventory == null) Debug.LogWarning("[GameManager] PlayerInventory не назначен (нужен для DoubleGoods)");
+        if (playerInventory == null) Debug.LogWarning("[GameManager] PlayerInventory не назначен (нужен для проверки банкротства)");
     }
 }

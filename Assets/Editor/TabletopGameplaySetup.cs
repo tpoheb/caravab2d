@@ -337,7 +337,7 @@ public static class TabletopGameplaySetup
                 var owner = reference as GameObject ?? (reference as Component)?.gameObject;
                 Require(owner == null || EditorUtility.IsPersistent(owner) || owner.scene == scene,
                     $"Ссылка ведёт в другую сцену: {component.name}.{property.propertyPath}");
-                Require(reference != null || property.objectReferenceInstanceIDValue == 0,
+                Require(reference != null || property.objectReferenceEntityIdValue == EntityId.None,
                     $"Потеряна ссылка: {component.name}.{property.propertyPath}");
             }
         }

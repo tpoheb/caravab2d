@@ -51,7 +51,7 @@ public partial class HandManager : MonoBehaviour
         if (GameManager.IsGameplayBlocked) return false;
         if (index < 0 || index >= currentHand.Count || currentHand[index] == null) return false;
         var game = GameManager.Instance;
-        if (game == null || game.IsChoosingDice) return false;
+        if (game == null) return false;
         var card = currentHand[index];
         if (!string.IsNullOrEmpty(card.unavailableReason)) return false;
         if ((card.playTiming & game.CurrentHandTiming) == 0) return false;
@@ -60,6 +60,8 @@ public partial class HandManager : MonoBehaviour
         switch (card.effectType)
         {
             case HandCardData.CardEffectType.Unsupported:
+            case HandCardData.CardEffectType.ChooseDice:
+            case HandCardData.CardEffectType.DoubleGoods:
                 return false;
             case HandCardData.CardEffectType.RetryBattle:
                 return game.State == GameState.PostEncounter && battleManager != null && battleManager.CanRetry;
@@ -89,7 +91,6 @@ public partial class HandManager : MonoBehaviour
             case HandCardData.CardEffectType.AddBonus:
             case HandCardData.CardEffectType.EnemyAttackDebuff:
             case HandCardData.CardEffectType.EscapeBattle:
-            case HandCardData.CardEffectType.ChooseDice:
                 return (game.State == GameState.PreparingEncounter || game.State == GameState.InBattle) &&
                        battleManager != null && battleManager.IsActive;
             case HandCardData.CardEffectType.BattlePenaltyReduce:
@@ -100,8 +101,6 @@ public partial class HandManager : MonoBehaviour
             case HandCardData.CardEffectType.CapacityBoost:
             case HandCardData.CardEffectType.GoldBoost:
                 return effectManager != null;
-            case HandCardData.CardEffectType.DoubleGoods:
-                return playerInventory != null && playerInventory.Items.Count > 0;
             default:
                 return true;
         }
@@ -221,12 +220,6 @@ public partial class HandManager : MonoBehaviour
                 Debug.Log($"[HandManager] GoldBoost: +{card.value}% к следующей сделке.");
                 break;
 
-            case HandCardData.CardEffectType.ChooseDice:
-                ConsumeCard(index);
-                GameManager.Instance.PromptDiceChoice();
-                Debug.Log("[HandManager] ChooseDice: игрок выбирает значение кубика.");
-                break;
-
             case HandCardData.CardEffectType.EscapeBattle:
                 ConsumeCard(index);
                 battleManager.ForceEndBattle(escaped: true);
@@ -237,12 +230,6 @@ public partial class HandManager : MonoBehaviour
                 ConsumeCard(index);
                 CardManager.Instance.CancelCurrentCard();
                 Debug.Log("[HandManager] CancelCard: текущая карта отменена.");
-                break;
-
-            case HandCardData.CardEffectType.DoubleGoods:
-                ConsumeCard(index);
-                GameManager.Instance.PromptDoubleGoods();
-                Debug.Log("[HandManager] DoubleGoods: выбор товара для удвоения.");
                 break;
 
             // ── Новые торговые (публикуют событие) ───────────────────────

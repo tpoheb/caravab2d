@@ -167,7 +167,7 @@ public class AIDebugOverlay : MonoBehaviour
         _bodyTMP.fontSize        = _lineSize;
         _bodyTMP.color           = _textColor;
         _bodyTMP.richText        = true;
-        _bodyTMP.enableWordWrapping  = true;
+        _bodyTMP.textWrappingMode    = TextWrappingModes.Normal;
         _bodyTMP.overflowMode        = TextOverflowModes.Truncate;
         _bodyTMP.verticalAlignment   = VerticalAlignmentOptions.Top;
 

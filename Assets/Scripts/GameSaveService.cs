@@ -73,7 +73,7 @@ public static class GameSaveService
     }
 
     public static T Find<T>() where T : Component => UnityEngine.Object.FindObjectsByType<T>(
-        FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(value =>
+        FindObjectsInactive.Include).FirstOrDefault(value =>
             GameManager.Instance != null && value.gameObject.scene == GameManager.Instance.gameObject.scene);
 
     public static string SceneId(Component value)
@@ -87,7 +87,7 @@ public static class GameSaveService
     public static T Resolve<T>(string id) where T : Component
     {
         if (string.IsNullOrEmpty(id)) return null;
-        var found = UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+        var found = UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Include)
             .Where(value => GameManager.Instance != null &&
                 value.gameObject.scene == GameManager.Instance.gameObject.scene && SceneId(value) == id).ToArray();
         if (found.Length == 1) return found[0];

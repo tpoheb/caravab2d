@@ -18,7 +18,6 @@ public partial class GameManager
         SetState(GameState.GameOver);
         StopAllCoroutines();
         AITurnManager.Instance?.StopForGameOver();
-        if (diceChoicePanel != null) diceChoicePanel.SetActive(false);
         Debug.Log("[GameManager] Игра окончена: у игрока закончились деньги.");
     }
 

@@ -100,6 +100,8 @@ public class BattleUIManager : MonoBehaviour
         rect.sizeDelta = new Vector2(420f, 32f);
     }
 
+    public void ClearEncounterText() => eventPanel?.ClearAll();
+
     public void DisplaySettledPenalty(int amount) => eventPanel?.DisplayBattleResult(false, -amount);
 
     // ── Тексты — делегируем в EventPanelUI ───────────────────────────────
@@ -157,5 +159,5 @@ public class BattleUIManager : MonoBehaviour
     public void EnableFinishBattleButton(bool isActive) { }
 
     [System.Obsolete("Очистка текстов через EventPanelUI.ClearAll().")]
-    public void ClearEventText() => eventPanel?.ClearAll();
+    public void ClearEventText() => ClearEncounterText();
 }

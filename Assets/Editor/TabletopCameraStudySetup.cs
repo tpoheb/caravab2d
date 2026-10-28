@@ -199,13 +199,13 @@ public static class TabletopCameraStudySetup
     public static void CreateAndPreviewBatch()
     {
         CreateScene();
-        var camera = UnityEngine.Object.FindFirstObjectByType<Camera>(); camera.aspect = 16f / 9;
+        var camera = GameObject.Find("TabletopCamera").GetComponent<Camera>(); camera.aspect = 16f / 9;
         var rig = camera.GetComponent<TabletopCameraRig>();
         rig.ResetView();
         Preview(camera, "Tabletop.png");
         rig.TopView(); Preview(camera, "TopView.png");
         rig.ResetView();
-        Require(UnityEngine.Object.FindObjectsByType<TabletopStandee>(FindObjectsSortMode.None).Length == 18, "Должно быть восемнадцать фигурок города.");
+        Require(UnityEngine.Object.FindObjectsByType<TabletopStandee>().Length == 18, "Должно быть восемнадцать фигурок города.");
         var cities = GameObject.Find(CityVisualsName).transform;
         Require(cities.childCount == Cities.Length, "Количество городов должно совпадать со схемой.");
         for (int i = 0; i < Cities.Length; i++)
@@ -230,7 +230,7 @@ public static class TabletopCameraStudySetup
     }
     private static void Preview(Camera camera, string filename)
     {
-        foreach (var standee in UnityEngine.Object.FindObjectsByType<TabletopStandee>(FindObjectsSortMode.None))
+        foreach (var standee in UnityEngine.Object.FindObjectsByType<TabletopStandee>())
             standee.Configure(camera);
         var target = new RenderTexture(1920, 1080, 24);
         var texture = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
