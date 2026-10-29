@@ -19,6 +19,8 @@ public static class CardSystemChecks
             CheckWeightedDeck(objects);
             CheckDiscardCycle(objects);
             CheckSharedMarket(objects);
+            CheckBotDifficulty(objects);
+            CheckBotPopulation(objects);
             CheckTurnSequence(objects);
             CheckEncounterPhases(objects);
             Debug.Log("CARD_SYSTEM_CHECKS_PASSED");
@@ -151,6 +153,76 @@ public static class CardSystemChecks
         var planned = System.Threading.Tasks.Task.Run(() => trader.PlanTurn(snapshot)).GetAwaiter().GetResult();
         Require(planned.SelectedPath == null && planned.BuyOrders.Count == 1,
             "Планирование в фоне должно использовать прежний снимок, а не изменённый рынок.");
+    }
+
+    private static void CheckBotDifficulty(List<UnityEngine.Object> objects)
+    {
+        var origin = CreateRoot(objects).AddComponent<City>();
+        var destination = CreateRoot(objects).AddComponent<City>();
+        var path = CreateRoot(objects).AddComponent<PathCellInitializer>();
+        var trader = CreateRoot(objects).AddComponent<AITrader>();
+        var profile = Create<TraderProfile>(objects); profile.startGold = 1000;
+        var prices = new Dictionary<string, float> { ["silk"] = 10 };
+        var stocks = new Dictionary<string, int> { ["silk"] = 100 };
+        var destinations = new List<City> { destination };
+        var lengths = new List<int> { 2 };
+        var city = new CitySnapshot(origin, prices, stocks, prices, new[] { path }, destinations, lengths);
+        destinations.Clear(); lengths.Clear();
+        var market = new CitySnapshot(destination, prices, stocks, new Dictionary<string, float> { ["silk"] = 20 });
+        var snapshot = new GameSnapshot(new[] { city, market }, Array.Empty<TraderSnapshot>(), new[] { "silk" }, 1);
+        foreach (var difficulty in new[] { BotDifficulty.Easy, BotDifficulty.Normal, BotDifficulty.Hard })
+        {
+            trader.Initialize(profile, origin, null, difficulty);
+            var plan = System.Threading.Tasks.Task.Run(() => trader.PlanTurn(snapshot)).GetAwaiter().GetResult();
+            int expected = difficulty == BotDifficulty.Easy ? 8 : difficulty == BotDifficulty.Normal ? 15 : 30;
+            Require(plan.BuyOrders.Count == 1 && plan.BuyOrders[0].Amount == expected && plan.SelectedPath == path,
+                $"Сложность {difficulty}: ожидалось {expected}, заявок {plan.BuyOrders.Count}, количество {(plan.BuyOrders.Count > 0 ? plan.BuyOrders[0].Amount : 0)}, путь совпадает {plan.SelectedPath == path}.");
+        }
+        var noProfit = new GameSnapshot(new[] { city, new CitySnapshot(destination, prices, stocks, prices) },
+            Array.Empty<TraderSnapshot>(), new[] { "silk" }, 1);
+        Require(trader.PlanTurn(noProfit).BuyOrders.Count == 0, "Сложный бот не закупается без ожидаемой прибыли.");
+        Require(JsonUtility.FromJson<CaravanSaveData>("{}").botDifficulty == BotDifficulty.Normal,
+            "Старое сохранение получает обычную сложность.");
+        var emptyQueue = new TurnQueue(new List<ITrader>(), null);
+        var turn = emptyQueue.ProcessTurnCoroutine();
+        while (turn.MoveNext()) { }
+        Require(emptyQueue.TurnNumber == 1, "Партия без ботов завершает очередь ИИ.");
+    }
+
+    private static void CheckBotPopulation(List<UnityEngine.Object> objects)
+    {
+        var flow = CreateRoot(objects).AddComponent<ApplicationFlow>();
+        var singleton = typeof(ApplicationFlow).GetField("<Instance>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic);
+        var previous = singleton.GetValue(null);
+        var profile = Create<TraderProfile>(objects);
+        var prefab = CreateRoot(objects);
+        prefab.AddComponent<AITrader>(); profile.tokenPrefab = prefab;
+        var city = CreateRoot(objects).AddComponent<City>();
+        var catalog = Create<SaveGameCatalog>(objects);
+        catalog.Configure(new[] { new SaveGameCatalog.Entry { id = "bot-profile", asset = profile } });
+        try
+        {
+            singleton.SetValue(null, flow);
+            foreach (int count in new[] { 0, 5 })
+            foreach (var difficulty in new[] { BotDifficulty.Easy, BotDifficulty.Normal, BotDifficulty.Hard })
+            {
+                Set(flow, "<RequestedBotCount>k__BackingField", count);
+                Set(flow, "<RequestedDifficulty>k__BackingField", difficulty);
+                Set(flow, "<RequestedProfiles>k__BackingField", null);
+                var manager = CreateRoot(objects).AddComponent<AITurnManager>();
+                Set(manager, "aiProfiles", new[] { profile }); Set(manager, "aiStartCities", new[] { city });
+                typeof(AITurnManager).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(manager, null);
+                foreach (var bot in manager.AiTraders) objects.Add(bot.gameObject);
+                Require(manager.IsReady && manager.AiTraders.Count == count && manager.Difficulty == difficulty,
+                    $"Создание {count} ботов сложности {difficulty}.");
+                var saved = new CaravanSaveData(); manager.CaptureSave(saved, catalog);
+                var copy = JsonUtility.FromJson<CaravanSaveData>(JsonUtility.ToJson(saved));
+                Require(copy.traders.Count == count && copy.botDifficulty == difficulty && manager.MatchesSave(copy, catalog),
+                    "Количество, сложность и повторяющиеся профили сохраняются без потери идентичности.");
+                Require(profile.startGold == 100 && profile.displayName == "Unnamed Trader", "Исходный профиль не изменяется.");
+            }
+        }
+        finally { singleton.SetValue(null, previous); }
     }
 
     private static void CheckTurnSequence(List<UnityEngine.Object> objects)

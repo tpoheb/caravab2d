@@ -218,7 +218,15 @@ public partial class WorldEconomy : MonoBehaviour
                 stocks[id] = cityItem.stock;
             }
 
-            citySnapshots.Add(new CitySnapshot(b.city, prices, stocks, sellPrices, b.city.Paths));
+            // Свойства Unity читаем только здесь, на главном потоке.
+            var destinations = new List<City>();
+            var lengths = new List<int>();
+            foreach (var path in b.city.Paths)
+            {
+                destinations.Add(path != null ? path.FinishCity : null);
+                lengths.Add(path != null ? path.CellCount : 1);
+            }
+            citySnapshots.Add(new CitySnapshot(b.city, prices, stocks, sellPrices, b.city.Paths, destinations, lengths));
         }
 
         return new GameSnapshot(

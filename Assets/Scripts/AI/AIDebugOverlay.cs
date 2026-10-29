@@ -59,7 +59,7 @@ public class AIDebugOverlay : MonoBehaviour
     private void OnNewTurn(int turn)
     {
         _lines.Clear();
-        _headerTMP.text = $"⚙  ИИ-лог  |  Ход {turn}  |  {_toggleKey} — скрыть";
+        _headerTMP.text = $"ИИ-лог  |  Ход {turn}  |  {_toggleKey} — скрыть";
         Repaint();
     }
 
@@ -136,7 +136,7 @@ public class AIDebugOverlay : MonoBehaviour
         headerRect.sizeDelta = new Vector2(0, 26);
 
         _headerTMP           = headerGO.AddComponent<TextMeshProUGUI>();
-        _headerTMP.text      = $"⚙  ИИ-лог  |  {_toggleKey} — скрыть";
+        _headerTMP.text      = $"ИИ-лог  |  {_toggleKey} — скрыть";
         _headerTMP.fontSize  = _headerSize;
         _headerTMP.color     = _headerColor;
         _headerTMP.fontStyle = FontStyles.Bold;

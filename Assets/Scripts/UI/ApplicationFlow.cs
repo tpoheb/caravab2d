@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -37,6 +38,15 @@ public sealed class ApplicationFlow : MonoBehaviour
     private float _aspect;
     private Sprite _progressSprite;
     private int _escapeConsumedFrame = -1;
+    public const int MaxBots = 5;
+    public int RequestedBotCount { get; private set; } = -1;
+    public BotDifficulty RequestedDifficulty { get; private set; } = BotDifficulty.Normal;
+    public TraderProfile[] RequestedProfiles { get; private set; }
+    private GameObject _newGameSetup;
+    private Button _botCountButton, _botDifficultyButton, _startGame;
+    private TMP_Text _botDescription;
+    private int _selectedBotCount = 1;
+    private BotDifficulty _selectedDifficulty = BotDifficulty.Normal;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => Instance = null;
@@ -67,6 +77,7 @@ public sealed class ApplicationFlow : MonoBehaviour
         _escapeConsumedFrame = Time.frameCount;
         if (_settings.Root.activeSelf) _settings.Close();
         else if (_dialog.activeSelf) CancelDialog();
+        else if (_newGameSetup.activeSelf) ShowMainMenu();
     }
     private void OnDestroy()
     {
@@ -78,6 +89,7 @@ public sealed class ApplicationFlow : MonoBehaviour
     public void ShowMainMenu()
     {
         IsBusy = false; IsRestoring = false; _settingsFromGame = false;
+        _newGameSetup.SetActive(false);
         Time.timeScale = 1; AudioListener.pause = false;
         _canvasRoot.SetActive(true); _main.SetActive(true); _loading.SetActive(false); _dialog.SetActive(false);
         _settings.Root.SetActive(false); _art.gameObject.SetActive(true);
@@ -100,10 +112,16 @@ public sealed class ApplicationFlow : MonoBehaviour
     }
     public void RequestNewGame()
     {
-        if (IsBusy) return;
+        if (IsBusy || _dialog.activeSelf) return;
+        _main.SetActive(false); _newGameSetup.SetActive(true);
+        RefreshNewGameSetup(); Select(_botCountButton);
+    }
+    public void ConfirmNewGame()
+    {
+        if (IsBusy || !_newGameSetup.activeSelf || _dialog.activeSelf) return;
         if (GameSaveService.TryRead(out var data, out _) && data.phase != GameState.GameOver && data.money > 0)
             ShowDialog("Начать новое путешествие?\nТекущее автосохранение будет заменено.", "Новая игра", "Отмена",
-                () => StartCoroutine(LoadGame(false)), () => Select(_newGame));
+                () => StartCoroutine(LoadGame(false)), () => Select(_startGame));
         else StartCoroutine(LoadGame(false));
     }
     public void ContinueGame()
@@ -118,6 +136,19 @@ public sealed class ApplicationFlow : MonoBehaviour
         CaravanSaveData saved = null;
         if (resume && !GameSaveService.TryRead(out saved, out var readError))
         { _lastSaveError = readError; RefreshContinue(); yield break; }
+        string setupError = null;
+        try
+        {
+            RequestedBotCount = resume ? saved.traders.Count : _selectedBotCount;
+            RequestedDifficulty = resume ? saved.botDifficulty : _selectedDifficulty;
+            RequestedProfiles = resume ? saved.traders.Select(trader => _catalog.Get<TraderProfile>(trader.profile)).ToArray() : null;
+            if (resume && (RequestedProfiles.Any(profile => profile == null) ||
+                !Enum.IsDefined(typeof(BotDifficulty), RequestedDifficulty)))
+                throw new InvalidOperationException("Не удалось восстановить настройки ботов.");
+        }
+        catch (Exception exception) { setupError = exception.Message; }
+        if (setupError != null)
+        { _lastSaveError = setupError; ShowMainMenu(); yield break; }
         IsRestoring = true; BeginLoading(resume ? "Возвращаемся к каравану…" : "Собираем караван…");
         _events.SetActive(false);
         yield return LoadScene(GameSceneName);
@@ -129,6 +160,9 @@ public sealed class ApplicationFlow : MonoBehaviour
         try
         {
             if (GameManager.Instance == null) throw new InvalidOperationException("Сцена игры не готова.");
+            if (AITurnManager.Instance == null || !AITurnManager.Instance.IsReady ||
+                AITurnManager.Instance.AiTraders.Count != RequestedBotCount)
+                throw new InvalidOperationException("Не удалось создать выбранное количество ботов.");
             if (resume) { GameSaveService.Validate(saved, _catalog); GameManager.Instance.RestoreSave(saved, _catalog); }
         }
         catch (Exception exception) { error = "Не удалось продолжить партию: " + exception.Message; Debug.LogWarning(error); }
@@ -204,6 +238,7 @@ public sealed class ApplicationFlow : MonoBehaviour
     }
     private void BeginLoading(string text)
     {
+        _newGameSetup.SetActive(false);
         IsBusy = true; _canvasRoot.SetActive(true); _main.SetActive(false); _dialog.SetActive(false);
         _settings.Root.SetActive(false); _art.gameObject.SetActive(true); _loading.SetActive(true);
         _loadingText.text = text; _progress.fillAmount = 0;
@@ -255,6 +290,7 @@ public sealed class ApplicationFlow : MonoBehaviour
         _progress.sprite = _progressSprite;
         MenuUIBuilder.Stretch(_progress.rectTransform); _progress.type = Image.Type.Filled; _progress.fillMethod = Image.FillMethod.Horizontal; _progress.fillAmount = 0;
         _ui.Label(loadingPanel, "Каждая дорога — новая история.", new Vector2(0, -55), new Vector2(900, 45), 20, gold: true);
+        BuildNewGameSetup();
         _settings = new SettingsMenu(_canvasRoot.transform, _ui);
         _dialog = MenuUIBuilder.Rect("Подтверждение", _canvasRoot.transform, Vector2.zero, Vector2.zero).gameObject;
         MenuUIBuilder.Stretch((RectTransform)_dialog.transform);
@@ -265,6 +301,47 @@ public sealed class ApplicationFlow : MonoBehaviour
         _dialogAccept = _ui.Button(dialogPanel, "Подтвердить", new Vector2(175, -85), new Vector2(300, 65),
             () => { _dialog.SetActive(false); var action = _accept; _accept = null; _cancel = null; action?.Invoke(); });
         _dialog.SetActive(false); _loading.SetActive(false);
+    }
+    private void BuildNewGameSetup()
+    {
+        _newGameSetup = MenuUIBuilder.Rect("NewGameSetup", _canvasRoot.transform, Vector2.zero, Vector2.zero).gameObject;
+        MenuUIBuilder.Stretch((RectTransform)_newGameSetup.transform);
+        var panel = _ui.Panel("NewGamePanel", _newGameSetup.transform, Vector2.zero, new Vector2(760, 650));
+        _ui.Label(panel, "Новое путешествие", new Vector2(0, 250), new Vector2(690, 60), 38, gold: true).name = "SetupTitle";
+        _botCountButton = _ui.Button(panel, "", new Vector2(0, 140), new Vector2(580, 66), () =>
+        { _selectedBotCount = (_selectedBotCount + 1) % (MaxBots + 1); RefreshNewGameSetup(); });
+        _botCountButton.name = "BotCountButton";
+        _botDifficultyButton = _ui.Button(panel, "", new Vector2(0, 50), new Vector2(580, 66), () =>
+        {
+            _selectedDifficulty = _selectedDifficulty == BotDifficulty.Easy ? BotDifficulty.Normal :
+                _selectedDifficulty == BotDifficulty.Normal ? BotDifficulty.Hard : BotDifficulty.Easy;
+            RefreshNewGameSetup();
+        });
+        _botDifficultyButton.name = "BotDifficultyButton";
+        _botDescription = _ui.Label(panel, "", new Vector2(0, -65), new Vector2(660, 130), 23);
+        _botDescription.name = "BotDescription";
+        _ui.Label(panel, "Нажмите на параметр, чтобы изменить его", new Vector2(0, -155), new Vector2(680, 40), 19, gold: true).name = "SetupHint";
+        var back = _ui.Button(panel, "Назад", new Vector2(-175, -245), new Vector2(300, 66), ShowMainMenu);
+        back.name = "BackButton";
+        _startGame = _ui.Button(panel, "Начать", new Vector2(175, -245), new Vector2(300, 66), ConfirmNewGame);
+        _startGame.name = "StartGameButton";
+        // Новые элементы используют английские имена, независимо от текста локализации.
+        int index = 0;
+        foreach (Transform child in _newGameSetup.GetComponentsInChildren<Transform>(true))
+            if (child != _newGameSetup.transform && child.name.Any(character => character > 127)) child.name = $"SetupElement_{index++}";
+        _newGameSetup.SetActive(false);
+    }
+    private void RefreshNewGameSetup()
+    {
+        _botCountButton.GetComponentInChildren<TMP_Text>().text = $"Количество ботов: {_selectedBotCount}";
+        string level = _selectedDifficulty == BotDifficulty.Easy ? "Лёгкая" :
+            _selectedDifficulty == BotDifficulty.Hard ? "Сложная" : "Обычная";
+        _botDifficultyButton.GetComponentInChildren<TMP_Text>().text = "Сложность: " + level;
+        _botDifficultyButton.interactable = _selectedBotCount > 0;
+        _botDescription.text = _selectedBotCount == 0 ? "Путешествие без торговцев-соперников." :
+            _selectedDifficulty == BotDifficulty.Easy ? "Небольшие закупки: до 8% денег.\nСлучайный выбор товара и дороги." :
+            _selectedDifficulty == BotDifficulty.Hard ? "Закупки до 30% денег. Выбор товара и соседнего города по ожидаемой прибыли за ход пути." :
+            "Закупки до 15% денег.\nСлучайный выбор товара и дороги.";
     }
     private void Title(Transform parent)
     {

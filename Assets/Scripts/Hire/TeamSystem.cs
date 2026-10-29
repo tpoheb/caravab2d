@@ -105,10 +105,8 @@ public partial class TeamSystem : MonoBehaviour
 
     public int GetTotalAttack()
     {
-        int total = playerStats != null ? playerStats.Attack : 0;
-        foreach (var member in CurrentTeam)
-            total += member.unitData.attackBonus;
-        return total;
+        // Бонусы команды уже включены в PlayerStats при найме или загрузке сохранения.
+        return playerStats != null ? playerStats.Attack : 0;
     }
 
     public void AddMoney(int amount) => playerInventory.AddMoney(amount);

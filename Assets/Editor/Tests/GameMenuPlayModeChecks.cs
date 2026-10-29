@@ -131,13 +131,20 @@ public static class GameMenuPlayModeChecks
                     Require(Mathf.Approximately(AudioListener.volume, .35f) && Mathf.Approximately(GameSettings.Current.music, .2f), "Настройки звука применяются.");
                     Require(GameSettings.Current.quality == QualitySettings.GetQualityLevel() && !GameSettings.Current.fullscreen,
                         "Сохраняются качество и режим экрана.");
-                    flow.RequestNewGame(); Capture(flow, "Loading.png");
+                    flow.RequestNewGame();
+                    Require(Get<GameObject>(flow, "_newGameSetup").activeSelf && !flow.IsBusy, "Новая игра открывает настройки до загрузки.");
+                    Get<Button>(flow, "_botCountButton").onClick.Invoke();
+                    Get<Button>(flow, "_botDifficultyButton").onClick.Invoke();
+                    Capture(flow, "NewGameSetup.png");
+                    flow.ConfirmNewGame(); Capture(flow, "Loading.png");
                     break;
                 case 2:
                     if (flow.IsBusy) return;
                     Require(SceneManager.GetActiveScene().name == ApplicationFlow.GameSceneName && GameManager.Instance.State == GameState.InCity,
                         "Новая игра должна открыть стартовый город.");
                     Require(GameSaveService.TryRead(out var first, out _) && first.turn == 1, "Новая партия создаёт автосохранение.");
+                    Require(first.traders.Count == 2 && first.botDifficulty == BotDifficulty.Hard &&
+                        AITurnManager.Instance.AiTraders.Count == 2, "Количество и сложность применяются до первого сохранения.");
                     CheckCityHand(PauseMenuController.Instance);
                     PrepareCaravan();
                     var city = GameSaveService.Find<CityManager>().PlayerCurrentCity;
@@ -182,7 +189,8 @@ public static class GameMenuPlayModeChecks
                     Require(SceneManager.GetActiveScene().name == "MainMenu" && Get<Button>(flow, "_continue").interactable, "После выхода появляется Продолжить.");
                     Capture(flow, "MainMenuWithSave.png");
                     Require(GameSaveService.TryRead(out _expected, out _), "Сохранение доступно после выхода.");
-                    flow.RequestNewGame(); Get<Button>(flow, "_dialogCancel").onClick.Invoke();
+                    flow.RequestNewGame(); flow.ConfirmNewGame(); Get<Button>(flow, "_dialogCancel").onClick.Invoke();
+                    flow.ShowMainMenu();
                     Require(GameSaveService.TryRead(out var unchanged, out _) && unchanged.money == _expected.money, "Отмена новой игры сохраняет прежнюю партию.");
                     // Идентификаторы старой сцены те же, но её мировые координаты выходят за пределы доски.
                     var legacy = JsonUtility.FromJson<CaravanSaveData>(JsonUtility.ToJson(_expected));

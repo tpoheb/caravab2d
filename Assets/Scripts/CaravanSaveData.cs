@@ -37,6 +37,8 @@ using UnityEngine;
     public List<MarketSave> markets = new List<MarketSave>();
     public List<TraderSave> traders = new List<TraderSave>();
     public int aiTurn, economyTurn;
+    // Ноль соответствует обычной сложности и сохраняет поведение старых партий.
+    public BotDifficulty botDifficulty;
     public UnityEngine.Random.State randomState;
     public StorySave story = new StorySave();
     public List<JournalEntryData> journal = new List<JournalEntryData>();

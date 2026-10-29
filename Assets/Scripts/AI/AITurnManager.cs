@@ -26,6 +26,7 @@ public partial class AITurnManager : MonoBehaviour
     private bool           _isProcessing;
 
     public float StepDelay => stepDelay;
+    public BotDifficulty Difficulty { get; private set; } = BotDifficulty.Normal;
 
     // ------------------------------------------------------------------
     // Unity
@@ -48,28 +49,37 @@ public partial class AITurnManager : MonoBehaviour
 
     private void InitAiTraders()
     {
-        for (int i = 0; i < aiProfiles.Length; i++)
+        var flow = ApplicationFlow.Instance;
+        Difficulty = flow != null ? flow.RequestedDifficulty : BotDifficulty.Normal;
+        var profiles = flow != null && flow.RequestedProfiles != null ? flow.RequestedProfiles : aiProfiles;
+        int count = flow != null && flow.RequestedBotCount >= 0 ? flow.RequestedBotCount : (profiles?.Length ?? 0);
+        if (count > 0 && (profiles == null || profiles.Length == 0))
+            throw new System.InvalidOperationException("Не настроены профили ботов.");
+        for (int i = 0; i < count; i++)
         {
-            var profile   = aiProfiles[i];
-            var startCity = i < aiStartCities.Length ? aiStartCities[i] : null;
+            var profile = profiles[i % profiles.Length];
+            var startCity = aiStartCities != null && aiStartCities.Length > 0
+                ? aiStartCities[i % aiStartCities.Length] : null;
 
-            if (profile.tokenPrefab == null)
+            if (profile == null || profile.tokenPrefab == null)
             {
-                Debug.LogError($"[AITurnManager] У профиля '{profile.displayName}' не задан tokenPrefab.");
+                Debug.LogError($"[AITurnManager] Не настроен профиль или префаб бота {i + 1}.");
                 continue;
             }
 
             var go     = Instantiate(profile.tokenPrefab);
-            go.name    = $"AITrader_{profile.displayName}";
+            go.name    = $"AITrader_{i + 1}";
             var trader = go.GetComponent<AITrader>();
 
             if (trader == null)
             {
                 Debug.LogError($"[AITurnManager] Префаб '{profile.tokenPrefab.name}' не содержит AITrader.");
+                Destroy(go);
                 continue;
             }
 
-            trader.Initialize(profile, startCity, worldEconomy);
+            trader.Initialize(profile, startCity, worldEconomy, Difficulty, i + 1);
+            if (startCity != null) go.transform.position = startCity.transform.position;
             _aiTraders.Add(trader);
 
             Debug.Log($"[AITurnManager] Создан ИИ: {profile.displayName} в городе {startCity?.CityName ?? "NULL"}");

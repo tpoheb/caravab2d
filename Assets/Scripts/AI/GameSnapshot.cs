@@ -29,12 +29,15 @@ public class CitySnapshot
 {
     public City City { get; }
     public IReadOnlyList<PathCellInitializer> Paths { get; }
+    public IReadOnlyList<City> Destinations { get; }
+    public IReadOnlyList<int> RouteLengths { get; }
     private readonly Dictionary<string, float> _prices;
     private readonly Dictionary<string, float> _sellPrices;
     private readonly Dictionary<string, int> _stocks;
 
     public CitySnapshot(City city, Dictionary<string, float> prices, Dictionary<string, int> stocks,
-        Dictionary<string, float> sellPrices = null, IReadOnlyList<PathCellInitializer> paths = null)
+        Dictionary<string, float> sellPrices = null, IReadOnlyList<PathCellInitializer> paths = null,
+        IReadOnlyList<City> destinations = null, IReadOnlyList<int> routeLengths = null)
     {
         City = city;
         _prices = new Dictionary<string, float>(prices);
@@ -43,6 +46,8 @@ public class CitySnapshot
             : new Dictionary<string, float>(sellPrices);
         Paths = paths == null ? new List<PathCellInitializer>().AsReadOnly()
             : new List<PathCellInitializer>(paths).AsReadOnly();
+        Destinations = new List<City>(destinations ?? System.Array.Empty<City>()).AsReadOnly();
+        RouteLengths = new List<int>(routeLengths ?? System.Array.Empty<int>()).AsReadOnly();
     }
 
     public float GetPrice(string goodId) => _prices.TryGetValue(goodId, out var price) ? price : 0f;

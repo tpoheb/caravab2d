@@ -67,9 +67,9 @@ public class UnitCardUI : MonoBehaviour
     {
         var parts = new System.Collections.Generic.List<string>();
 
-        if (data.attackBonus   != 0) parts.Add($"⚔ Атака {FormatBonus(data.attackBonus)}");
-        if (data.bargainBonus  != 0) parts.Add($"💰 Торговля {FormatBonus(data.bargainBonus)}");
-        if (data.capacityBonus != 0) parts.Add($"📦 Груз {FormatBonus(data.capacityBonus)}");
+        if (data.attackBonus   != 0) parts.Add($"Атака {FormatBonus(data.attackBonus)}");
+        if (data.bargainBonus  != 0) parts.Add($"Торговля {FormatBonus(data.bargainBonus)}");
+        if (data.capacityBonus != 0) parts.Add($"Груз {FormatBonus(data.capacityBonus)}");
 
         return parts.Count > 0
             ? string.Join("\n", parts)

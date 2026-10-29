@@ -41,15 +41,16 @@ public partial class AITrader : MonoBehaviour, ITrader
     // Инициализация
     // ------------------------------------------------------------------
 
-    public void Initialize(TraderProfile profile, City startCity, WorldEconomy economy)
+    public void Initialize(TraderProfile profile, City startCity, WorldEconomy economy,
+        BotDifficulty difficulty = BotDifficulty.Normal, int number = 0)
     {
         _profile        = profile;
-        DisplayName     = profile.displayName;
+        DisplayName     = number > 0 ? $"{profile.displayName} {number}" : profile.displayName;
         Initiative      = profile.initiative;
         Gold            = profile.startGold;
         CurrentCity     = startCity;
         _state          = TraderState.InCity;
-        _strategy       = new AiStrategy(profile, economy);
+        _strategy       = new AiStrategy(profile, economy, difficulty);
 
         _pathController = GetComponent<PathController>();
         if (_pathController == null)

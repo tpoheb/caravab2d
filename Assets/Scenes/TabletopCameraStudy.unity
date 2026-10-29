@@ -28904,9 +28904,6 @@ MonoBehaviour:
   shadowEffectManager: {fileID: 2041521378}
   playerInventory: {fileID: 2041521372}
   drawCardButton: {fileID: 348006770}
-  diceChoicePanel: {fileID: 0}
-  doubleGoodsPanelPrefab: {fileID: 0}
-  uiRoot: {fileID: 0}
 --- !u!114 &2041521375
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -28992,20 +28989,17 @@ MonoBehaviour:
   rewardPool:
   - {fileID: 11400000, guid: c21db5f94d67a844bbfb87687d7bde08, type: 2}
   - {fileID: 11400000, guid: cf9fc9a582ccecc4d8d8ab802935560b, type: 2}
-  - {fileID: 11400000, guid: 10f7203c431f4fca84ba227f55e497e0, type: 2}
   - {fileID: 11400000, guid: 674d5370a6ed4ee0a7152139298adc15, type: 2}
   - {fileID: 11400000, guid: cfb5168b3c634a15be525456f95dcc30, type: 2}
   - {fileID: 11400000, guid: 58ade441b151432db9d27212977385eb, type: 2}
   - {fileID: 11400000, guid: f626a598e25894a4caa230abee97e5e6, type: 2}
   - {fileID: 11400000, guid: 705ad79c51804a9eb2e29062c5e4e8b4, type: 2}
-  - {fileID: 11400000, guid: bc669014573a3ca4fb7310798ad26df5, type: 2}
   - {fileID: 11400000, guid: 0979a46227f944209f81363311b97a36, type: 2}
   - {fileID: 11400000, guid: 0f0ca83677d943f0b9cab95670887be3, type: 2}
   - {fileID: 11400000, guid: 92b944dd8fc244eea6dfa40d21a47317, type: 2}
   - {fileID: 11400000, guid: 5a8c2853243b485395c46ee2d11e6e0c, type: 2}
   - {fileID: 11400000, guid: 9d210c82b4c04e8ca99e59f6e8b4c10c, type: 2}
   - {fileID: 11400000, guid: 7344e4d57a79425fa0023931f284efb4, type: 2}
-  - {fileID: 11400000, guid: b6d3f00752ac42478c302cf65a499912, type: 2}
   - {fileID: 11400000, guid: 9368ffd56ab54662b19faf9b8d46b973, type: 2}
   - {fileID: 11400000, guid: 944b452a82174042998835680605a082, type: 2}
   - {fileID: 11400000, guid: 1e6fa48256704831bb162f2e3334007d, type: 2}

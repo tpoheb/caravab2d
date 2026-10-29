@@ -283,6 +283,7 @@ public partial class AITurnManager
     {
         if (_isProcessing) throw new InvalidOperationException("Сохранение во время исполнения ИИ запрещено.");
         data.aiTurn = _turnQueue.TurnNumber;
+        data.botDifficulty = Difficulty;
         data.traders = _aiTraders.Select(trader => trader.CaptureSave(catalog)).ToList();
     }
     public void RestoreSave(CaravanSaveData data, SaveGameCatalog catalog)
