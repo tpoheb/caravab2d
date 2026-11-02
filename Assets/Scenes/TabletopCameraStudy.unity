@@ -28024,7 +28024,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   startMoney: 1000
   playerStats: {fileID: 11400000, guid: 435a1dbb7ffba1149be53d9b92fbdc64, type: 2}
-  contrabandItems: []
   items: []
 --- !u!114 &2041521373
 MonoBehaviour:

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 [System.Serializable]
@@ -12,15 +11,11 @@ public class InventoryItem
 
 public partial class PlayerInventory : MonoBehaviour
 {
-    [Header("Settings")]
+    [Header("Настройки")]
     [SerializeField] private int startMoney = 1000;
     [SerializeField] private PlayerStats playerStats;
 
-    [Header("Контрабанда")]
-    [Tooltip("Список Item-ассетов, которые считаются контрабандой (Осколки Прошлого и т.п.)")]
-    [SerializeField] private List<Item> contrabandItems = new List<Item>();
-
-    [Header("Debug")]
+    [Header("Товары")]
     [SerializeField] private List<InventoryItem> items = new List<InventoryItem>();
 
     private int _money;
@@ -49,16 +44,19 @@ public partial class PlayerInventory : MonoBehaviour
     private void ValidateReferences()
     {
         if (playerStats == null)
-            playerStats = GetComponent<PlayerStats>();
+            Debug.LogError("[PlayerInventory] Не назначен ассет характеристик игрока.", this);
     }
 
     #region Inventory Operations
 
     public bool AddItem(Item item, int quantity, int totalTransactionCost = 0)
     {
+        if (item == null || quantity <= 0 || totalTransactionCost < 0)
+            return false;
+
         if (!CanCarryItem(item, quantity))
         {
-            Debug.LogWarning($"Can't carry {quantity} {item.name}. Not enough capacity.");
+            Debug.LogWarning($"[PlayerInventory] Нельзя добавить {quantity} ед. {item.itemName}: недостаточно грузоподъёмности.");
             return false;
         }
 
@@ -71,7 +69,7 @@ public partial class PlayerInventory : MonoBehaviour
         }
         else
         {
-            float initialAvgPrice = quantity > 0 ? (float)totalTransactionCost / quantity : 0;
+            float initialAvgPrice = (float)totalTransactionCost / quantity;
             items.Add(new InventoryItem
             {
                 item = item,
@@ -92,6 +90,9 @@ public partial class PlayerInventory : MonoBehaviour
 
     public bool RemoveItem(Item item, int quantity)
     {
+        if (item == null || quantity <= 0)
+            return false;
+
         var existing = items.Find(i => i.item == item);
         if (existing == null || existing.quantity < quantity)
             return false;
@@ -107,11 +108,11 @@ public partial class PlayerInventory : MonoBehaviour
     public int GetItemStock(Item item)
     {
         if (item == null) return 0;
-        return items.FirstOrDefault(i => i.item == item)?.quantity ?? 0;
+        return items.Find(i => i.item == item)?.quantity ?? 0;
     }
 
     public bool HasItem(Item item, int minQuantity = 1) =>
-        GetItemStock(item) >= minQuantity;
+        item != null && minQuantity > 0 && GetItemStock(item) >= minQuantity;
 
     #endregion
 
@@ -136,10 +137,13 @@ public partial class PlayerInventory : MonoBehaviour
     #region Capacity Calculations
 
     public bool CanCarryItem(Item item, int quantity) =>
-        item != null && CanCarryMore(item.weight * quantity);
+        item != null && quantity > 0 && item.weight >= 0 && playerStats != null &&
+        (long)GetCurrentWeight() + (long)item.weight * quantity <= playerStats.Capacity &&
+        (long)GetItemStock(item) + quantity <= int.MaxValue;
 
     public bool CanCarryMore(int weightToAdd) =>
-        GetCurrentWeight() + weightToAdd <= playerStats.Capacity;
+        playerStats != null && weightToAdd >= 0 &&
+        (long)GetCurrentWeight() + weightToAdd <= playerStats.Capacity;
 
     public int GetCurrentWeight()
     {
@@ -150,146 +154,7 @@ public partial class PlayerInventory : MonoBehaviour
     }
 
     public int GetRemainingCapacity() =>
-        playerStats.Capacity - GetCurrentWeight();
-
-    #endregion
-
-    #region Event Card Methods
-
-    /// <summary>
-    /// Добавляет N единиц случайного существующего товара из инвентаря.
-    /// Если инвентарь пуст — берёт первый Item из Resources/Items/.
-    /// Вызывается эффектами AddGoods (Благословенный Оазис, Дар Незнакомца).
-    /// </summary>
-    public void AddRandomGoods(int amount)
-    {
-        Item target = null;
-
-        if (items.Count > 0)
-        {
-            // Предпочитаем товар, которого уже есть больше всего (логично для каравана)
-            target = items.OrderByDescending(i => i.quantity).First().item;
-        }
-        else
-        {
-            // Инвентарь пуст — загружаем первый попавшийся Item из ресурсов
-            var all = Resources.LoadAll<Item>("Items");
-            if (all.Length > 0)
-                target = all[Random.Range(0, all.Length)];
-        }
-
-        if (target == null)
-        {
-            Debug.LogWarning("[PlayerInventory] AddRandomGoods: нет доступных товаров.");
-            return;
-        }
-
-        // Добавляем без учёта средней цены (бесплатный товар — цена 0)
-        AddItem(target, amount, totalTransactionCost: 0);
-        Debug.Log($"[PlayerInventory] AddRandomGoods: +{amount} {target.name}.");
-    }
-
-    /// <summary>
-    /// Удаляет N единиц случайных товаров из инвентаря.
-    /// Выбирает случайные слоты до исчерпания лимита.
-    /// Вызывается эффектом RemoveGoods (Обвал на Тропе).
-    /// </summary>
-    public void RemoveRandomGoods(int amount)
-    {
-        int remaining = amount;
-
-        // Перемешиваем, чтобы удаление было честно случайным
-        var shuffled = items.OrderBy(_ => Random.value).ToList();
-
-        foreach (var slot in shuffled)
-        {
-            if (remaining <= 0) break;
-
-            int toRemove = Mathf.Min(slot.quantity, remaining);
-            RemoveItem(slot.item, toRemove);
-            remaining -= toRemove;
-
-            Debug.Log($"[PlayerInventory] RemoveRandomGoods: -{toRemove} {slot.item.name}.");
-        }
-
-        if (remaining > 0)
-            Debug.Log($"[PlayerInventory] RemoveRandomGoods: не хватило товаров, удалено всё.");
-    }
-
-    /// <summary>
-    /// Конфискует всю контрабанду (список contrabandItems в инспекторе).
-    /// Возвращает true, если хоть что-то было изъято.
-    /// Вызывается эффектом Confiscation (Тень Инквизитора).
-    /// </summary>
-    public bool ConfiscateContraband()
-    {
-        bool found = false;
-
-        foreach (var contrabandItem in contrabandItems)
-        {
-            int stock = GetItemStock(contrabandItem);
-            if (stock <= 0) continue;
-
-            RemoveItem(contrabandItem, stock);
-            found = true;
-            Debug.Log($"[PlayerInventory] ConfiscateContraband: изъято {stock} {contrabandItem.name}.");
-        }
-
-        return found;
-    }
-
-    /// <summary>
-    /// Удваивает количество конкретного товара в инвентаре.
-    /// Вызывается эффектом DoubleGoods (Мистический Узел) после выбора игрока.
-    /// </summary>
-    public void DoubleGoods(Item item)
-    {
-        if (item == null) return;
-
-        var slot = items.Find(i => i.item == item);
-        if (slot == null || slot.quantity <= 0)
-        {
-            Debug.LogWarning($"[PlayerInventory] DoubleGoods: товара {item.name} нет в инвентаре.");
-            return;
-        }
-
-        int addAmount = slot.quantity; // удваиваем = добавляем столько же
-        AddItem(item, addAmount, totalTransactionCost: 0);
-        Debug.Log($"[PlayerInventory] DoubleGoods: {item.name} удвоен ({addAmount} → {slot.quantity}).");
-    }
-
-    #endregion
-
-    #region Persistence
-
-    public void SaveInventory()
-    {
-        PlayerPrefs.SetInt("PlayerMoney", Money);
-        PlayerPrefs.SetInt("InventoryCount", items.Count);
-
-        for (int i = 0; i < items.Count; i++)
-        {
-            PlayerPrefs.SetString($"InventoryItem_{i}", items[i].item.name);
-            PlayerPrefs.SetInt($"InventoryQuantity_{i}", items[i].quantity);
-        }
-        PlayerPrefs.Save();
-    }
-
-    public void LoadInventory()
-    {
-        Money = PlayerPrefs.GetInt("PlayerMoney", startMoney);
-        items.Clear();
-
-        int count = PlayerPrefs.GetInt("InventoryCount", 0);
-        for (int i = 0; i < count; i++)
-        {
-            string name = PlayerPrefs.GetString($"InventoryItem_{i}", "");
-            int quantity = PlayerPrefs.GetInt($"InventoryQuantity_{i}", 0);
-
-            if (Resources.Load<Item>($"Items/{name}") is Item item)
-                items.Add(new InventoryItem { item = item, quantity = quantity });
-        }
-    }
+        playerStats != null ? playerStats.Capacity - GetCurrentWeight() : 0;
 
     #endregion
 }

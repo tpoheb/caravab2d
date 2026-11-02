@@ -39,15 +39,10 @@ using UnityEditor;
 ///                                  Attack          / Атака           — изменение атаки каравана
 ///                                  Capacity        / Грузоподъемность — изменение вместимости
 ///                                  Bargain         / Торговля        — бонус/штраф к торговле
-///                                  AddGoods        / ДобавитьТовар   — добавить товар в инвентарь
-///                                  RemoveGoods     / УдалитьТовар    — удалить товар из инвентаря
 ///                                  FireCrewMember  / Уволить         — уволить члена команды
 ///                                  WagePenalty     / ШтрафЖалованья — штраф к зарплате команды
-///                                  Confiscation    / Конфискация     — конфисковать случайный товар
 ///                                  TeamStats       / ХарактеристикиКоманды — изменить стат команды
 ///                                  BonusTrade      / БонусТорговли   — бонус к ценам товаров
-///
-///                                Пример: Money, Attack, AddGoods
 ///
 /// Value          int      нет    Числовое значение эффекта. Знак важен:
 ///                                  +200  — игрок получает 200 золота
@@ -77,14 +72,10 @@ using UnityEditor;
 ///                                По умолчанию: 10
 ///                                Пример: 1 (редкая), 10 (обычная), 30 (частая)
 ///
-/// PenaltyValue   int      нет    Базовый штраф в золоте для эффектов конфискации
-///                                и подобных. Используется как fallback если
-///                                Value не задан или равен 0.
-///                                По умолчанию: 200
 /// ─────────────────────────────────────────────────────────────────────────────
 ///
 /// Пример строки:
-/// 1   Ограбление   Бандиты напали ночью.      Money   -200   false   0   0   10   10   200
+/// 1   Ограбление   Бандиты напали ночью.      Money   -200   false   0   0   10   10
 /// </summary>
 public static class ShadowCardCSVImporter
 {
@@ -147,6 +138,9 @@ public static class ShadowCardCSVImporter
                 string fileName = $"Shadow_{id:000}_{SanitizeFileName(GetField(fields, columnMap, "name"))}";
                 string assetPath = $"{OUTPUT_PATH}/{fileName}.asset";
 
+                // Проверяем эффект до создания или изменения ассета.
+                var effect = ParseEffectType(GetField(fields, columnMap, "effecttype"));
+
                 ShadowCardData card;
 
                 // Обновляем существующий или создаём новый
@@ -167,14 +161,13 @@ public static class ShadowCardCSVImporter
                 card.cardID       = id;
                 card.cardName     = GetField(fields, columnMap, "name");
                 card.description  = GetField(fields, columnMap, "description");
-                card.effectType   = ParseEffectType(GetField(fields, columnMap, "effecttype"));
+                card.effectType   = effect;
                 card.value        = GetIntField(fields, columnMap, "value", 0);
                 card.isTemporary  = GetBoolField(fields, columnMap, "istemporary", false);
                 card.duration     = GetIntField(fields, columnMap, "duration", 1);
                 card.minDifficulty = GetIntField(fields, columnMap, "mindifficulty", 0);
                 card.maxDifficulty = GetIntField(fields, columnMap, "maxdifficulty", 10);
                 card.weight       = GetIntField(fields, columnMap, "weight", 10);
-                card.penaltyValue = GetIntField(fields, columnMap, "penaltyvalue", 200);
 
                 EditorUtility.SetDirty(card);
             }
@@ -251,7 +244,7 @@ public static class ShadowCardCSVImporter
         return value == "1" || value == "true" || value == "yes";
     }
 
-    private static ShadowEffectType ParseEffectType(string value)
+    internal static ShadowEffectType ParseEffectType(string value)
     {
         value = value.Trim().Replace(" ", "").Replace("_", "");
 
@@ -262,16 +255,13 @@ public static class ShadowCardCSVImporter
             "capacity"       or "грузоподъемность"
                              or "вместимость"              => ShadowEffectType.Capacity,
             "bargain"        or "торговля"                 => ShadowEffectType.Bargain,
-            "addgoods"       or "добавитьтовар"            => ShadowEffectType.AddGoods,
-            "removegoods"    or "удалитьтовар"             => ShadowEffectType.RemoveGoods,
             "firecrewmember" or "уволить"
                              or "покинутькоманду"          => ShadowEffectType.FireCrewMember,
             "wagepenalty"    or "штрафжалованья"           => ShadowEffectType.WagePenalty,
-            "confiscation"   or "конфискация"              => ShadowEffectType.Confiscation,
             "teamstats"      or "характеристикикоманды"    => ShadowEffectType.TeamStats,
             "bonustrade"     or "бонусторговли"
                              or "ценытоваров"              => ShadowEffectType.BonusTrade,
-            _                                              => ShadowEffectType.Money
+            _                                              => throw new FormatException("Неизвестный или удалённый эффект карты: " + value)
         };
     }
 

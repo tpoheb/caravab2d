@@ -61,7 +61,7 @@ This file provides guidance to agents working in this repository. Technical docu
 ## Gotchas
 
 - PathCellInitializer initializes children tagged `Cell`; PathController caches all direct children and expects a Cell component on each. Keep route children consistent.
-- PlayerInventory.LoadInventory uses `Resources.Load("Items/...")`, but item assets live in `Assets/Data/Items/`; loading these saves is still broken.
+- PlayerInventory persists only through GameSaveService / SaveGameCatalog (asset GUID, quantity and average purchase price). Legacy PlayerPrefs inventory saving is removed. Random goods grants/losses, spoilage, contraband/confiscation and goods doubling are excluded from the game; do not restore their cards or importer support. Removed enum values are left as numeric gaps to preserve remaining asset identities.
 - BattleCardImporter supports comma CSV and tab TSV with eight positional columns; asset identity is the expected filename including ID and name. Renaming can duplicate an asset.
 - ShadowCardCSVImporter reads named columns from `Assets/Data/ShadowCards.csv`; asset filenames also include ID and name.
 - TradeDataImporter currently reads comma CSV via `Tools/Trade/Import Trade Data`, updates existing Item.weight, and clears/rebuilds the item list of each city present in the file. Older TSV-only documentation is obsolete.

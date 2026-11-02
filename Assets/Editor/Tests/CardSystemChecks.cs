@@ -529,13 +529,13 @@ public static class CardSystemChecks
             var encounter = (GameEncounterController)typeof(GameManager)
                 .GetField("_encounter", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(game);
             encounter.RestoreState(true);
-            foreach (var effect in new[] { HandCardData.CardEffectType.ChooseDice, HandCardData.CardEffectType.DoubleGoods })
+            foreach (var effect in new[] { HandCardData.CardEffectType.ChooseDice, (HandCardData.CardEffectType)7 })
             {
                 var legacy = Create<HandCardData>(objects);
                 legacy.effectType = effect;
                 legacy.playTiming = HandCardData.PlayTiming.BeforeBattle;
                 Set(hand, "currentHand", new List<HandCardData> { legacy });
-                Require(!hand.CanUseCard(0), "Старые эффекты выбора кубика и удвоения товара отключены.");
+                Require(!hand.CanUseCard(0), "Старый выбор кубика и удалённый номер эффекта недоступны.");
                 hand.UseCard(0);
                 Require(hand.CardCount == 1, "Отключённая карта не расходуется.");
             }

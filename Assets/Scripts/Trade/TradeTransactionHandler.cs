@@ -11,9 +11,7 @@ public static class TradeTransactionHandler
 
         // Вычисление не расходует модификаторы до проверки сделки.
         totalCost = GetTransactionPrice(cityItem, quantity, true, playerStats);
-        int totalWeight = cityItem.item.weight * quantity;
-
-        if (!CanBuy(cityItem, quantity, totalCost, totalWeight, city, playerInventory))
+        if (!CanBuy(cityItem, quantity, totalCost, city, playerInventory))
         {
             totalCost = 0;
             return false;
@@ -139,9 +137,9 @@ public static class TradeTransactionHandler
         => !GameManager.IsGameplayBlocked && quantity > 0 && cityItem?.item != null && city != null && inventory != null
             && city.items != null && city.items.Contains(cityItem);
 
-    private static bool CanBuy(CityData.CityItem cityItem, int quantity, int totalCost, int totalWeight, CityData city, PlayerInventory playerInventory)
+    private static bool CanBuy(CityData.CityItem cityItem, int quantity, int totalCost, CityData city, PlayerInventory playerInventory)
     {
-        bool canCarry = playerInventory.CanCarryMore(totalWeight);
+        bool canCarry = playerInventory.CanCarryItem(cityItem.item, quantity);
         bool playerHasMoney = playerInventory.Money >= totalCost;
         bool cityHasStock = cityItem.stock >= quantity;
         return canCarry && playerHasMoney && cityHasStock;

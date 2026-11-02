@@ -27,20 +27,26 @@ public static class DocumentCardImporter
             if (definition.group == "Event")
             {
                 if (!events) continue;
+                var effect = (ShadowEffectType)Enum.Parse(typeof(ShadowEffectType), definition.effect);
+                if (!Enum.IsDefined(typeof(ShadowEffectType), effect))
+                    throw new FormatException("Неизвестный эффект события: " + definition.effect);
                 var card = LoadOrCreate<ShadowCardData>(definition.path);
                 card.cardName = definition.name; card.description = definition.description;
-                card.effectType = (ShadowEffectType)Enum.Parse(typeof(ShadowEffectType), definition.effect);
+                card.effectType = effect;
                 card.value = definition.value; card.duration = definition.duration; card.isTemporary = true;
                 card.cardID = int.Parse(Path.GetFileName(definition.path).Split('_')[1]);
-                card.weight = 10; card.minDifficulty = 0; card.maxDifficulty = 10; card.penaltyValue = 0;
+                card.weight = 10; card.minDifficulty = 0; card.maxDifficulty = 10;
                 EditorUtility.SetDirty(card);
             }
             else
             {
                 if (!hand) continue;
+                var effect = (HandCardData.CardEffectType)Enum.Parse(typeof(HandCardData.CardEffectType), definition.effect);
+                if (!Enum.IsDefined(typeof(HandCardData.CardEffectType), effect))
+                    throw new FormatException("Неизвестный эффект карты руки: " + definition.effect);
                 var card = LoadOrCreate<HandCardData>(definition.path);
                 card.cardName = definition.name; card.description = definition.description;
-                card.effectType = (HandCardData.CardEffectType)Enum.Parse(typeof(HandCardData.CardEffectType), definition.effect);
+                card.effectType = effect;
                 card.value = definition.value; card.playTiming = (HandCardData.PlayTiming)definition.timing;
                 card.group = (HandCardData.CardGroup)Enum.Parse(typeof(HandCardData.CardGroup), definition.group);
                 card.category = HandCardData.CardCategory.Tactical;

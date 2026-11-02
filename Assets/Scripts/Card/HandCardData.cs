@@ -66,7 +66,7 @@ public class HandCardData : ScriptableObject
             => PlayTiming.BeforeBattle | PlayTiming.DuringBattle,
         CardEffectType.BattlePenaltyReduce => PlayTiming.AfterBattle,
         CardEffectType.CancelCard => PlayTiming.BeforeBattle | PlayTiming.BeforeEvent | PlayTiming.DuringEvent,
-        CardEffectType.CapacityBoost or CardEffectType.DoubleGoods
+        CardEffectType.CapacityBoost
             => PlayTiming.InCity | PlayTiming.BeforeBattle | PlayTiming.BeforeEvent |
                PlayTiming.DuringEvent | PlayTiming.AfterBattle | PlayTiming.AfterEvent,
         _ => PlayTiming.InCity,
@@ -77,7 +77,7 @@ public class HandCardData : ScriptableObject
 
     /// <summary>
     /// Числовое значение эффекта.
-    /// Для ChooseDice, DoubleGoods, IgnoreTax, EscapeBattle не используется.
+    /// Для ChooseDice, IgnoreTax, EscapeBattle не используется.
     /// Для SalePriceBoost и PurchaseDiscount — целое число процентов (напр. 25, 20).
     /// </summary>
     public int value;
@@ -94,36 +94,36 @@ public class HandCardData : ScriptableObject
     public enum CardEffectType
     {
         // ── Существующие ─────────────────────────────────────────────────
-        Reroll,              // Переброс кубика
-        AddBonus,            // Бонус к атаке команды (переиспользуется Крепким плечом)
-        CapacityBoost,       // Временный бонус к грузоподъёмности
-        GoldBoost,           // Бонус к выгоде от следующей торговли
-        ChooseDice,          // Устаревший эффект: номер сохранён для совместимости, применение отключено
-        EscapeBattle,        // Избежать боя без штрафов (переиспользуется Притвориться бедным)
-        CancelCard,          // Отменить раскрытую карту до её разрешения
-        DoubleGoods,         // Устаревший эффект: номер сохранён для совместимости, применение отключено
+        Reroll = 0,              // Переброс кубика
+        AddBonus = 1,            // Бонус к атаке команды (переиспользуется Крепким плечом)
+        CapacityBoost = 2,       // Временный бонус к грузоподъёмности
+        GoldBoost = 3,           // Бонус к выгоде от следующей торговли
+        ChooseDice = 4,          // Устаревший эффект: номер сохранён для совместимости, применение отключено
+        EscapeBattle = 5,        // Избежать боя без штрафов (переиспользуется Притвориться бедным)
+        CancelCard = 6,          // Отменить раскрытую карту до её разрешения
+        // Значение 7 удалено; номера остальных эффектов сохранены для ассетов.
 
         // ── Новые торговые ───────────────────────────────────────────────
-        SaleBonus,           // Слово Менялы:       +value монет к сумме продажи
-        IgnoreTax,           // Второе дно каравана: игнорировать пошлину
-        SalePriceBoost,      // Слух из первых уст: +value% к цене продажи
-        PurchaseDiscount,    // Купец купцу друг:   -value% к цене покупки
+        SaleBonus = 8,           // Слово Менялы:       +value монет к сумме продажи
+        IgnoreTax = 9,           // Второе дно каравана: игнорировать пошлину
+        SalePriceBoost = 10,      // Слух из первых уст: +value% к цене продажи
+        PurchaseDiscount = 11,    // Купец купцу друг:   -value% к цене покупки
 
         // ── Новые боевые ─────────────────────────────────────────────────
-        EnemyAttackDebuff,   // Пыль в глаза:  -value к атаке противника
-        BattlePenaltyReduce, // Клятва Пути:   -value% штрафа после поражения
+        EnemyAttackDebuff = 12,   // Пыль в глаза:  -value к атаке противника
+        BattlePenaltyReduce = 13, // Клятва Пути:   -value% штрафа после поражения
 
-        RetryBattle,
-        IgnoreAttackPenalties,
-        RiskAttackBonus,
-        BoostDice,
-        AttackFloor,
-        CloseBattleBonus,
-        WithdrawBattle,
-        UndoEventPenalty,
-        RedrawEvent,
-        PeekEncounter,
-        CancelEvent,
-        Unsupported,
+        RetryBattle = 14,
+        IgnoreAttackPenalties = 15,
+        RiskAttackBonus = 16,
+        BoostDice = 17,
+        AttackFloor = 18,
+        CloseBattleBonus = 19,
+        WithdrawBattle = 20,
+        UndoEventPenalty = 21,
+        RedrawEvent = 22,
+        PeekEncounter = 23,
+        CancelEvent = 24,
+        Unsupported = 25,
     }
 }

@@ -135,7 +135,7 @@ cityName,itemName,weight,stock,buyPrice,sellPrice,minBuyPrice,maxBuyPrice,volati
 - `CityManager` вызывает `ShadowEffectManager.OnEnterCity()` и `ConsumeBonusTrade()` только при прибытии. Доплата жалованья списывается сразу; торговый процент расходуется следующей успешной продажей. Ссылки на `ShadowEffectManager`, `TeamSystem`, `TradeCardModifiers` назначены в обеих игровых сценах. См. [CITY_EFFECTS.md](CITY_EFFECTS.md).
 - Рука видна в городе; метка `InCity` разрешает розыгрыш. Сброс общей колоды не является сбросом руки.
 - `BattleManager` пока не использует `crewLoss` и `rewardHandCardID`; за победу выдаёт случайную карту руки.
-- `PlayerInventory.LoadInventory()` использует `Resources.Load("Items/...")`, а товары находятся в `Assets/Data/Items/`; текущая загрузка не восстанавливает эти ассеты.
+- Инвентарь сохраняется через `GameSaveService` и `SaveGameCatalog`: GUID товара, количество и средняя закупочная цена. Старое сохранение через PlayerPrefs удалено.
 
 ## Проверки
 

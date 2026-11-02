@@ -111,7 +111,7 @@ public partial class PlayerInventory
         foreach (var entry in data.goods)
             items.Add(new InventoryItem { item = catalog.Get<Item>(entry.id), quantity = entry.quantity,
                 averagePurchasePrice = entry.averagePrice });
-        Money = data.money;
+        _money = Mathf.Max(0, data.money);
         OnMoneyChanged?.Invoke(); OnInventoryChanged?.Invoke();
     }
 }

@@ -86,16 +86,6 @@ public partial class ShadowEffectManager : MonoBehaviour
                 ApplyMoney(card.value);
                 break;
 
-            case ShadowEffectType.AddGoods:
-                playerInventory?.AddRandomGoods(card.value);
-                Debug.Log($"[ShadowEffectManager] AddGoods: +{card.value} товаров.");
-                break;
-
-            case ShadowEffectType.RemoveGoods:
-                playerInventory?.RemoveRandomGoods(Mathf.Abs(card.value));
-                Debug.Log($"[ShadowEffectManager] RemoveGoods: -{Mathf.Abs(card.value)} товаров.");
-                break;
-
             case ShadowEffectType.FireCrewMember:
                 ApplyFireCrewMember();
                 break;
@@ -103,10 +93,6 @@ public partial class ShadowEffectManager : MonoBehaviour
             case ShadowEffectType.WagePenalty:
                 _wagePenaltyActive = true;
                 Debug.Log("[ShadowEffectManager] WagePenalty: двойное жалованье в следующем городе.");
-                break;
-
-            case ShadowEffectType.Confiscation:
-                ApplyConfiscation(card.penaltyValue);
                 break;
 
             case ShadowEffectType.BonusTrade:
@@ -214,21 +200,6 @@ public partial class ShadowEffectManager : MonoBehaviour
         Debug.Log(fired
             ? "[ShadowEffectManager] FireCrew: случайный член команды уволен."
             : "[ShadowEffectManager] FireCrew: команда уже пуста.");
-    }
-
-    private void ApplyConfiscation(int penalty)
-    {
-        if (playerInventory == null) return;
-
-        if (playerInventory.ConfiscateContraband())
-        {
-            ApplyMoney(-penalty);
-            Debug.Log($"[ShadowEffectManager] Confiscation: контрабанда изъята, штраф {penalty} дин.");
-        }
-        else
-        {
-            Debug.Log("[ShadowEffectManager] Confiscation: контрабанды не нашли.");
-        }
     }
 
     private void ApplyTemporary(ShadowCardData card)

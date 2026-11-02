@@ -39,6 +39,7 @@ public static class TradePriceChecks
             inventory.Money = 1000;
             var market = ScriptableObject.CreateInstance<CityData>(); assets.Add(market); market.cityGold = 10000;
             var item = ScriptableObject.CreateInstance<Item>(); assets.Add(item); item.weight = 1; item.itemName = "Проверочный товар";
+            CheckInventory(inventory, item, assets);
             var city = root.AddComponent<City>(); city.RuntimeData = market;
             var entry = new CityData.CityItem { item = item, stock = 10, baseBuyPrice = 100,
                 currentBuyPrice = 100, currentSellPrice = 80, minBuyPrice = 1, maxBuyPrice = 1000,
@@ -119,6 +120,46 @@ public static class TradePriceChecks
             UnityEngine.Object.DestroyImmediate(root);
             singleton.SetValue(null, previousModifiers);
             foreach (var asset in assets) UnityEngine.Object.DestroyImmediate(asset);
+        }
+    }
+
+    private static void CheckInventory(PlayerInventory inventory, Item item, List<UnityEngine.Object> assets)
+    {
+        int inventoryChanges = 0, moneyChanges = 0;
+        Action onInventoryChanged = () => inventoryChanges++;
+        Action onMoneyChanged = () => moneyChanges++;
+        inventory.OnInventoryChanged += onInventoryChanged;
+        inventory.OnMoneyChanged += onMoneyChanged;
+        try
+        {
+            Require(!inventory.AddItem(null, 1) && !inventory.AddItem(item, 0) && !inventory.AddItem(item, -1) &&
+                !inventory.AddItem(item, 1, -10) && !inventory.RemoveItem(item, -1) && !inventory.RemoveItem(item, 0) &&
+                !inventory.CanCarryMore(-1) && !inventory.CanCarryItem(item, int.MaxValue),
+                "Некорректный товар, количество, стоимость и вес отклоняются.");
+            Require(inventory.Items.Count == 0 && inventory.GetCurrentWeight() == 0 && inventoryChanges == 0 && moneyChanges == 0,
+                "Отклонённые операции не создают записи и уведомления.");
+            Require(inventory.AddItem(item, 2, 60) && inventory.AddItem(item, 1, 60) &&
+                inventory.GetItemStock(item) == 3 && inventory.GetItemAveragePrice(item) == 40 && inventory.GetCurrentWeight() == 3,
+                "Партии объединяются с учётом полной закупочной стоимости и веса.");
+            Require(!inventory.RemoveItem(item, 4) && inventory.RemoveItem(item, 1) &&
+                inventory.GetItemStock(item) == 2 && inventory.GetItemAveragePrice(item) == 40,
+                "Продажа уменьшает запас, сохраняя среднюю цену остатка.");
+            var catalog = ScriptableObject.CreateInstance<SaveGameCatalog>(); assets.Add(catalog);
+            catalog.Configure(new[] { new SaveGameCatalog.Entry { id = "inventory-check-item", asset = item } });
+            var saved = new CaravanSaveData(); inventory.CaptureSave(saved, catalog);
+            Require(inventory.RemoveItem(item, 2) && inventory.Items.Count == 0, "Продажа остатка удаляет запись товара.");
+            inventory.Money = 900;
+            int beforeInventory = inventoryChanges, beforeMoney = moneyChanges;
+            inventory.RestoreSave(saved, catalog);
+            Require(inventory.Money == 1000 && inventory.GetItemStock(item) == 2 && inventory.GetItemAveragePrice(item) == 40 &&
+                inventory.GetCurrentWeight() == 2 && inventoryChanges == beforeInventory + 1 && moneyChanges == beforeMoney + 1,
+                "Сохранение по ID восстанавливает груз, цену и деньги с одним уведомлением каждого типа.");
+            Require(inventory.RemoveItem(item, 2), "Очистка проверочного груза перед торговлей.");
+        }
+        finally
+        {
+            inventory.OnInventoryChanged -= onInventoryChanged;
+            inventory.OnMoneyChanged -= onMoneyChanged;
         }
     }
 

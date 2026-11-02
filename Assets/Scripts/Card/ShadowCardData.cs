@@ -40,10 +40,6 @@ public class ShadowCardData : ScriptableObject, ICard
     [Range(1, 15)]
     public int duration = 1;
 
-    [Header("Дополнительно")]
-    [Tooltip("Для Confiscation: штраф в динарах помимо конфискации")]
-    public int penaltyValue = 200;
-
     // ── ICard ────────────────────────────────────────────────────────────
     public string CardName       => cardName;
     public string Description    => description;

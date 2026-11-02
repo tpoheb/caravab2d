@@ -53,6 +53,7 @@ public partial class HandManager : MonoBehaviour
         var game = GameManager.Instance;
         if (game == null) return false;
         var card = currentHand[index];
+        if (!System.Enum.IsDefined(typeof(HandCardData.CardEffectType), card.effectType)) return false;
         if (!string.IsNullOrEmpty(card.unavailableReason)) return false;
         if ((card.playTiming & game.CurrentHandTiming) == 0) return false;
 
@@ -61,7 +62,6 @@ public partial class HandManager : MonoBehaviour
         {
             case HandCardData.CardEffectType.Unsupported:
             case HandCardData.CardEffectType.ChooseDice:
-            case HandCardData.CardEffectType.DoubleGoods:
                 return false;
             case HandCardData.CardEffectType.RetryBattle:
                 return game.State == GameState.PostEncounter && battleManager != null && battleManager.CanRetry;

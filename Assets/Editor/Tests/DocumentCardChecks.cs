@@ -30,6 +30,26 @@ public static class DocumentCardChecks
 
     private static void CheckAssets()
     {
+        foreach (string guid in AssetDatabase.FindAssets("t:ShadowCardData"))
+        {
+            var card = AssetDatabase.LoadAssetAtPath<ShadowCardData>(AssetDatabase.GUIDToAssetPath(guid));
+            Require(Enum.IsDefined(typeof(ShadowEffectType), card.effectType), "У события есть поддерживаемый эффект: " + card.cardName);
+        }
+        foreach (string guid in AssetDatabase.FindAssets("t:HandCardData"))
+        {
+            var card = AssetDatabase.LoadAssetAtPath<HandCardData>(AssetDatabase.GUIDToAssetPath(guid));
+            Require(Enum.IsDefined(typeof(HandCardData.CardEffectType), card.effectType), "У карты руки есть поддерживаемый эффект: " + card.cardName);
+        }
+        Require((int)ShadowEffectType.FireCrewMember == 6 && (int)ShadowEffectType.TeamStats == 9 &&
+            (int)ShadowEffectType.BonusTrade == 10 && (int)HandCardData.CardEffectType.SaleBonus == 8 &&
+            (int)HandCardData.CardEffectType.PeekEncounter == 23, "Удаление эффектов сохраняет номера остальных ассетов.");
+        foreach (string removed in new[] { "AddGoods", "RemoveGoods", "Confiscation", "ДобавитьТовар", "УдалитьТовар", "Конфискация", "4", "5", "8" })
+        {
+            bool rejected = false;
+            try { ShadowCardCSVImporter.ParseEffectType(removed); }
+            catch (FormatException) { rejected = true; }
+            Require(rejected, "Импорт не воссоздаёт удалённый эффект: " + removed);
+        }
         var source = DocumentCardImporter.ReadSource();
         Require(source.cards.Length == 29 && source.actualCount == 33, "Из 33 описанных карт исключены четыре карты с отсутствующими механиками.");
         Require(source.cards.Count(card => card.group == "Event") == 10 &&

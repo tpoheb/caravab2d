@@ -240,11 +240,8 @@ public class EventPanelUI : MonoBehaviour
         ShadowEffectType.Attack           => "Атака",
         ShadowEffectType.Capacity         => "Грузоподъёмность",
         ShadowEffectType.Bargain          => "Торговля",
-        ShadowEffectType.AddGoods         => "Добавить товар",
-        ShadowEffectType.RemoveGoods      => "Потеря товара",
         ShadowEffectType.FireCrewMember   => "Команда",
         ShadowEffectType.WagePenalty      => "Жалованье",
-        ShadowEffectType.Confiscation     => "Конфискация",
         ShadowEffectType.TeamStats        => "Характеристики команды",
         ShadowEffectType.BonusTrade       => "Цены товаров",
         _                                 => type.ToString()
@@ -262,11 +259,7 @@ public class EventPanelUI : MonoBehaviour
             ShadowEffectType.Capacity or
             ShadowEffectType.TeamStats    => $"{prefix}{value}%{suffix}",
 
-            ShadowEffectType.AddGoods or
-            ShadowEffectType.RemoveGoods  => value == 1 ? "Частично" : "Полностью",
-
             ShadowEffectType.FireCrewMember => "1 человек",
-            ShadowEffectType.Confiscation   => $"Штраф: {value}",
             _                               => $"{prefix}{value}{suffix}"
         };
     }
