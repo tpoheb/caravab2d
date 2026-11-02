@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 [System.Serializable]
@@ -6,6 +6,10 @@ using UnityEngine;
 public class CityData : ScriptableObject
 {
     public string cityName;
+    [Header("Постоянные сведения для карты")]
+    public string province;
+    public string specialization;
+    public string permanentHighDemand;
     public int cityGold;
     public List<CityItem> items = new List<CityItem>();
 

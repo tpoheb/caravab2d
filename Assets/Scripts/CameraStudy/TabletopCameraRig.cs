@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 /// <summary>Следит за фишкой игрока с фиксированным ракурсом и управляемым масштабом.</summary>
@@ -51,6 +52,9 @@ public sealed class TabletopCameraRig : MonoBehaviour
     {
         var mouse = Mouse.current;
         if (mouse == null) return;
+        // Колесо над интерфейсом принадлежит UI, а не камере карты.
+        // LateUpdate выполняется после обновления указателя в EventSystem.
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
         // Экспоненциальный масштаб одинаково работает с мышью и плавным скроллом.
         _distance *= Mathf.Exp(-mouse.scroll.ReadValue().y * _zoomSpeed);
     }

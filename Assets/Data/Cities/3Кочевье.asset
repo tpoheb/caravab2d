@@ -13,10 +13,13 @@ MonoBehaviour:
   m_Name: "3\u041A\u043E\u0447\u0435\u0432\u044C\u0435"
   m_EditorClassIdentifier: Assembly-CSharp::CityData
   cityName: "3\u041A\u043E\u0447\u0435\u0432\u044C\u0435"
-  cityGold: 641
+  province: "Пустынная провинция"
+  specialization: "амулеты попутного ветра"
+  permanentHighDemand: "пшеница"
+  cityGold: 1450
   items:
   - item: {fileID: 11400000, guid: db3e249a689981c4f95f398834ff3d6a, type: 2}
-    stock: 30
+    stock: 4
     baseBuyPrice: 448
     currentBuyPrice: 448
     minBuyPrice: 224
@@ -42,7 +45,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: d6853bdba1669124296932708083bf1e, type: 2}
-    stock: 30
+    stock: 27
     baseBuyPrice: 28
     currentBuyPrice: 28
     minBuyPrice: 14
@@ -55,34 +58,34 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 1931d6660aa64f84bac7142171639792, type: 2}
-    stock: 20
+    stock: 26
     baseBuyPrice: 14
-    currentBuyPrice: 17.06592
+    currentBuyPrice: 14
     minBuyPrice: 7
     maxBuyPrice: 28
     demand: 0
     baseSellPrice: 9
-    currentSellPrice: 10.970949
+    currentSellPrice: 9
     minSellPrice: 4.5
     maxSellPrice: 18
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 90086247a0cfabe4081ba223233c39d3, type: 2}
-    stock: 30
-    baseBuyPrice: 58
-    currentBuyPrice: 58
-    minBuyPrice: 29
-    maxBuyPrice: 116
+    stock: 51
+    baseBuyPrice: 30
+    currentBuyPrice: 30
+    minBuyPrice: 15
+    maxBuyPrice: 60
     baseDemand: -1
     demand: -1
-    baseSellPrice: 44
-    currentSellPrice: 44
-    minSellPrice: 22
-    maxSellPrice: 88
+    baseSellPrice: 20
+    currentSellPrice: 20
+    minSellPrice: 10
+    maxSellPrice: 40
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: d178ee3bbbe2b0e42bf1197f707f289d, type: 2}
-    stock: 30
+    stock: 18
     baseBuyPrice: 98
     currentBuyPrice: 98
     minBuyPrice: 49
@@ -95,7 +98,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 20bb360bf800d1b489128d37fef73876, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 43
     currentBuyPrice: 43
     minBuyPrice: 21.5
@@ -108,7 +111,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 846fffbb4c39d5c44bb5380f37452adf, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 102
     currentBuyPrice: 102
     minBuyPrice: 51
@@ -121,7 +124,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: b39db0abd0e3ccf4bbd5ce1793f7827b, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 115
     currentBuyPrice: 115
     minBuyPrice: 57.5
@@ -134,7 +137,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 33a04de5991198743b3553e0c29b39ef, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 154
     currentBuyPrice: 154
     minBuyPrice: 77
@@ -147,7 +150,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 30c8018709c7ef44a95d556cc8d3fd92, type: 2}
-    stock: 30
+    stock: 5
     baseBuyPrice: 225
     currentBuyPrice: 225
     minBuyPrice: 112.5
@@ -160,7 +163,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 92cb046a1a4972940af7dafe8c912325, type: 2}
-    stock: 30
+    stock: 3
     baseBuyPrice: 25
     currentBuyPrice: 25
     minBuyPrice: 12.5
@@ -174,33 +177,33 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 77cc21d6d0e0cd24cb2ccd8fefb42c88, type: 2}
-    stock: 31
+    stock: 7
     baseBuyPrice: 86
-    currentBuyPrice: 84.28
+    currentBuyPrice: 86
     minBuyPrice: 43
     maxBuyPrice: 172
     demand: 0
     baseSellPrice: 66
-    currentSellPrice: 64.68
+    currentSellPrice: 66
     minSellPrice: 33
     maxSellPrice: 132
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: db016999521301845860b4e6b5a5b820, type: 2}
-    stock: 28
+    stock: 8
     baseBuyPrice: 63
-    currentBuyPrice: 65.545204
+    currentBuyPrice: 63
     minBuyPrice: 31.5
     maxBuyPrice: 126
     demand: 0
     baseSellPrice: 48
-    currentSellPrice: 49.939198
+    currentSellPrice: 48
     minSellPrice: 24
     maxSellPrice: 96
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: a75e38b1ab9bbb046b7c46cad362b6dc, type: 2}
-    stock: 30
+    stock: 5
     baseBuyPrice: 266
     currentBuyPrice: 266
     minBuyPrice: 133
@@ -213,7 +216,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: cbf53c1ab87477d46944a2924e09a702, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 46
     currentBuyPrice: 46
     minBuyPrice: 23
@@ -226,20 +229,20 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 549763f73fc7e534d9335af72cb73665, type: 2}
-    stock: 31
+    stock: 7
     baseBuyPrice: 77
-    currentBuyPrice: 75.46
+    currentBuyPrice: 77
     minBuyPrice: 38.5
     maxBuyPrice: 154
     demand: 0
     baseSellPrice: 59
-    currentSellPrice: 57.82
+    currentSellPrice: 59
     minSellPrice: 29.5
     maxSellPrice: 118
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: c2126f87f09b2fb48a6d2c2acf6fd510, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 140
     currentBuyPrice: 140
     minBuyPrice: 70
@@ -257,5 +260,5 @@ MonoBehaviour:
   - "Кочевье ждёт пшеницу из речных земель: шатров много, а своего хлебного поля у колодцев нет."
   - "В Пустынной провинции вести идут вместе с караванами: дурное обращение со спутниками здесь трудно скрыть за дорогой одеждой."
   availableUnits:
-  - {fileID: 11400000, guid: e8de9d8b7ea01c3418297d56542e6006, type: 2}
-  - {fileID: 11400000, guid: 76678fddff353b54e9c0ef258de7feea, type: 2}
+  - {fileID: 11400000, guid: 17dbe2efe8d50ac45b2e3a5501c2f0d3, type: 2}
+  - {fileID: 11400000, guid: 12d394f7715b8d54bb9362b7e8c1aa5b, type: 2}

@@ -13,10 +13,13 @@ MonoBehaviour:
   m_Name: "16\u0413\u043B\u0438\u043D\u044F\u043D\u044B\u0439 \u0431\u0435\u0440\u0435\u0433"
   m_EditorClassIdentifier: Assembly-CSharp::CityData
   cityName: "16\u0413\u043B\u0438\u043D\u044F\u043D\u044B\u0439 \u0431\u0435\u0440\u0435\u0433"
-  cityGold: 500
+  province: "Речная провинция"
+  specialization: "глазурованная керамика"
+  permanentHighDemand: "алмазы"
+  cityGold: 3700
   items:
   - item: {fileID: 11400000, guid: db3e249a689981c4f95f398834ff3d6a, type: 2}
-    stock: 30
+    stock: 1
     baseBuyPrice: 568
     currentBuyPrice: 568
     minBuyPrice: 284
@@ -30,7 +33,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: dd531a93e55d820479cf7979ec9f53fc, type: 2}
-    stock: 30
+    stock: 11
     baseBuyPrice: 38
     currentBuyPrice: 38
     minBuyPrice: 19
@@ -43,7 +46,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: d6853bdba1669124296932708083bf1e, type: 2}
-    stock: 30
+    stock: 10
     baseBuyPrice: 50
     currentBuyPrice: 50
     minBuyPrice: 25
@@ -56,7 +59,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 1931d6660aa64f84bac7142171639792, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 62
     currentBuyPrice: 62
     minBuyPrice: 31
@@ -69,7 +72,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 90086247a0cfabe4081ba223233c39d3, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 153
     currentBuyPrice: 153
     minBuyPrice: 76.5
@@ -82,7 +85,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: d178ee3bbbe2b0e42bf1197f707f289d, type: 2}
-    stock: 30
+    stock: 5
     baseBuyPrice: 247
     currentBuyPrice: 247
     minBuyPrice: 123.5
@@ -95,7 +98,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 20bb360bf800d1b489128d37fef73876, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 54
     currentBuyPrice: 54
     minBuyPrice: 27
@@ -108,7 +111,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 846fffbb4c39d5c44bb5380f37452adf, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 98
     currentBuyPrice: 98
     minBuyPrice: 49
@@ -121,7 +124,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: b39db0abd0e3ccf4bbd5ce1793f7827b, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 145
     currentBuyPrice: 145
     minBuyPrice: 72.5
@@ -134,7 +137,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 33a04de5991198743b3553e0c29b39ef, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 180
     currentBuyPrice: 180
     minBuyPrice: 90
@@ -147,7 +150,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 30c8018709c7ef44a95d556cc8d3fd92, type: 2}
-    stock: 30
+    stock: 5
     baseBuyPrice: 257
     currentBuyPrice: 257
     minBuyPrice: 128.5
@@ -160,7 +163,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 92cb046a1a4972940af7dafe8c912325, type: 2}
-    stock: 30
+    stock: 32
     baseBuyPrice: 21
     currentBuyPrice: 21
     minBuyPrice: 10.5
@@ -173,7 +176,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 77cc21d6d0e0cd24cb2ccd8fefb42c88, type: 2}
-    stock: 30
+    stock: 56
     baseBuyPrice: 20
     currentBuyPrice: 20
     minBuyPrice: 10
@@ -187,7 +190,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: db016999521301845860b4e6b5a5b820, type: 2}
-    stock: 30
+    stock: 24
     baseBuyPrice: 56
     currentBuyPrice: 56
     minBuyPrice: 28
@@ -200,7 +203,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: a75e38b1ab9bbb046b7c46cad362b6dc, type: 2}
-    stock: 30
+    stock: 18
     baseBuyPrice: 101
     currentBuyPrice: 101
     minBuyPrice: 50.5
@@ -213,7 +216,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: cbf53c1ab87477d46944a2924e09a702, type: 2}
-    stock: 30
+    stock: 27
     baseBuyPrice: 41
     currentBuyPrice: 41
     minBuyPrice: 20.5
@@ -226,7 +229,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 549763f73fc7e534d9335af72cb73665, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 94
     currentBuyPrice: 94
     minBuyPrice: 47
@@ -239,7 +242,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: c2126f87f09b2fb48a6d2c2acf6fd510, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 164
     currentBuyPrice: 164
     minBuyPrice: 82
@@ -256,3 +259,5 @@ MonoBehaviour:
   - "Глазурованную керамику делают наши гончары; пустынные водоносы порой узнают любимого мастера по звуку крышки."
   - "Алмазы нужны резчикам и служителям святилищ для работы с кристаллами — спрашивать покупателей стоит возле мастерских."
   - "В Речной провинции ремесло растёт рядом с обычаями; здесь первый кривой горшок хранят даже мастера, чьи чаши покупают во дворец."
+  availableUnits:
+  - {fileID: 11400000, guid: e8de9d8b7ea01c3418297d56542e6006, type: 2}

@@ -12,11 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6941c2c868f0a6749a3663ef8a3145f5, type: 3}
   m_Name: PaymasterUnit 3
   m_EditorClassIdentifier: 
-  unitName: "\u041C\u0430\u0440\u044C\u044F\u043C \u0430\u043B\u044C-\u0425\u0438\u0441\u0430\u0431  "
+  unitName: "\u041C\u0430\u0440\u044C\u044F\u043C \u0422\u0438\u0445\u0438\u0439 \u0422\u043E\u0440\u0433"
   icon: {fileID: 0}
   specialty: 1
   attackBonus: 0
   bargainBonus: 10
   capacityBonus: 0
-  hireCost: 1000
+  perkDescription:
+  hireCost: 2400
   salaryPerTurn: 0

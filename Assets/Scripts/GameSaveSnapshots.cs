@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -27,6 +27,7 @@ public partial class GameManager
         if (guild != null) data.guild = catalog.Id(guild.CurrentGuild);
         var cities = GameSaveService.Find<CityManager>();
         data.city = GameSaveService.SceneId(cities.PlayerCurrentCity);
+        data.visitedCities = cities.VisitedCities.Select(GameSaveService.SceneId).OrderBy(id => id).ToList();
         foreach (var city in cities.AllCities)
         {
             var market = new MarketSave { city = GameSaveService.SceneId(city), gold = city.RuntimeData.cityGold };
@@ -75,6 +76,9 @@ public partial class GameManager
         if (!controller.HasActivePath)
             playerToken.transform.position = GameSaveService.Resolve<City>(data.city)?.transform.position ?? data.playerPosition;
         playerToken.gameObject.SetActive(data.playerVisible);
+        GameSaveService.Find<CityManager>().RestoreVisits(
+            (data.visitedCities ?? new List<string>()).Select(GameSaveService.Resolve<City>),
+            GameSaveService.Resolve<City>(data.city));
         GameSaveService.Find<CityManager>().RestoreCity(GameSaveService.Resolve<City>(data.city), data.phase == GameState.InCity);
         cardManager.RestoreSave(data, catalog);
         handManager.RestoreSave(data, catalog);

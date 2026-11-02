@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public partial class PathController : MonoBehaviour
 {
@@ -11,6 +11,9 @@ public partial class PathController : MonoBehaviour
 
     // --- PROPERTIES ---
 
+    // Клетки лежат между городами: последняя клетка ещё не означает прибытие.
+    public float MapProgress => currentPath == null ? 0f :
+        Mathf.Clamp01((currentCellIndex + 1f) / (currentPath.CellCount + 1f));
     public bool HasActivePath => currentPath != null;
     public PathCellInitializer CurrentPath => currentPath;
     public bool IsReadyToArrive => HasActivePath &&

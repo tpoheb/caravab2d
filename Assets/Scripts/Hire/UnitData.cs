@@ -20,6 +20,11 @@ public class UnitData : ScriptableObject
     public int attackBonus;
     public int bargainBonus;
     public int capacityBonus;
+
+    [Header("Уникальный перк")]
+    [Tooltip("Описание будущего перка. Пока не используется игровой логикой.")]
+    [TextArea(2, 4)]
+    public string perkDescription = "";
     
     [Header("Costs")]
     public int hireCost;

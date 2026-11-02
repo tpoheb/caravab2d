@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using System.Collections.Generic;
 
 public partial class CityManager : MonoBehaviour
@@ -12,6 +12,20 @@ public partial class CityManager : MonoBehaviour
 
     [Header("Данные")]
     [SerializeField] private List<City> allCities;
+
+    private readonly HashSet<City> _visitedCities = new();
+    public bool HasVisited(City city) => city != null && _visitedCities.Contains(city);
+    public IReadOnlyCollection<City> VisitedCities => _visitedCities;
+    public PlayerToken Player => playerToken;
+
+    public void RestoreVisits(IEnumerable<City> cities, City lastCity)
+    {
+        _visitedCities.Clear();
+        if (cities != null)
+            foreach (var city in cities)
+                if (city != null) _visitedCities.Add(city);
+        if (lastCity != null) _visitedCities.Add(lastCity);
+    }
 
     private City lastArrivedCity;
     private Dictionary<City, Vector3> _cityPositions = new();
@@ -94,6 +108,7 @@ public partial class CityManager : MonoBehaviour
             return;
         }
         lastArrivedCity = city;
+        _visitedCities.Add(city);
         ApplyDeferredCityEffects();
         Debug.Log($"CityManager: Игрок прибыл в город {city.CityName}");
         OpenCityPanel(city);

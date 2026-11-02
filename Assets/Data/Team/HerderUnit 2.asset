@@ -12,11 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6941c2c868f0a6749a3663ef8a3145f5, type: 3}
   m_Name: HerderUnit 2
   m_EditorClassIdentifier: 
-  unitName: "\u041D\u0443\u0440 \u0430\u043B\u044C-\u0425\u0430\u043C\u043B"
+  unitName: "\u041D\u0443\u0440 \u0414\u0430\u043B\u044C\u043D\u0438\u0439 \u041A\u043E\u043B\u043E\u0434\u0435\u0446"
   icon: {fileID: 0}
   specialty: 2
   attackBonus: 0
   bargainBonus: 0
   capacityBonus: 40
-  hireCost: 380
+  perkDescription:
+  hireCost: 1200
   salaryPerTurn: 0

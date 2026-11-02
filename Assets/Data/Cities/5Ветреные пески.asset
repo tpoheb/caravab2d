@@ -13,10 +13,13 @@ MonoBehaviour:
   m_Name: "5\u0412\u0435\u0442\u0440\u0435\u043D\u044B\u0435 \u043F\u0435\u0441\u043A\u0438"
   m_EditorClassIdentifier: Assembly-CSharp::CityData
   cityName: "5\u0412\u0435\u0442\u0440\u0435\u043D\u044B\u0435 \u043F\u0435\u0441\u043A\u0438"
-  cityGold: 500
+  province: "Пустынная провинция"
+  specialization: "верблюжья шерсть"
+  permanentHighDemand: "джамбия Падающей Звезды"
+  cityGold: 1950
   items:
   - item: {fileID: 11400000, guid: db3e249a689981c4f95f398834ff3d6a, type: 2}
-    stock: 30
+    stock: 4
     baseBuyPrice: 412
     currentBuyPrice: 412
     minBuyPrice: 206
@@ -30,19 +33,19 @@ MonoBehaviour:
     regenRate: 0.1
   - item: {fileID: 11400000, guid: dd531a93e55d820479cf7979ec9f53fc, type: 2}
     stock: 30
-    baseBuyPrice: 17
-    currentBuyPrice: 17
-    minBuyPrice: 8.5
-    maxBuyPrice: 34
+    baseBuyPrice: 21
+    currentBuyPrice: 21
+    minBuyPrice: 10.5
+    maxBuyPrice: 42
     demand: 0
-    baseSellPrice: 13
-    currentSellPrice: 13
-    minSellPrice: 6.5
-    maxSellPrice: 26
+    baseSellPrice: 16
+    currentSellPrice: 16
+    minSellPrice: 8
+    maxSellPrice: 32
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: d6853bdba1669124296932708083bf1e, type: 2}
-    stock: 30
+    stock: 27
     baseBuyPrice: 12
     currentBuyPrice: 12
     minBuyPrice: 6
@@ -55,21 +58,21 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 1931d6660aa64f84bac7142171639792, type: 2}
-    stock: 30
-    baseBuyPrice: 33
-    currentBuyPrice: 33
-    minBuyPrice: 16.5
-    maxBuyPrice: 66
+    stock: 66
+    baseBuyPrice: 12
+    currentBuyPrice: 12
+    minBuyPrice: 6
+    maxBuyPrice: 24
     baseDemand: -1
     demand: -1
-    baseSellPrice: 25
-    currentSellPrice: 25
-    minSellPrice: 12.5
-    maxSellPrice: 50
+    baseSellPrice: 8
+    currentSellPrice: 8
+    minSellPrice: 4
+    maxSellPrice: 16
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 90086247a0cfabe4081ba223233c39d3, type: 2}
-    stock: 30
+    stock: 21
     baseBuyPrice: 89
     currentBuyPrice: 89
     minBuyPrice: 44.5
@@ -82,7 +85,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: d178ee3bbbe2b0e42bf1197f707f289d, type: 2}
-    stock: 30
+    stock: 18
     baseBuyPrice: 147
     currentBuyPrice: 147
     minBuyPrice: 73.5
@@ -95,7 +98,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 20bb360bf800d1b489128d37fef73876, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 41
     currentBuyPrice: 41
     minBuyPrice: 20.5
@@ -108,7 +111,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 846fffbb4c39d5c44bb5380f37452adf, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 97
     currentBuyPrice: 97
     minBuyPrice: 48.5
@@ -121,7 +124,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: b39db0abd0e3ccf4bbd5ce1793f7827b, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 115
     currentBuyPrice: 115
     minBuyPrice: 57.5
@@ -134,7 +137,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 33a04de5991198743b3553e0c29b39ef, type: 2}
-    stock: 30
+    stock: 1
     baseBuyPrice: 146
     currentBuyPrice: 146
     minBuyPrice: 73
@@ -148,7 +151,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 30c8018709c7ef44a95d556cc8d3fd92, type: 2}
-    stock: 30
+    stock: 5
     baseBuyPrice: 216
     currentBuyPrice: 216
     minBuyPrice: 108
@@ -161,7 +164,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 92cb046a1a4972940af7dafe8c912325, type: 2}
-    stock: 30
+    stock: 12
     baseBuyPrice: 26
     currentBuyPrice: 26
     minBuyPrice: 13
@@ -174,7 +177,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 77cc21d6d0e0cd24cb2ccd8fefb42c88, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 82
     currentBuyPrice: 82
     minBuyPrice: 41
@@ -187,7 +190,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: db016999521301845860b4e6b5a5b820, type: 2}
-    stock: 30
+    stock: 8
     baseBuyPrice: 59
     currentBuyPrice: 59
     minBuyPrice: 29.5
@@ -200,7 +203,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: a75e38b1ab9bbb046b7c46cad362b6dc, type: 2}
-    stock: 30
+    stock: 5
     baseBuyPrice: 255
     currentBuyPrice: 255
     minBuyPrice: 127.5
@@ -213,7 +216,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: cbf53c1ab87477d46944a2924e09a702, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 43
     currentBuyPrice: 43
     minBuyPrice: 21.5
@@ -226,7 +229,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 549763f73fc7e534d9335af72cb73665, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 73
     currentBuyPrice: 73
     minBuyPrice: 36.5
@@ -238,8 +241,23 @@ MonoBehaviour:
     maxSellPrice: 112
     volatility: 0.02
     regenRate: 0.1
+  - item: {fileID: 11400000, guid: c2126f87f09b2fb48a6d2c2acf6fd510, type: 2}
+    stock: 6
+    baseBuyPrice: 135
+    currentBuyPrice: 135
+    minBuyPrice: 67.5
+    maxBuyPrice: 270
+    demand: 0
+    baseSellPrice: 104
+    currentSellPrice: 104
+    minSellPrice: 52
+    maxSellPrice: 208
+    volatility: 0.02
+    regenRate: 0.1
   info: "В Ветреных песках дома Пустынной провинции прячутся за низкими оградами, а по утрам жители откапывают пороги вместе с соседями. Здесь разводят выносливых верблюдов и отправляют их шерсть в холодные горные города. Погонщики высоко ценят джамбии Падающей Звезды: говорят, их кромку не берут ни песок, ни годы дорожной работы. Перед выходом старшие долго слушают ветер, и даже самый нетерпеливый купец учится выбирать между ранним прибытием и спокойной дорогой."
   rumors:
   - "Верблюжья шерсть — наше ремесло; здешние стада кормят семьи, а их шерсть согревает горные города."
   - "Джамбию Падающей Звезды охотно ищут погонщики: про её кромку говорят, будто песок ей нипочём."
   - "В Пустынной провинции ветер бывает весомее купеческого расписания; у нас соседям помогают откапывать двери прежде, чем открывают лавки."
+  availableUnits:
+  - {fileID: 11400000, guid: 7b346975308c28844b752f188c19069c, type: 2}

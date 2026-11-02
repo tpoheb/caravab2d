@@ -13,10 +13,13 @@ MonoBehaviour:
   m_Name: "14\u0416\u0438\u0442\u043D\u0438\u0446\u0430"
   m_EditorClassIdentifier: Assembly-CSharp::CityData
   cityName: "14\u0416\u0438\u0442\u043D\u0438\u0446\u0430"
-  cityGold: 500
+  province: "Речная провинция"
+  specialization: "пшеница"
+  permanentHighDemand: "амулеты попутного ветра"
+  cityGold: 1750
   items:
   - item: {fileID: 11400000, guid: db3e249a689981c4f95f398834ff3d6a, type: 2}
-    stock: 30
+    stock: 4
     baseBuyPrice: 328
     currentBuyPrice: 328
     minBuyPrice: 164
@@ -29,7 +32,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: dd531a93e55d820479cf7979ec9f53fc, type: 2}
-    stock: 30
+    stock: 11
     baseBuyPrice: 25
     currentBuyPrice: 25
     minBuyPrice: 12.5
@@ -42,7 +45,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: d6853bdba1669124296932708083bf1e, type: 2}
-    stock: 30
+    stock: 10
     baseBuyPrice: 34
     currentBuyPrice: 34
     minBuyPrice: 17
@@ -55,7 +58,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 1931d6660aa64f84bac7142171639792, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 43
     currentBuyPrice: 43
     minBuyPrice: 21.5
@@ -68,7 +71,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 90086247a0cfabe4081ba223233c39d3, type: 2}
-    stock: 30
+    stock: 2
     baseBuyPrice: 111
     currentBuyPrice: 111
     minBuyPrice: 55.5
@@ -82,7 +85,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: d178ee3bbbe2b0e42bf1197f707f289d, type: 2}
-    stock: 30
+    stock: 5
     baseBuyPrice: 182
     currentBuyPrice: 182
     minBuyPrice: 91
@@ -95,7 +98,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 20bb360bf800d1b489128d37fef73876, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 50
     currentBuyPrice: 50
     minBuyPrice: 25
@@ -108,7 +111,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 846fffbb4c39d5c44bb5380f37452adf, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 82
     currentBuyPrice: 82
     minBuyPrice: 41
@@ -121,7 +124,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: b39db0abd0e3ccf4bbd5ce1793f7827b, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 99
     currentBuyPrice: 99
     minBuyPrice: 49.5
@@ -134,7 +137,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 33a04de5991198743b3553e0c29b39ef, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 128
     currentBuyPrice: 128
     minBuyPrice: 64
@@ -147,7 +150,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 30c8018709c7ef44a95d556cc8d3fd92, type: 2}
-    stock: 30
+    stock: 5
     baseBuyPrice: 194
     currentBuyPrice: 194
     minBuyPrice: 97
@@ -160,7 +163,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 92cb046a1a4972940af7dafe8c912325, type: 2}
-    stock: 30
+    stock: 80
     baseBuyPrice: 8
     currentBuyPrice: 8
     minBuyPrice: 4
@@ -174,7 +177,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 77cc21d6d0e0cd24cb2ccd8fefb42c88, type: 2}
-    stock: 30
+    stock: 23
     baseBuyPrice: 52
     currentBuyPrice: 52
     minBuyPrice: 26
@@ -187,20 +190,20 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: db016999521301845860b4e6b5a5b820, type: 2}
-    stock: 30
-    baseBuyPrice: 33
-    currentBuyPrice: 33
-    minBuyPrice: 16.5
-    maxBuyPrice: 66
+    stock: 24
+    baseBuyPrice: 43
+    currentBuyPrice: 43
+    minBuyPrice: 21.5
+    maxBuyPrice: 86
     demand: 0
-    baseSellPrice: 25
-    currentSellPrice: 25
-    minSellPrice: 12.5
-    maxSellPrice: 50
+    baseSellPrice: 33
+    currentSellPrice: 33
+    minSellPrice: 16.5
+    maxSellPrice: 66
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: a75e38b1ab9bbb046b7c46cad362b6dc, type: 2}
-    stock: 30
+    stock: 18
     baseBuyPrice: 173
     currentBuyPrice: 173
     minBuyPrice: 86.5
@@ -213,20 +216,20 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: cbf53c1ab87477d46944a2924e09a702, type: 2}
-    stock: 30
-    baseBuyPrice: 24
-    currentBuyPrice: 24
-    minBuyPrice: 12
-    maxBuyPrice: 48
+    stock: 27
+    baseBuyPrice: 32
+    currentBuyPrice: 32
+    minBuyPrice: 16
+    maxBuyPrice: 64
     demand: 0
-    baseSellPrice: 18
-    currentSellPrice: 18
-    minSellPrice: 9
-    maxSellPrice: 36
+    baseSellPrice: 24
+    currentSellPrice: 24
+    minSellPrice: 12
+    maxSellPrice: 48
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 549763f73fc7e534d9335af72cb73665, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 62
     currentBuyPrice: 62
     minBuyPrice: 31
@@ -239,7 +242,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: c2126f87f09b2fb48a6d2c2acf6fd510, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 115
     currentBuyPrice: 115
     minBuyPrice: 57.5
@@ -256,3 +259,5 @@ MonoBehaviour:
   - "Наша пшеница кормит пустынные стоянки; урожай здесь обсуждают и на рынке, и за свадебным столом."
   - "Амулеты попутного ветра спрашивают перевозчики зерна перед дальней дорогой — привозят их из Кочевья."
   - "В Речной провинции хороший сосед помогает следить за каналами; один богатый урожай не отменяет заботы о следующем разливе."
+  availableUnits:
+  - {fileID: 11400000, guid: f23e41b7087f2c64d8136ef78196b958, type: 2}

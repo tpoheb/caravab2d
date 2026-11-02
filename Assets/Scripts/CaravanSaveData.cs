@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -14,6 +14,7 @@ using UnityEngine;
     public bool choosingDice;
     public int selectedDice;
     public string city;
+    public List<string> visitedCities = new List<string>();
     public RouteSave playerRoute = new RouteSave();
     public Vector3 playerPosition;
     public bool playerVisible;

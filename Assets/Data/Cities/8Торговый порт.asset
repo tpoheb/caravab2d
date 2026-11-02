@@ -13,10 +13,13 @@ MonoBehaviour:
   m_Name: "8\u0422\u043E\u0440\u0433\u043E\u0432\u044B\u0439 \u043F\u043E\u0440\u0442"
   m_EditorClassIdentifier: Assembly-CSharp::CityData
   cityName: "8\u0422\u043E\u0440\u0433\u043E\u0432\u044B\u0439 \u043F\u043E\u0440\u0442"
-  cityGold: 500
+  province: "Прибрежная провинция"
+  specialization: "заморские пряности"
+  permanentHighDemand: "золотые финики"
+  cityGold: 1250
   items:
   - item: {fileID: 11400000, guid: db3e249a689981c4f95f398834ff3d6a, type: 2}
-    stock: 30
+    stock: 4
     baseBuyPrice: 344
     currentBuyPrice: 344
     minBuyPrice: 172
@@ -29,21 +32,21 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: dd531a93e55d820479cf7979ec9f53fc, type: 2}
-    stock: 30
-    baseBuyPrice: 25
-    currentBuyPrice: 25
-    minBuyPrice: 12.5
-    maxBuyPrice: 50
+    stock: 3
+    baseBuyPrice: 33
+    currentBuyPrice: 33
+    minBuyPrice: 16.5
+    maxBuyPrice: 66
     baseDemand: 1
     demand: 1
-    baseSellPrice: 19
-    currentSellPrice: 19
-    minSellPrice: 9.5
-    maxSellPrice: 38
+    baseSellPrice: 25
+    currentSellPrice: 25
+    minSellPrice: 12.5
+    maxSellPrice: 50
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: d6853bdba1669124296932708083bf1e, type: 2}
-    stock: 30
+    stock: 10
     baseBuyPrice: 36
     currentBuyPrice: 36
     minBuyPrice: 18
@@ -56,7 +59,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 1931d6660aa64f84bac7142171639792, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 43
     currentBuyPrice: 43
     minBuyPrice: 21.5
@@ -69,7 +72,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 90086247a0cfabe4081ba223233c39d3, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 114
     currentBuyPrice: 114
     minBuyPrice: 57
@@ -82,7 +85,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: d178ee3bbbe2b0e42bf1197f707f289d, type: 2}
-    stock: 30
+    stock: 5
     baseBuyPrice: 186
     currentBuyPrice: 186
     minBuyPrice: 93
@@ -95,7 +98,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 20bb360bf800d1b489128d37fef73876, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 36
     currentBuyPrice: 36
     minBuyPrice: 18
@@ -108,7 +111,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 846fffbb4c39d5c44bb5380f37452adf, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 85
     currentBuyPrice: 85
     minBuyPrice: 42.5
@@ -121,7 +124,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: b39db0abd0e3ccf4bbd5ce1793f7827b, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 101
     currentBuyPrice: 101
     minBuyPrice: 50.5
@@ -134,7 +137,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 33a04de5991198743b3553e0c29b39ef, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 130
     currentBuyPrice: 130
     minBuyPrice: 65
@@ -147,7 +150,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 30c8018709c7ef44a95d556cc8d3fd92, type: 2}
-    stock: 30
+    stock: 5
     baseBuyPrice: 198
     currentBuyPrice: 198
     minBuyPrice: 99
@@ -160,7 +163,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 92cb046a1a4972940af7dafe8c912325, type: 2}
-    stock: 30
+    stock: 12
     baseBuyPrice: 20
     currentBuyPrice: 20
     minBuyPrice: 10
@@ -173,7 +176,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 77cc21d6d0e0cd24cb2ccd8fefb42c88, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 75
     currentBuyPrice: 75
     minBuyPrice: 37.5
@@ -186,7 +189,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: db016999521301845860b4e6b5a5b820, type: 2}
-    stock: 30
+    stock: 8
     baseBuyPrice: 52
     currentBuyPrice: 52
     minBuyPrice: 26
@@ -199,7 +202,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: a75e38b1ab9bbb046b7c46cad362b6dc, type: 2}
-    stock: 30
+    stock: 5
     baseBuyPrice: 233
     currentBuyPrice: 233
     minBuyPrice: 116.5
@@ -212,7 +215,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: cbf53c1ab87477d46944a2924e09a702, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 43
     currentBuyPrice: 43
     minBuyPrice: 21.5
@@ -225,7 +228,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 549763f73fc7e534d9335af72cb73665, type: 2}
-    stock: 30
+    stock: 57
     baseBuyPrice: 25
     currentBuyPrice: 25
     minBuyPrice: 12.5
@@ -239,7 +242,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: c2126f87f09b2fb48a6d2c2acf6fd510, type: 2}
-    stock: 30
+    stock: 20
     baseBuyPrice: 73
     currentBuyPrice: 73
     minBuyPrice: 36.5
@@ -257,4 +260,5 @@ MonoBehaviour:
   - "Капитаны закупают золотые финики перед обратным плаванием — сладкий дорожный запас на кораблях любят не меньше погонщиков."
   - "В Прибрежной провинции за одним столом сходятся разные обычаи; прежде чем вручать подарок, посмотри, как это делают хозяева."
   isCapital: 0
-  availableUnits: []
+  availableUnits:
+  - {fileID: 11400000, guid: 0cbbfa92630b3654aa69eaa52c58185e, type: 2}

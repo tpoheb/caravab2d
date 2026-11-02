@@ -12,10 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6941c2c868f0a6749a3663ef8a3145f5, type: 3}
   m_Name: WarriorUnit1
   m_EditorClassIdentifier: 
-  unitName: "\u042E\u043D\u044B\u0439 \u0422\u0430\u0440\u0438\u043A"
+  unitName: "\u0422\u0430\u0440\u0438\u043A \u041C\u0435\u0434\u043D\u044B\u0439 \u0429\u0438\u0442"
   icon: {fileID: 0}
-  attackBonus: 5
+  attackBonus: 2
   bargainBonus: 0
   capacityBonus: 0
-  hireCost: 60
+  perkDescription:
+  hireCost: 250
   salaryPerTurn: 0

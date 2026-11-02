@@ -13,10 +13,13 @@ MonoBehaviour:
   m_Name: "6\u0417\u0430\u0442\u0435\u0440\u044F\u043D\u043D\u044B\u0439 \u0433\u043E\u0440\u043E\u0434"
   m_EditorClassIdentifier: Assembly-CSharp::CityData
   cityName: "6\u0417\u0430\u0442\u0435\u0440\u044F\u043D\u043D\u044B\u0439 \u0433\u043E\u0440\u043E\u0434"
-  cityGold: 500
+  province: "Пустынная провинция"
+  specialization: "прах тлеющих ифритов"
+  permanentHighDemand: "лунный лотос"
+  cityGold: 2500
   items:
   - item: {fileID: 11400000, guid: db3e249a689981c4f95f398834ff3d6a, type: 2}
-    stock: 30
+    stock: 4
     baseBuyPrice: 532
     currentBuyPrice: 532
     minBuyPrice: 266
@@ -42,7 +45,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: d6853bdba1669124296932708083bf1e, type: 2}
-    stock: 30
+    stock: 27
     baseBuyPrice: 34
     currentBuyPrice: 34
     minBuyPrice: 17
@@ -55,7 +58,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 1931d6660aa64f84bac7142171639792, type: 2}
-    stock: 30
+    stock: 26
     baseBuyPrice: 25
     currentBuyPrice: 25
     minBuyPrice: 12.5
@@ -68,34 +71,34 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 90086247a0cfabe4081ba223233c39d3, type: 2}
-    stock: 30
-    baseBuyPrice: 32
-    currentBuyPrice: 32
-    minBuyPrice: 16
-    maxBuyPrice: 64
+    stock: 21
+    baseBuyPrice: 54
+    currentBuyPrice: 54
+    minBuyPrice: 27
+    maxBuyPrice: 108
     demand: 0
-    baseSellPrice: 22
-    currentSellPrice: 22
-    minSellPrice: 11
-    maxSellPrice: 44
+    baseSellPrice: 41
+    currentSellPrice: 41
+    minSellPrice: 20.5
+    maxSellPrice: 82
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: d178ee3bbbe2b0e42bf1197f707f289d, type: 2}
-    stock: 30
-    baseBuyPrice: 121
-    currentBuyPrice: 121
-    minBuyPrice: 60.5
-    maxBuyPrice: 242
+    stock: 46
+    baseBuyPrice: 45
+    currentBuyPrice: 45
+    minBuyPrice: 22.5
+    maxBuyPrice: 90
     baseDemand: -1
     demand: -1
-    baseSellPrice: 93
-    currentSellPrice: 93
-    minSellPrice: 46.5
-    maxSellPrice: 186
+    baseSellPrice: 30
+    currentSellPrice: 30
+    minSellPrice: 15
+    maxSellPrice: 60
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 20bb360bf800d1b489128d37fef73876, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 51
     currentBuyPrice: 51
     minBuyPrice: 25.5
@@ -108,7 +111,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 846fffbb4c39d5c44bb5380f37452adf, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 116
     currentBuyPrice: 116
     minBuyPrice: 58
@@ -121,7 +124,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: b39db0abd0e3ccf4bbd5ce1793f7827b, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 137
     currentBuyPrice: 137
     minBuyPrice: 68.5
@@ -134,7 +137,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 33a04de5991198743b3553e0c29b39ef, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 130
     currentBuyPrice: 130
     minBuyPrice: 65
@@ -147,7 +150,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 30c8018709c7ef44a95d556cc8d3fd92, type: 2}
-    stock: 30
+    stock: 5
     baseBuyPrice: 247
     currentBuyPrice: 247
     minBuyPrice: 123.5
@@ -160,7 +163,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 92cb046a1a4972940af7dafe8c912325, type: 2}
-    stock: 30
+    stock: 12
     baseBuyPrice: 29
     currentBuyPrice: 29
     minBuyPrice: 14.5
@@ -173,7 +176,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 77cc21d6d0e0cd24cb2ccd8fefb42c88, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 95
     currentBuyPrice: 95
     minBuyPrice: 47.5
@@ -186,7 +189,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: db016999521301845860b4e6b5a5b820, type: 2}
-    stock: 30
+    stock: 8
     baseBuyPrice: 71
     currentBuyPrice: 71
     minBuyPrice: 35.5
@@ -199,7 +202,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: a75e38b1ab9bbb046b7c46cad362b6dc, type: 2}
-    stock: 30
+    stock: 1
     baseBuyPrice: 290
     currentBuyPrice: 290
     minBuyPrice: 145
@@ -213,7 +216,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: cbf53c1ab87477d46944a2924e09a702, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 51
     currentBuyPrice: 51
     minBuyPrice: 25.5
@@ -226,7 +229,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 549763f73fc7e534d9335af72cb73665, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 89
     currentBuyPrice: 89
     minBuyPrice: 44.5
@@ -239,7 +242,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: c2126f87f09b2fb48a6d2c2acf6fd510, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 156
     currentBuyPrice: 156
     minBuyPrice: 78
@@ -256,3 +259,5 @@ MonoBehaviour:
   - "Прах тлеющих ифритов собирают в древних жаровнях за воротами; столичные мастера знают цену этому товару."
   - "Лунный лотос нужен здешним собирателям для курений при работе с пеплом — его привозят из тихих речных заводей."
   - "Пустынная провинция хранит под песком целые улицы; здесь найденное имя оставляют на камне, даже если его некому прочесть."
+  availableUnits:
+  - {fileID: 11400000, guid: f94df336ce5713644b15191e0b7f48d1, type: 2}

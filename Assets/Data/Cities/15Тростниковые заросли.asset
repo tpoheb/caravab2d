@@ -15,10 +15,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CityData
   cityName: "15\u0422\u0440\u043E\u0441\u0442\u043D\u0438\u043A\u043E\u0432\u044B\u0435
     \u0437\u0430\u0440\u043E\u0441\u043B\u0438"
-  cityGold: 500
+  province: "Речная провинция"
+  specialization: "папирус"
+  permanentHighDemand: "драгоценные камни"
+  cityGold: 2300
   items:
   - item: {fileID: 11400000, guid: db3e249a689981c4f95f398834ff3d6a, type: 2}
-    stock: 30
+    stock: 4
     baseBuyPrice: 412
     currentBuyPrice: 412
     minBuyPrice: 206
@@ -31,7 +34,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: dd531a93e55d820479cf7979ec9f53fc, type: 2}
-    stock: 30
+    stock: 11
     baseBuyPrice: 29
     currentBuyPrice: 29
     minBuyPrice: 14.5
@@ -44,7 +47,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: d6853bdba1669124296932708083bf1e, type: 2}
-    stock: 30
+    stock: 10
     baseBuyPrice: 39
     currentBuyPrice: 39
     minBuyPrice: 19.5
@@ -57,7 +60,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 1931d6660aa64f84bac7142171639792, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 50
     currentBuyPrice: 50
     minBuyPrice: 25
@@ -70,7 +73,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 90086247a0cfabe4081ba223233c39d3, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 125
     currentBuyPrice: 125
     minBuyPrice: 62.5
@@ -83,7 +86,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: d178ee3bbbe2b0e42bf1197f707f289d, type: 2}
-    stock: 30
+    stock: 5
     baseBuyPrice: 206
     currentBuyPrice: 206
     minBuyPrice: 103
@@ -96,7 +99,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 20bb360bf800d1b489128d37fef73876, type: 2}
-    stock: 30
+    stock: 9
     baseBuyPrice: 41
     currentBuyPrice: 41
     minBuyPrice: 20.5
@@ -109,7 +112,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 846fffbb4c39d5c44bb5380f37452adf, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 97
     currentBuyPrice: 97
     minBuyPrice: 48.5
@@ -122,7 +125,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: b39db0abd0e3ccf4bbd5ce1793f7827b, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 115
     currentBuyPrice: 115
     minBuyPrice: 57.5
@@ -135,7 +138,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 33a04de5991198743b3553e0c29b39ef, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 146
     currentBuyPrice: 146
     minBuyPrice: 73
@@ -148,7 +151,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 30c8018709c7ef44a95d556cc8d3fd92, type: 2}
-    stock: 30
+    stock: 1
     baseBuyPrice: 216
     currentBuyPrice: 216
     minBuyPrice: 108
@@ -162,20 +165,20 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 92cb046a1a4972940af7dafe8c912325, type: 2}
-    stock: 30
-    baseBuyPrice: 15
-    currentBuyPrice: 15
-    minBuyPrice: 7.5
-    maxBuyPrice: 30
+    stock: 32
+    baseBuyPrice: 20
+    currentBuyPrice: 20
+    minBuyPrice: 10
+    maxBuyPrice: 40
     demand: 0
-    baseSellPrice: 11
-    currentSellPrice: 11
-    minSellPrice: 5.5
-    maxSellPrice: 22
+    baseSellPrice: 15
+    currentSellPrice: 15
+    minSellPrice: 7.5
+    maxSellPrice: 30
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 77cc21d6d0e0cd24cb2ccd8fefb42c88, type: 2}
-    stock: 30
+    stock: 23
     baseBuyPrice: 62
     currentBuyPrice: 62
     minBuyPrice: 31
@@ -188,7 +191,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: db016999521301845860b4e6b5a5b820, type: 2}
-    stock: 30
+    stock: 24
     baseBuyPrice: 41
     currentBuyPrice: 41
     minBuyPrice: 20.5
@@ -201,7 +204,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: a75e38b1ab9bbb046b7c46cad362b6dc, type: 2}
-    stock: 30
+    stock: 18
     baseBuyPrice: 198
     currentBuyPrice: 198
     minBuyPrice: 99
@@ -214,7 +217,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: cbf53c1ab87477d46944a2924e09a702, type: 2}
-    stock: 30
+    stock: 66
     baseBuyPrice: 13
     currentBuyPrice: 13
     minBuyPrice: 6.5
@@ -228,7 +231,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: 549763f73fc7e534d9335af72cb73665, type: 2}
-    stock: 30
+    stock: 7
     baseBuyPrice: 82
     currentBuyPrice: 82
     minBuyPrice: 41
@@ -241,7 +244,7 @@ MonoBehaviour:
     volatility: 0.02
     regenRate: 0.1
   - item: {fileID: 11400000, guid: c2126f87f09b2fb48a6d2c2acf6fd510, type: 2}
-    stock: 30
+    stock: 6
     baseBuyPrice: 132
     currentBuyPrice: 132
     minBuyPrice: 66
@@ -258,3 +261,5 @@ MonoBehaviour:
   - "Наш папирус идёт писцам Красилен и сборщикам Тайной заводи; ровный лист требует терпения, хотя выглядит совсем просто."
   - "Рубины и изумруды семьи покупают к большим праздникам, откладывая с продаж папируса; привозные камни здесь желанный товар."
   - "В Речной провинции лодка порой удобнее телеги; у нас соседи переговариваются через воду, пока под навесами сохнут листы."
+  availableUnits:
+  - {fileID: 11400000, guid: 647fa18f1e15b534e8fe458696b536c1, type: 2}

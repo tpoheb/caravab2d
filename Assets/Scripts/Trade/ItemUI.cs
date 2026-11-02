@@ -104,12 +104,12 @@ public class ItemUI : MonoBehaviour
         // Не перестраиваем текст каждый кадр, если цена не изменилась.
         if (_displayedBuyPrice != buyPrice)
         {
-            cityBuyPrice.text = $"<size=60%>Купить 1 шт.</size>\n{buyPrice}";
+            cityBuyPrice.text = buyPrice.ToString();
             _displayedBuyPrice = buyPrice;
         }
         if (_displayedSellPrice != sellPrice)
         {
-            citySellPrice.text = $"<size=60%>Продать 1 шт.</size>\n{sellPrice}";
+            citySellPrice.text = sellPrice.ToString();
             _displayedSellPrice = sellPrice;
         }
     }

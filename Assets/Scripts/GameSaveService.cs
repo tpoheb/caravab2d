@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -100,6 +100,9 @@ public static class GameSaveService
             throw new InvalidDataException("Некорректное состояние партии.");
         if (catalog.Get<PlayerStats>(data.statsAsset) == null) throw new InvalidDataException("Нет характеристик игрока.");
         Resolve<City>(data.city); ValidateRoute(data.playerRoute);
+        if (data.visitedCities != null)
+            foreach (var id in data.visitedCities)
+                if (Resolve<City>(id) == null) throw new InvalidDataException("Некорректный посещённый город.");
         foreach (var item in data.goods)
         { RequireAsset<Item>(catalog, item.id); if (item.quantity <= 0 || !Finite(item.averagePrice)) throw new InvalidDataException("Некорректный груз."); }
         foreach (var id in data.crew) RequireAsset<UnitData>(catalog, id);

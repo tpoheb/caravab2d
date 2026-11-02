@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using System;
 using UnityEngine.UI;
 
@@ -20,6 +20,8 @@ public class PlayerToken : MonoBehaviour
     // --- START DATA ---
     [Header("Start Settings")]
     [SerializeField] private City startCity;
+
+    public PathController RouteController => pathController;
 
     private void Awake()
     {

@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using System.Collections.Generic; // Обязательно для использования List
 
 public class City : MonoBehaviour
@@ -20,6 +20,8 @@ public class City : MonoBehaviour
     public string CityName => RuntimeData != null ? RuntimeData.cityName : (sourceData != null ? sourceData.cityName : "Unknown City");
 
     /// <summary>Актуальные данные города (runtime-копия, если есть, иначе исходный ассет).</summary>
+    public CityData SourceData => sourceData;
+
     public CityData Data => RuntimeData != null ? RuntimeData : sourceData;
 
     /// <summary>Является ли город столицей.</summary>
