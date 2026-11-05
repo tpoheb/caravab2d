@@ -1,0 +1,18 @@
+{
+  "tool": "Built-in image_gen",
+  "transparent_background": true,
+  "edits": [
+    {
+      "file": "13_GemGorge.png",
+      "prompt": "Use case: background-extraction. Edit target: attached city sprite. Remove ONLY all colored atmospheric glow, brown/green haze, vignette, backdrop and shadow outside the solid city silhouette. Make the entire exterior and the gaps between towers genuinely transparent with zero alpha. Preserve the miniature city buildings, vegetation, water, stone terrain, exact original roofs/banners palette, composition, perspective, dimensions and all fine architectural details unchanged. Keep soft edge antialiasing only directly on the solid silhouette; absolutely no diffuse halo or color outside it. This is a clean cutout for a Unity game sprite. No writing or nameplates. Do not add anything. Output RGBA transparent PNG."
+    },
+    {
+      "file": "14_Granary.png",
+      "prompt": "Use case: background-extraction. Edit target: attached city sprite. Remove ONLY all colored atmospheric glow, brown/green haze, vignette, backdrop and shadow outside the solid city silhouette. Make the entire exterior and the gaps between towers genuinely transparent with zero alpha. Preserve the miniature city buildings, vegetation, water, stone terrain, exact original roofs/banners palette, composition, perspective, dimensions and all fine architectural details unchanged. Keep soft edge antialiasing only directly on the solid silhouette; absolutely no diffuse halo or color outside it. This is a clean cutout for a Unity game sprite. No writing or nameplates. Do not add anything. Output RGBA transparent PNG."
+    },
+    {
+      "file": "17_HiddenBackwater.png",
+      "prompt": "Use case: background-extraction. Edit target: attached city sprite. Remove ONLY all colored atmospheric glow, brown/green haze, vignette, backdrop and shadow outside the solid city silhouette. Make the entire exterior and the gaps between towers genuinely transparent with zero alpha. Preserve the miniature city buildings, vegetation, water, stone terrain, exact original roofs/banners palette, composition, perspective, dimensions and all fine architectural details unchanged. Keep soft edge antialiasing only directly on the solid silhouette; absolutely no diffuse halo or color outside it. This is a clean cutout for a Unity game sprite. No writing or nameplates. Do not add anything. Output RGBA transparent PNG."
+    }
+  ]
+}

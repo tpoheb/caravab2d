@@ -46,7 +46,7 @@ public static class TabletopCameraStudySetup
         AssetDatabase.Refresh();
         Directory.CreateDirectory(ArtPath + "Materials");
         AssetDatabase.Refresh();
-        var map = ImportSprite("BoardMap.png", new Vector2(.5f, .5f));
+        var map = ImportSprite("BoardMapLandscape.png", new Vector2(.5f, .5f));
         var city = ImportSprite("CityStandee.png", new Vector2(.5f, .1022f));
         var disc = ImportSprite("RouteDisc.png", new Vector2(.5f, .5f));
         var wood = Material("Тёмный стол", new Color(.09f, .065f, .045f));

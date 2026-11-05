@@ -224,6 +224,7 @@ public static class TabletopGameplaySetup
     private static void ConfigureCityLabels(Scene scene, City[] cities)
     {
         var cityArt = Root(scene, TabletopCameraStudySetup.CityVisualsName).transform;
+        TabletopCitySpriteSetup.ApplyVisuals(cityArt, cities);
         const float scale = .09f;
         Material material = null;
         for (int i = 0; i < cities.Length; i++)

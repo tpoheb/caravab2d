@@ -49,6 +49,8 @@
 | [DEBUG_AUTO_TESTS.md](DEBUG_AUTO_TESTS.md) | Общий запуск автотестов, JSON-отчёт и batchmode |
 | [MENU_AND_SAVES.md](MENU_AND_SAVES.md) | Главное меню, загрузка, настройки и автосохранение |
 | [TABLETOP_CAMERA_STUDY.md](TABLETOP_CAMERA_STUDY.md) | Отдельный визуальный макет для подбора настольного ракурса |
+| [CITY_SPRITES.md](CITY_SPRITES.md) | 18 спрайтов городов, цвета провинций, отдельные подписи и обновление сцены |
+| [MAP_OVERVIEW.md](MAP_OVERVIEW.md) | Картографическая миникарта по реальным городам, дорогам и клеткам |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | FSM, зависимости, ход игрока и ИИ, общий рынок |
 | [SYSTEMS.md](SYSTEMS.md) | Актуальные API и события систем |
 | [ShadowCards_Mechanics.md](ShadowCards_Mechanics.md) | Общая колода, сброс, эффекты и UI |

@@ -1,0 +1,150 @@
+{
+  "tool": "Built-in image_gen",
+  "transparent_background": true,
+  "assets": [
+    {
+      "number": 1,
+      "file": "01_AlMarkaziya.png",
+      "city": "Аль-Марказия",
+      "province": "Столичная провинция",
+      "provinceColor": "#A659D9",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: grand imperial sandstone palace city, large purple domes, tall elegant towers, grand arched gate, gold detailing.\nProvince accent color: #A659D9 royal violet; saturated royal violet roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 2,
+      "file": "02_Oasis.png",
+      "city": "Оазис",
+      "province": "Пустынная провинция",
+      "provinceColor": "#E6A126",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: compact oasis town encircling a small pool, palms, sandstone houses, golden ochre awnings, a water tower.\nProvince accent color: #E6A126 amber ochre; saturated amber ochre roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 3,
+      "file": "03_NomadCamp.png",
+      "city": "Кочевье",
+      "province": "Пустынная провинция",
+      "provinceColor": "#E6A126",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: nomad trading settlement, clustered ochre striped tents, modest clay gate, caravanserai, rugs, compact recognizable tent skyline.\nProvince accent color: #E6A126 amber ochre; saturated amber ochre roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 4,
+      "file": "04_SaltBasin.png",
+      "city": "Соляная впадина",
+      "province": "Пустынная провинция",
+      "provinceColor": "#E6A126",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: salt workers town, stepped white salt pans in foreground, pale sandstone storehouses, ochre banners, crystalline salt mounds.\nProvince accent color: #E6A126 amber ochre; saturated amber ochre roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 5,
+      "file": "05_WindySands.png",
+      "city": "Ветреные пески",
+      "province": "Пустынная провинция",
+      "provinceColor": "#E6A126",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: wind-swept desert town with tall Persian windcatcher towers, ochre cloth canopies, sculptural sand-colored buildings.\nProvince accent color: #E6A126 amber ochre; saturated amber ochre roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 6,
+      "file": "06_LostCity.png",
+      "city": "Затерянный город",
+      "province": "Пустынная провинция",
+      "provinceColor": "#E6A126",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: ancient rediscovered desert city, partially buried arched gate, weathered stepped sandstone ruins, ochre roof tiles and banners.\nProvince accent color: #E6A126 amber ochre; saturated amber ochre roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 7,
+      "file": "07_CoralReef.png",
+      "city": "Коралловый риф",
+      "province": "Прибрежная провинция",
+      "provinceColor": "#1AB8CC",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: coral island port town, white sandstone buildings with turquoise domes and roofs, compact lighthouse, coral-pink rocks and small turquoise water inlet.\nProvince accent color: #1AB8CC bright turquoise; saturated bright turquoise roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 8,
+      "file": "08_TradingPort.png",
+      "city": "Торговый порт",
+      "province": "Прибрежная провинция",
+      "provinceColor": "#1AB8CC",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: bustling compact merchant harbor, turquoise roofed warehouses, arched customs house, short wooden pier, single small lateen-sail merchant boat.\nProvince accent color: #1AB8CC bright turquoise; saturated bright turquoise roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 9,
+      "file": "09_CopperMines.png",
+      "city": "Медные копи",
+      "province": "Горная провинция",
+      "provinceColor": "#BF3342",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: copper mining town, dark rocky outcrop with mine entrance, copper ore, red roofed stone buildings, small wooden mining hoist.\nProvince accent color: #BF3342 crimson red; saturated crimson red roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 10,
+      "file": "10_SilverPeak.png",
+      "city": "Серебряный пик",
+      "province": "Горная провинция",
+      "provinceColor": "#BF3342",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: silver mining mountain citadel, sharp grey stone towers and red roofs, a small silvery rocky peak, mine gate and bright silver ore.\nProvince accent color: #BF3342 crimson red; saturated crimson red roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 11,
+      "file": "11_StarfallForge.png",
+      "city": "Кузня Звездопада",
+      "province": "Горная провинция",
+      "provinceColor": "#BF3342",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: mountain smithing city, monumental stone forge with orange glowing furnace arch, stout chimneys, red roofs and crimson banners, dark meteorite rock.\nProvince accent color: #BF3342 crimson red; saturated crimson red roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 12,
+      "file": "12_IcySummit.png",
+      "city": "Ледяная вершина",
+      "province": "Горная провинция",
+      "provinceColor": "#BF3342",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: snow-dusted mountain fortress town, angular grey towers, steep crimson roofs with snow caps, small ice-blue rock outcrop.\nProvince accent color: #BF3342 crimson red; saturated crimson red roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 13,
+      "file": "13_GemGorge.png",
+      "city": "Самоцветное ущелье",
+      "province": "Горная провинция",
+      "provinceColor": "#BF3342",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: jewel mining town nestled between two compact rocky spires, faceted violet and emerald crystals at mine entrance, red tiled stone houses, arch bridge.\nProvince accent color: #BF3342 crimson red; saturated crimson red roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 14,
+      "file": "14_Granary.png",
+      "city": "Житница",
+      "province": "Речная провинция",
+      "provinceColor": "#29A647",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: fertile river farming town, domed granaries, sandstone mill, small wheat sheaves and green roofed farmhouses, little irrigation channel.\nProvince accent color: #29A647 leaf green; saturated leaf green roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 15,
+      "file": "15_Reedbeds.png",
+      "city": "Тростниковые заросли",
+      "province": "Речная провинция",
+      "provinceColor": "#29A647",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: river reed settlement, compact stilt houses and wooden walkways, reed thatch and green awnings, tall reeds flanking small water channel.\nProvince accent color: #29A647 leaf green; saturated leaf green roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 16,
+      "file": "16_ClayBank.png",
+      "city": "Глиняный берег",
+      "province": "Речная провинция",
+      "provinceColor": "#29A647",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: riverside pottery town, warm terracotta kilns and clay houses, green tiled roofs and banners, stacked large clay jars, tiny riverbank.\nProvince accent color: #29A647 leaf green; saturated leaf green roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 17,
+      "file": "17_HiddenBackwater.png",
+      "city": "Тайная заводь",
+      "province": "Речная провинция",
+      "provinceColor": "#29A647",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: secluded river town, low sandstone houses with green roofs, concealed cove, small wooden jetty, dense reeds and drooping willow branches.\nProvince accent color: #29A647 leaf green; saturated leaf green roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    },
+    {
+      "number": 18,
+      "file": "18_DyeWorks.png",
+      "city": "Красильни",
+      "province": "Речная провинция",
+      "provinceColor": "#29A647",
+      "prompt": "Use case: stylized-concept. Asset type: one production Unity 2D city sprite for an Arabian fantasy tabletop trading game. Create ONE distinct isometric miniature city, front three-quarter view from slightly above, isolated on a genuinely transparent RGBA background. Painterly detailed premium illustrated board-game art matching warm sandstone Arabian city architecture, crisp clean silhouette, readable at small size, gold accents, soft upper-left lighting. Entire miniature fully visible with about 8% transparent margin. Broad compact triangular skyline, coherent building cluster. A tiny local patch of terrain is okay, NO broad landscape or scene backdrop. The province accent MUST be unmistakable on roofs, canopies and banners; keep sandstone naturally warm and varied. STRICTLY NO TEXT, LETTERS, NUMBERS, LABELS, NAMEPLATES, RIBBONS, SIGNS OR WRITING anywhere. No rectangular scenery or sky, no outer frame, no UI card, no stand or plinth, no people, no watermark, no grid, no checkerboard pattern. No cast shadow outside the object. Leave bottom corners transparent.\nArchitecture and identity: riverside dyers town, green-roofed workshops, rows of small round dye vats in jewel colors, hanging dyed cloth, compact arched aqueduct.\nProvince accent color: #29A647 leaf green; saturated leaf green roofs, canopies and banners. The silhouette should be unique to this architecture.\nReminder: this is a text-free city sprite; no writing or nameplate anywhere."
+    }
+  ]
+}
