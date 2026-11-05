@@ -58,7 +58,10 @@ public static class MapParticleTools
         var renderer = go.GetComponent<ParticleSystemRenderer>();
         renderer.renderMode = ParticleSystemRenderMode.Billboard;
         renderer.alignment = ParticleSystemRenderSpace.World;
-        renderer.sharedMaterial = AssetDatabase.GetBuiltinExtraResource<Material>("Default-Particle.mat");
+        renderer.sharedMaterial = kind == 2
+            ? AssetDatabase.LoadAssetAtPath<Material>("Assets/Resurses/MapParticles/BirdParticle.mat")
+            : AssetDatabase.GetBuiltinExtraResource<Material>("Default-Particle.mat");
+        if (kind == 2) main.startColor = new Color(1, 1, 1, .85f);
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         renderer.receiveShadows = false;
         if (kind == 1) go.AddComponent<MapParticlePath>();
