@@ -14,7 +14,7 @@ internal sealed class MapCaravanLayer
         internal string Name;
     }
 
-    private readonly MapArtworkData _artwork;
+    private readonly MapTopology _topology;
     private readonly Vector2 _mapSize;
     private readonly List<Entry> _entries = new();
     private readonly List<Vector2> _occupied = new();
@@ -28,26 +28,28 @@ internal sealed class MapCaravanLayer
 
     internal MapCaravanLayer(CityManager cities, AITurnManager ai,
         IReadOnlyDictionary<City, Vector2> positions, Transform layer, Transform legend,
-        TMP_FontAsset font, Sprite markerSprite, MapArtworkData artwork, Vector2 mapSize)
+        TMP_FontAsset font, MapTopology topology, Vector2 mapSize)
     {
         _cities = cities;
-        _artwork = artwork;
+        _topology = topology;
         _mapSize = mapSize;
         _positions = positions;
-        Add(null, true, "Вы", layer, legend, font, markerSprite);
+        Add(null, true, "Вы", layer, legend, font);
         if (ai != null)
             foreach (var trader in ai.AiTraders)
-                if (trader != null) Add(trader, false, trader.DisplayName, layer, legend, font, markerSprite);
+                if (trader != null) Add(trader, false, trader.DisplayName, layer, legend, font);
     }
 
     private void Add(AITrader trader, bool player, string name, Transform layer, Transform legend,
-        TMP_FontAsset font, Sprite sprite)
+        TMP_FontAsset font)
     {
         int index = _entries.Count;
         var color = Colors[index % Colors.Length];
-        var marker = MapPanelWidgets.Image("CaravanMarker", layer, Vector2.zero, new Vector2(26, 26), color, sprite);
-        var number = MapPanelWidgets.Text("Number", marker.transform, Vector2.zero, new Vector2(26, 26),
-            (index + 1).ToString(), 18, font);
+        var marker = MapPanelWidgets.Image("CaravanMarker", layer, Vector2.zero, new Vector2(22, 22), color);
+        marker.transform.localRotation = Quaternion.Euler(0, 0, 45);
+        var number = MapPanelWidgets.Text("Number", marker.transform, Vector2.zero, new Vector2(22, 22),
+            (index + 1).ToString(), 16, font);
+        number.rectTransform.localRotation = Quaternion.Euler(0, 0, -45);
         number.color = Color.white;
         var outline = marker.gameObject.AddComponent<UnityEngine.UI.Outline>();
         outline.effectColor = Color.white;
@@ -76,8 +78,7 @@ internal sealed class MapCaravanLayer
             Vector2 origin;
             bool onRoad = route != null && route.HasActivePath && route.CurrentPath.FinishCity != null;
             if (onRoad)
-                origin = MapArtworkData.ToLocal(_artwork.RoadPosition(city.SourceData,
-                    route.CurrentPath.FinishCity.SourceData, route.MapProgress), _mapSize);
+                origin = _topology.PathPosition(route.CurrentPath, route.MapProgress, _mapSize);
             else
                 origin = _positions[city] + new Vector2(0, 27);
             Vector2 position = origin;

@@ -1,0 +1,12 @@
+Generated using the built-in image_gen tool.
+Edit source: DesertWorldMinimapAntiqueAtlas.png
+Replaces 17 circular city markers with medieval desert-town miniatures.
+Geographic alignment is approximate; verify before adding runtime overlays.
+
+Use case: precise-object-edit
+Asset type: antique fantasy atlas game minimap.
+Edit the provided map with one tightly scoped change: replace EACH of its 17 outlined cream circular city markers with a small hand-drawn miniature medieval desert town. Remove all circular markers completely. EXACTLY 17 miniature town illustrations, one at each existing circle's position, no additional towns elsewhere.
+Town style: delicate dark sepia/black quill-pen linework on the same parchment, tiny groups of 4-7 buildings with flat roofs, modest domes, slender towers, arched gates and short crenellated walls, inspired by medieval Arabian caravan cities. Slight individual architectural variation, consistent icon scale and stroke weight. Compact recognizable silhouettes about 40-55 pixels wide on the 1705px wide map, not giant illustrations. No circular base, medallion, halo, modern UI marker or label. Town footprints centered precisely on the original circles; avoid obscuring nearby water.
+Invariants: Keep the entire existing map and composition visually unchanged everywhere except the small marker replacement areas. Preserve aged golden parchment texture, weathered rectangular edges, coastline and islands, all rivers, northern mountain symbols, waterfall, volcano, palms, desert dune contours and muted blue-gray sea with ink wave hatching. Preserve the same full extent and approximately 1.85:1 landscape aspect ratio.
+City circle centers in this input image, pixel coordinates on 1705x923 canvas, for precise registration: (549,229), (778,268), (1573,258), (1225,304), (214,332), (82,461), (535,486), (827,431), (1161,466), (743,583), (966,598), (1279,615), (1575,577), (350,624), (651,727), (932,794), (1305,827). Each of these receives exactly one town vignette.
+No text, no roads, no added decorative elements, no compass, no ships, no creatures, no logos, no watermark. Return the usable map texture itself.

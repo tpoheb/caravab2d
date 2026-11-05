@@ -1,0 +1,10 @@
+Generated using the built-in image_gen tool.
+Reference: DesertWorldMinimap.png
+Geographic alignment is approximate; verify before adding runtime overlays.
+
+Use case: style-transfer
+Asset type: medieval fantasy game minimap texture.
+Edit target: the attached DesertWorldMinimap. Change ONLY the artistic rendering into an authentic hand-inked and hand-colored medieval manuscript atlas on parchment. Preserve the full rectangular frame, aspect ratio about 1.85:1, entire geographic extent, exact coastline and island shapes, every river branch and river bend, mountain range footprints, volcano location, oasis locations, and all 17 ivory circular city markers at their current positions and sizes. No added, removed or moved city markers.
+Style: medieval cartographer's fine sepia ink contours, restrained woodcut hatching on mountains and cliffs, hand-painted mineral pigment washes, gently aged warm ivory parchment substrate with subtle natural fibers. Replace the modern saturated game-art shading with more diagrammatic medieval mountain drawings and dune contours, geographically registered to the original. Ochre/sienna desert, sepia dark brown mountains, subdued olive groves, desaturated blue-green rivers and sea. Clear shoreline with thin parallel ink coastal contour strokes. Keep water clearly distinguishable from land. Subtle sparse wave strokes at sea.
+Minimap readability: broad uncluttered shapes, substantial clear contrast, sparse hatching, no dense micro-detail. City markers remain prominent simple cream circles outlined in dark sepia; do not replace them with buildings or castles. Edge-to-edge map, paper effect within the map image, no physical scroll/mockup or external background.
+Constraints: same map, same composition and geography, stylistic transformation only. No labels, no letters, no numbers, no roads, no path dots, no legend, no compass rose, no decorative border, no ships, no monsters, no new geography, no watermark. Opaque image.

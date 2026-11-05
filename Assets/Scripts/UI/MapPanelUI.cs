@@ -4,13 +4,13 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Информационная карта поверх иллюстрации. Выбор города не меняет маршрут.</summary>
+/// <summary>Картографическая миникарта реальных городов и дорог. Выбор города открывает сведения.</summary>
 public class MapPanelUI : MonoBehaviour
 {
     [Header("Панель")]
     [SerializeField] private GameObject mapPanel;
     [SerializeField] private Button closeButton;
-    [Header("Разметка рисунка")]
+    [Header("Оформление карты")]
     [SerializeField] private MapArtworkData _artwork;
     [Header("Системы")]
     [SerializeField] private CityManager cityManager;
@@ -23,6 +23,8 @@ public class MapPanelUI : MonoBehaviour
     private TMP_FontAsset _font;
     private City _selected;
     private MapCaravanLayer _caravans;
+    private MapTopology _topology;
+    private MapCartographyGraphic _cartography;
     private Vector2 _lastSize;
     private bool _initialized;
     private static readonly Vector2 DesignSize = new Vector2(1640, 900);
@@ -46,11 +48,6 @@ public class MapPanelUI : MonoBehaviour
     {
         if (mapPanel == null || cityManager == null) return;
         if (_artwork == null) _artwork = Resources.Load<MapArtworkData>("WorldMapArtwork");
-        if (_artwork == null)
-        {
-            Debug.LogError("[MapPanelUI] Не назначена разметка карты.");
-            return;
-        }
         mapPanel.SetActive(true);
         Canvas.ForceUpdateCanvases();
         if (!_initialized) BuildMap();
@@ -86,7 +83,7 @@ public class MapPanelUI : MonoBehaviour
     {
         var sample = mapPanel.GetComponentInChildren<TMP_Text>(true);
         _font = sample != null ? sample.font : TMP_Settings.defaultFontAsset;
-        // Старые миниатюры остаются в сцене для обратимости, но не перекрывают рисунок.
+        // Старое содержимое панели остаётся в сцене, но не перекрывает новую схему.
         foreach (Transform child in mapPanel.transform)
             if (closeButton == null || (child != closeButton.transform && !closeButton.transform.IsChildOf(child)))
                 child.gameObject.SetActive(false);
@@ -96,51 +93,47 @@ public class MapPanelUI : MonoBehaviour
             new Color(.13f, .11f, .085f));
         backdrop.raycastTarget = true;
         MapPanelWidgets.Text("Title", _root, new Vector2(-630, 418), new Vector2(300, 40),
-            "КАРТА ДОРОГ", 29, _font, TextAlignmentOptions.Left).color = new Color(.95f, .86f, .65f);
+            "МИНИКАРТА ДОРОГ", 29, _font, TextAlignmentOptions.Left).color = new Color(.95f, .86f, .65f);
+        MapPanelWidgets.Text("MapSymbols", _root, new Vector2(-125, 418), new Vector2(720, 34),
+            "Круг — город   ·   Двойной круг — столица   ·   Пунктир — дорога", 18, _font)
+            .color = new Color(.95f, .86f, .65f);
 
-        float width = 1260;
-        var mapSize = new Vector2(width, width * _artwork.artworkSize.y / _artwork.artworkSize.x);
-        _map = MapPanelWidgets.Rect("MapImage", _root, new Vector2(-175, 40), mapSize);
-        var background = _map.gameObject.AddComponent<Image>();
-        background.sprite = _artwork.background;
-        background.color = _artwork.background != null ? Color.white : new Color(.86f, .77f, .59f);
+        _topology = MapTopology.Build(cityManager.AllCities);
+        var mapSize = new Vector2(1260, 680);
+        _map = MapPanelWidgets.Rect("CartographicMap", _root, new Vector2(-175, 40), mapSize);
+        var background = MapPanelWidgets.Image("MapPaper", _map, Vector2.zero, mapSize,
+            _artwork != null && _artwork.panelSprite != null ? Color.white : new Color(.86f, .77f, .59f),
+            _artwork != null ? _artwork.panelSprite : null);
         background.raycastTarget = true;
-        background.preserveAspect = true;
-        if (_artwork.background == null)
-        {
-            Debug.LogWarning("[MapPanelUI] Фон карты отсутствует; временно показана схема. " +
-                "Импортируйте Assets/Resurses/WorldMapOverview.png.");
-            BuildFallbackRoads();
-        }
+        var drawing = MapPanelWidgets.Rect("CartographicSymbols", _map, Vector2.zero, mapSize);
+        _cartography = drawing.gameObject.AddComponent<MapCartographyGraphic>();
+        _cartography.Configure(_topology);
+        MapPanelWidgets.Text("North", _map, new Vector2(-602, 324), new Vector2(22, 20), "С", 14, _font);
 
-        foreach (var city in cityManager.AllCities)
+        foreach (var city in _topology.Cities)
+            _positions[city] = _topology.CityPosition(city, mapSize);
+        var labelBounds = new List<Rect>();
+        foreach (var city in _topology.Cities)
         {
-            if (city == null) continue;
-            var point = _artwork.FindCity(city.SourceData);
-            if (point == null)
-            {
-                Debug.LogError($"[MapPanelUI] Нет координат города {city.CityName}.");
-                continue;
-            }
-            Vector2 position = MapArtworkData.ToLocal(point.position, mapSize);
-            _positions[city] = position;
+            Vector2 position = _positions[city];
             var area = MapPanelWidgets.Image("CityHitArea", _map, position,
-                Vector2.Scale(point.hitSize, mapSize), Color.clear);
+                new Vector2(36, 36), Color.clear);
             var marker = area.gameObject.AddComponent<CityMapMarker>();
             marker.Initialize(city, area, SelectCity);
             _markers.Add(city, marker);
-            if (_artwork.background == null)
-            {
-                var name = MapPanelWidgets.Text("FallbackName", area.transform, Vector2.zero,
-                    new Vector2(120, 45), MapArtworkData.DisplayName(city), 16, _font);
-                name.enableAutoSizing = true;
-                name.fontSizeMin = 11;
-                name.fontSizeMax = 16;
-            }
+            var label = MapPanelWidgets.Text("CityName", _map, Vector2.zero,
+                new Vector2(180, 46), MapArtworkData.DisplayName(city), 19, _font);
+            var preferred = label.GetPreferredValues(label.text, 180, 0);
+            var labelSize = new Vector2(Mathf.Clamp(preferred.x + 4, 70, 180), Mathf.Clamp(preferred.y + 4, 26, 50));
+            label.rectTransform.sizeDelta = labelSize;
+            label.rectTransform.anchoredPosition = PlaceLabel(position, labelSize, labelBounds, mapSize);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 16;
+            label.fontSizeMax = 19;
         }
 
         var side = MapPanelWidgets.Image("CityInformation", _root, new Vector2(640, 0),
-            new Vector2(330, 790), new Color(.92f, .84f, .67f), _artwork.panelSprite);
+            new Vector2(330, 790), new Color(.92f, .84f, .67f), _artwork != null ? _artwork.panelSprite : null);
         _details = MapPanelWidgets.Text("CityDetails", side.transform, new Vector2(0, 222),
             new Vector2(285, 285), "", 22, _font, TextAlignmentOptions.TopLeft);
         _details.richText = true;
@@ -156,7 +149,8 @@ public class MapPanelUI : MonoBehaviour
             new Vector2(1230, 45), "", 19, _font);
         _connections.color = new Color(.95f, .86f, .65f);
         MapPanelWidgets.Text("Hint", _root, new Vector2(-175, -410), new Vector2(1230, 30),
-            "Выберите город, чтобы посмотреть сведения", 21, _font).color = new Color(.95f, .86f, .65f);
+            "Выберите знак города для сведений и расстояний. Ромбы с номерами — караваны.", 19, _font)
+            .color = new Color(.95f, .86f, .65f);
         if (closeButton != null) closeButton.transform.SetAsLastSibling();
         _initialized = true;
     }
@@ -164,31 +158,42 @@ public class MapPanelUI : MonoBehaviour
     private void BuildProvinceLegend()
     {
         string[] names = { "Речная", "Пустынная", "Горная", "Прибрежная", "Столица" };
-        Color[] colors = { new Color(.16f,.65f,.28f), new Color(.9f,.63f,.15f),
-            new Color(.75f,.2f,.26f), new Color(.1f,.72f,.8f), new Color(.65f,.35f,.85f) };
         for (int i = 0; i < names.Length; i++)
         {
             Vector2 position = new Vector2(-750 + i * 240, -335);
-            MapPanelWidgets.Image("ProvinceColor", _root, position, new Vector2(18,18), colors[i], _artwork.markerSprite);
+            MapPanelWidgets.Image("ProvinceColor", _root, position, new Vector2(18,18),
+                MapCartographyGraphic.ProvinceColor(names[i]), _artwork != null ? _artwork.markerSprite : null);
             var label = MapPanelWidgets.Text("ProvinceName", _root, position + new Vector2(112, 0),
                 new Vector2(190,30), names[i], 21, _font, TextAlignmentOptions.Left);
             label.color = new Color(.95f, .86f, .65f);
         }
     }
 
-    private void BuildFallbackRoads()
+    private Vector2 PlaceLabel(Vector2 city, Vector2 size, List<Rect> occupied, Vector2 mapSize)
     {
-        // Только резерв при отсутствии файла: готовый рисунок уже содержит дороги и названия.
-        foreach (var road in _artwork.roads)
-            for (int i = 1; i < road.points.Length; i++)
+        float x = size.x * .5f + 20, y = size.y * .5f + 18;
+        var offsets = new[] { new Vector2(0, -y), new Vector2(0, y), new Vector2(x, 0), new Vector2(-x, 0),
+            new Vector2(x * .8f, -y), new Vector2(-x * .8f, -y), new Vector2(x * .8f, y), new Vector2(-x * .8f, y) };
+        Rect best = default;
+        float bestScore = float.MaxValue;
+        for (int i = 0; i < offsets.Length; i++)
+        {
+            Vector2 position = city + offsets[i];
+            position.x = Mathf.Clamp(position.x, -mapSize.x / 2 + size.x / 2 + 28, mapSize.x / 2 - size.x / 2 - 28);
+            position.y = Mathf.Clamp(position.y, -mapSize.y / 2 + size.y / 2 + 28, mapSize.y / 2 - size.y / 2 - 28);
+            var bounds = new Rect(position - size / 2, size);
+            float score = i;
+            foreach (var other in occupied)
+                if (bounds.Overlaps(other)) score += 1000;
+            foreach (var point in _positions.Values)
             {
-                var a = MapArtworkData.ToLocal(road.points[i - 1], _map.sizeDelta);
-                var b = MapArtworkData.ToLocal(road.points[i], _map.sizeDelta);
-                var delta = b - a;
-                var line = MapPanelWidgets.Image("FallbackRoad", _map, (a + b) / 2,
-                    new Vector2(delta.magnitude, 2), new Color(.4f,.3f,.2f,.6f));
-                line.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+                var symbol = new Rect(point - Vector2.one * 17, Vector2.one * 34);
+                if (bounds.Overlaps(symbol)) score += 2000;
             }
+            if (score < bestScore) { best = bounds; bestScore = score; }
+        }
+        occupied.Add(best);
+        return best.center;
     }
 
     private void RebuildCaravans()
@@ -196,7 +201,7 @@ public class MapPanelUI : MonoBehaviour
         ClearChildren(_tokens);
         ClearChildren(_legend);
         _caravans = new MapCaravanLayer(cityManager, aiTurnManager, _positions,
-            _tokens, _legend, _font, _artwork.markerSprite, _artwork, _map.sizeDelta);
+            _tokens, _legend, _font, _topology, _map.sizeDelta);
     }
 
     private static void ClearChildren(Transform parent)
@@ -253,6 +258,8 @@ public class MapPanelUI : MonoBehaviour
         string text = CityDetails(_selected, cityManager.HasVisited(_selected));
         if (_details.text != text) _details.text = text;
         foreach (var pair in _markers) pair.Value.ShowState(cityManager.HasVisited(pair.Key), pair.Key == _selected);
+        var route = cityManager.Player != null ? cityManager.Player.RouteController : null;
+        _cartography?.ShowState(_selected, route != null ? route.CurrentPath : null, cityManager);
         _caravans?.Refresh();
     }
 }
