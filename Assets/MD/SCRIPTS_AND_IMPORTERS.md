@@ -76,7 +76,7 @@ cityName,itemName,weight,stock,buyPrice,sellPrice,minBuyPrice,maxBuyPrice,volati
 
 ### GameManager
 
-`Awake()` регистрирует Singleton и проверяет зависимости. `OnEnable()` подписывается на экземпляры кубика и фишки, добавляет обработчик кнопки вытягивания. `Start()` инициализирует характеристики и первый личный ход в городе.
+`Awake()` регистрирует Singleton и проверяет зависимости. `OnEnable()` подписывается на экземпляры кубика и фишки, добавляет обработчик кнопки вытягивания. `Start()` только скрывает кнопку хода. Первый личный ход в городе начинает `BeginNewGame()` по команде `GameSceneBootstrap`; характеристики инициализирует компонент `PlayerStats` в `Awake`.
 
 При выборе пути `OnPathSelected()` делает шаг. Кнопка в `DrawingCard` блокирует повторный клик и вызывает `CardManager.DrawCard()`; раскрытие открывает `PreparingEncounter`.
 
@@ -110,7 +110,7 @@ cityName,itemName,weight,stock,buyPrice,sellPrice,minBuyPrice,maxBuyPrice,volati
 
 `TradeSystem` подписывается на своё статическое `OnTradeRequest` в `Awake()` и отписывается в `OnDestroy()`. Несколько экземпляров обработают один запрос несколько раз.
 
-Игровой шаг `PlayerToken.OnStepCompleted` запускает `RegenerateGlobalEconomy()` для runtime-городов из списка `TradeSystem`. Вход в город, сделки и ходы ИИ сами по себе этот обработчик не вызывают.
+Игровой шаг `PlayerToken.OnStepCompleted` запускает `RegenerateGlobalEconomy()` для runtime-городов из списка `CityManager` (ссылка `cityManager` в `TradeSystem`). Вход в город, сделки и ходы ИИ сами по себе этот обработчик не вызывают.
 
 `TradeTransactionHandler` получает зависимости параметрами, возвращает `bool` и сумму через `out`. Методы мутируют переданные runtime-данные, инвентарь и деньги. Цена партии игрока считается по единицам с динамическим изменением цены; AI пока считает сумму по исходной цене партии и затем сдвигает цены.
 

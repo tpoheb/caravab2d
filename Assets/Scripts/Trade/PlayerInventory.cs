@@ -44,7 +44,7 @@ public partial class PlayerInventory : MonoBehaviour
     private void ValidateReferences()
     {
         if (playerStats == null)
-            Debug.LogError("[PlayerInventory] Не назначен ассет характеристик игрока.", this);
+            Debug.LogError("[PlayerInventory] Не назначен компонент характеристик игрока (PlayerStats).", this);
     }
 
     #region Inventory Operations

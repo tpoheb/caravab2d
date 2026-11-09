@@ -63,7 +63,7 @@ public class AIDebugger : MonoBehaviour
                       $"{snapshot.AllGoods.Count} товаров, ход {snapshot.TurnNumber}");
 
             if (snapshot.Cities.Count == 0)
-                Debug.LogError("[AIDebug] Snapshot пустой! Проверь CityBindings в WorldEconomy.");
+                Debug.LogError("[AIDebug] Snapshot пустой! Проверь ссылку на CityManager в WorldEconomy.");
 
             if (snapshot.AllGoods.Count == 0)
                 Debug.LogError("[AIDebug] Нет товаров! Проверь CityData.items.");

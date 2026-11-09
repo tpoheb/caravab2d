@@ -8945,7 +8945,7 @@ MonoBehaviour:
   capacityText: {fileID: 1206609661}
   bargainText: {fileID: 505442822}
   playerInventory: {fileID: 2041521372}
-  playerStats: {fileID: 11400000, guid: 435a1dbb7ffba1149be53d9b92fbdc64, type: 2}
+  playerStats: {fileID: 2041521380}
   teamSystem: {fileID: 2041521370}
   mapPanel: {fileID: 807760858}
 --- !u!114 &744024432
@@ -18130,62 +18130,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 832888604d4733f4d9dd3daf1c8c7e91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorldEconomy
-  allCities:
-  - {fileID: 11400000, guid: 6d99bf3e8b4747b428750926189faa18, type: 2}
-  - {fileID: 11400000, guid: 900fc1f29824ef143b23e94486588de7, type: 2}
-  - {fileID: 11400000, guid: e64880e14737c6c40b69f5df40f51d27, type: 2}
-  - {fileID: 11400000, guid: 534f9dac5712af841b99a528d18a052e, type: 2}
-  - {fileID: 11400000, guid: 5efb25282baaea045ad78fc283df19f7, type: 2}
-  - {fileID: 11400000, guid: 18b2a85f3dd8f2e4bafbb923d8e133d4, type: 2}
-  - {fileID: 11400000, guid: 4d7fcf3a35463644fb75a036e24885bd, type: 2}
-  - {fileID: 11400000, guid: 0cbd664fdcfa9594c88313c4894ad338, type: 2}
-  - {fileID: 11400000, guid: 14e745e031720514da8189de8f4d84bc, type: 2}
-  - {fileID: 11400000, guid: 8248af0904c744449b15ffff16fe3832, type: 2}
-  - {fileID: 11400000, guid: e72e2eec3e7ed514993e63bd5366dd01, type: 2}
-  - {fileID: 11400000, guid: 71ab74c1182d70c439d644d79bc0f203, type: 2}
-  - {fileID: 11400000, guid: c06fe662bf6ea494494bd9c99fb2cff7, type: 2}
-  - {fileID: 11400000, guid: b02e2424f0f9c9a41b32f242aa62888b, type: 2}
-  - {fileID: 11400000, guid: 4e6192eb463a50f4da1793205bdb16d3, type: 2}
-  - {fileID: 11400000, guid: 800a8426795e2e044a0c2982d73577a5, type: 2}
-  - {fileID: 11400000, guid: bfcdbab7ab5b3084d9c38b1d25ed915f, type: 2}
-  - {fileID: 11400000, guid: 6bb8b9955ca3a44429e591dfe6a86c1a, type: 2}
-  cityBindings:
-  - city: {fileID: 400054865377390355}
-    cityData: {fileID: 11400000, guid: 6d99bf3e8b4747b428750926189faa18, type: 2}
-  - city: {fileID: 1870378441}
-    cityData: {fileID: 11400000, guid: 900fc1f29824ef143b23e94486588de7, type: 2}
-  - city: {fileID: 2027821406}
-    cityData: {fileID: 11400000, guid: e64880e14737c6c40b69f5df40f51d27, type: 2}
-  - city: {fileID: 850717027}
-    cityData: {fileID: 11400000, guid: 534f9dac5712af841b99a528d18a052e, type: 2}
-  - city: {fileID: 2065463019}
-    cityData: {fileID: 11400000, guid: 5efb25282baaea045ad78fc283df19f7, type: 2}
-  - city: {fileID: 862948273}
-    cityData: {fileID: 11400000, guid: 18b2a85f3dd8f2e4bafbb923d8e133d4, type: 2}
-  - city: {fileID: 1145500933}
-    cityData: {fileID: 11400000, guid: 4d7fcf3a35463644fb75a036e24885bd, type: 2}
-  - city: {fileID: 1000462012}
-    cityData: {fileID: 11400000, guid: 0cbd664fdcfa9594c88313c4894ad338, type: 2}
-  - city: {fileID: 1518642052}
-    cityData: {fileID: 11400000, guid: 14e745e031720514da8189de8f4d84bc, type: 2}
-  - city: {fileID: 78477281}
-    cityData: {fileID: 11400000, guid: 8248af0904c744449b15ffff16fe3832, type: 2}
-  - city: {fileID: 930105156}
-    cityData: {fileID: 11400000, guid: e72e2eec3e7ed514993e63bd5366dd01, type: 2}
-  - city: {fileID: 969910623}
-    cityData: {fileID: 11400000, guid: 71ab74c1182d70c439d644d79bc0f203, type: 2}
-  - city: {fileID: 967637869}
-    cityData: {fileID: 11400000, guid: c06fe662bf6ea494494bd9c99fb2cff7, type: 2}
-  - city: {fileID: 813887935}
-    cityData: {fileID: 11400000, guid: b02e2424f0f9c9a41b32f242aa62888b, type: 2}
-  - city: {fileID: 2142251983}
-    cityData: {fileID: 11400000, guid: 4e6192eb463a50f4da1793205bdb16d3, type: 2}
-  - city: {fileID: 731879884}
-    cityData: {fileID: 11400000, guid: 800a8426795e2e044a0c2982d73577a5, type: 2}
-  - city: {fileID: 1088012663}
-    cityData: {fileID: 11400000, guid: bfcdbab7ab5b3084d9c38b1d25ed915f, type: 2}
-  - city: {fileID: 1442100725}
-    cityData: {fileID: 11400000, guid: 6bb8b9955ca3a44429e591dfe6a86c1a, type: 2}
+  cityManager: {fileID: 526629876}
 --- !u!114 &1327742537
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -28050,6 +27995,8 @@ GameObject:
   - component: {fileID: 2041521377}
   - component: {fileID: 2041521378}
   - component: {fileID: 2041521379}
+  - component: {fileID: 2041521380}
+  - component: {fileID: 2041521381}
   m_Layer: 0
   m_Name: Managers
   m_TagString: Untagged
@@ -28070,7 +28017,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   playerInventory: {fileID: 2041521372}
-  playerStats: {fileID: 11400000, guid: 435a1dbb7ffba1149be53d9b92fbdc64, type: 2}
+  playerStats: {fileID: 2041521380}
 --- !u!4 &2041521371
 Transform:
   m_ObjectHideFlags: 0
@@ -28099,7 +28046,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   startMoney: 1000
-  playerStats: {fileID: 11400000, guid: 435a1dbb7ffba1149be53d9b92fbdc64, type: 2}
+  playerStats: {fileID: 2041521380}
   items: []
 --- !u!114 &2041521373
 MonoBehaviour:
@@ -28114,28 +28061,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TradeSystem
   playerInventory: {fileID: 2041521372}
-  playerStats: {fileID: 11400000, guid: 435a1dbb7ffba1149be53d9b92fbdc64, type: 2}
+  playerStats: {fileID: 2041521380}
   tradeUIManager: {fileID: 1836032680}
   playerToken: {fileID: 973928746}
-  allCities:
-  - {fileID: 400054865377390355}
-  - {fileID: 1870378441}
-  - {fileID: 2027821406}
-  - {fileID: 850717027}
-  - {fileID: 2065463019}
-  - {fileID: 862948273}
-  - {fileID: 1145500933}
-  - {fileID: 1000462012}
-  - {fileID: 1518642052}
-  - {fileID: 78477281}
-  - {fileID: 930105156}
-  - {fileID: 969910623}
-  - {fileID: 967637869}
-  - {fileID: 813887935}
-  - {fileID: 2142251983}
-  - {fileID: 731879884}
-  - {fileID: 1088012663}
-  - {fileID: 1442100725}
+  cityManager: {fileID: 526629876}
 --- !u!114 &2041521374
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -28153,7 +28082,7 @@ MonoBehaviour:
   battleManager: {fileID: 2041521376}
   cardManager: {fileID: 2041521375}
   handManager: {fileID: 2041521377}
-  playerStats: {fileID: 11400000, guid: 435a1dbb7ffba1149be53d9b92fbdc64, type: 2}
+  playerStats: {fileID: 2041521380}
   shadowEffectManager: {fileID: 2041521378}
   playerInventory: {fileID: 2041521372}
   drawCardButton: {fileID: 348006770}
@@ -28270,7 +28199,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 52e795c952693424ea8e9b55daee9259, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShadowEffectManager
-  playerStats: {fileID: 11400000, guid: 435a1dbb7ffba1149be53d9b92fbdc64, type: 2}
+  playerStats: {fileID: 2041521380}
   playerInventory: {fileID: 2041521372}
   teamSystem: {fileID: 2041521370}
 --- !u!114 &2041521379
@@ -28286,6 +28215,33 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuildSystem
   playerInventory: {fileID: 2041521372}
+--- !u!114 &2041521380
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2041521369}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b10fddd76377df42a1c26a4e8a80ec7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerStats
+  config: {fileID: 11400000, guid: 435a1dbb7ffba1149be53d9b92fbdc64, type: 2}
+--- !u!114 &2041521381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2041521369}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a8c6fe5c7db59d4baa0212c33a9c827, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameSceneBootstrap
+  gameManager: {fileID: 2041521374}
+  aiTurnManager: {fileID: 1327742538}
 --- !u!114 &2043140838
 MonoBehaviour:
   m_ObjectHideFlags: 0

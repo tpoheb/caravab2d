@@ -32,7 +32,8 @@ This file provides guidance to agents working in this repository. Technical docu
 - Documentation is under [Assets/MD](Assets/MD/README.md), not `Assets/Scripts/MD`. Files in `Design/` describe design intent; do not assume every rule is implemented.
 - [GameManager](Assets/Scripts/GameManager.cs) is the player-turn orchestrator and Singleton. FSM: `Idle`, `InCity`, `Moving`, `DrawingCard`, `PreparingEncounter`, `ResolvingEvent`, `InBattle`, `PostEncounter`, `EndingTurn`, `WaitingForAI`.
 - One personal player turn contains one road-cell step. After AI completes, player entry from the last cell into a city, free city actions and movement onto the next route's first cell belong to one personal turn. `TurnNumber` advances after AI, before player movement.
-- `StartTurn()` is private and initializes the first turn. UI uses `OnPathSelected()`, `RequestEndTurn()` and the draw-card button. `RequestEndTurn()` advances one encounter phase; only PostEncounter ends the turn. `CompleteEventPhase()` resolves the event and opens PostEncounter.
+- Scene start-up order: `Awake` prepares only the component's own state, `Start` of other components only sets up UI, and `GameSceneBootstrap` (on `Managers`, execution order 1000) creates bots via `AITurnManager.Initialize`, then begins a new game (direct scene play) or waits for `ApplicationFlow` to call `BeginNewGame()` / `Restore()`. Do not start gameplay from other `Start()` methods.
+- `StartTurn()` is private and initializes the first turn; it is called from `GameManager.BeginNewGame()`. UI uses `OnPathSelected()`, `RequestEndTurn()` and the draw-card button. `RequestEndTurn()` advances one encounter phase; only PostEncounter ends the turn. `CompleteEventPhase()` resolves the event and opens PostEncounter.
 - [DiceSystem.OnDiceRolled](Assets/Scripts/DiceSystem.cs) is an instance `Action<int>` for battle attack only. Dice no longer selects a card type; `DiceEventType.cs` is unused by the current game flow.
 - [PlayerToken](Assets/Scripts/PlayerToken.cs) has instance `OnArrivedAtCity` / `OnStepCompleted` events. GameManager and CityManager use `Subscribe()/Unsubscribe()` in `OnEnable()/OnDisable()`; some other systems, including TradeSystem, retain `Awake()/OnDestroy()` subscriptions.
 - Dependencies are generally Inspector-injected using `[SerializeField] private`; verify required references in the actual component. ScriptableObjects under `Assets/Data/` provide configuration.
@@ -56,6 +57,8 @@ This file provides guidance to agents working in this repository. Technical docu
 - All AI plan against one copied [GameSnapshot](Assets/Scripts/AI/GameSnapshot.cs) via Task.Run. Planning must not mutate the world or call UnityEngine API. Snapshot City/path references are identifiers, not objects to inspect from worker threads.
 - Snapshot prices, stocks and path lists are copied. AiStrategy uses snapshot market data, System.Random and System.Math; queue does not mutate trader state while plans run.
 - WorldEconomy and TradeSystem use the same `City.RuntimeData`, initialized by CityManager. Never substitute source CityData assets as mutable markets.
+- `CityManager.allCities` is the only scene city list; TradeSystem and WorldEconomy reference CityManager instead of keeping their own lists. Add new cities there only.
+- Player characteristics: `PlayerStatsConfig` (ScriptableObject, start values only) and `PlayerStats` (scene component on `Managers`, per-session state initialized in `Awake`). Never store session state in ScriptableObjects; systems reference the component, saves store the config asset id.
 - Shared markets do not imply identical player/AI transaction-cost formulas; these remain separate.
 
 ## Gotchas

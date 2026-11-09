@@ -3,22 +3,19 @@ using UnityEngine;
 
 /// <summary>
 /// Экономика мира для ИИ-торговцев.
-/// Использует существующие CityData и TradeTransactionHandler напрямую.
-///
+/// Города и их runtime-рынки берутся из CityManager — единственного списка городов сцены.
 /// Размести на том же GameObject что AITurnManager.
-/// Заполни CityBindings: каждый City из сцены → его CityData ScriptableObject.
 /// </summary>
 public partial class WorldEconomy : MonoBehaviour
 {
-    [Header("Все CityData в игре")]
-    [Tooltip("Тот же список что в TradeSystem.allCities")]
-    [SerializeField] private List<CityData> allCities = new List<CityData>();
+    [Header("Города")]
+    [Tooltip("Единственный список городов сцены; рынки — их RuntimeData")]
+    [SerializeField] private CityManager cityManager;
 
-    [Header("Связь City (сцена) → CityData (ScriptableObject)")]
-    [SerializeField] private List<CityBinding> cityBindings = new List<CityBinding>();
-
-    private Dictionary<City, CityData> _cityDataMap;
     private int _turnNumber;
+
+    private IReadOnlyList<City> Cities =>
+        cityManager != null && cityManager.AllCities != null ? cityManager.AllCities : System.Array.Empty<City>();
 
     // ------------------------------------------------------------------
     // Unity
@@ -26,22 +23,8 @@ public partial class WorldEconomy : MonoBehaviour
 
     private void Awake()
     {
-        BuildCityMap();
-    }
-
-    private void BuildCityMap()
-    {
-        _cityDataMap = new Dictionary<City, CityData>();
-        foreach (var b in cityBindings)
-        {
-            if (b.city == null)
-            {
-                Debug.LogWarning("[WorldEconomy] Пропущена пустая связь City → CityData");
-                continue;
-            }
-            _cityDataMap[b.city] = b.city.RuntimeData;
-        }
-        Debug.Log($"[WorldEconomy] Готово: {_cityDataMap.Count} городов.");
+        if (cityManager == null)
+            Debug.LogError("[WorldEconomy] CityManager не назначен: ИИ не увидит рынки городов.", this);
     }
 
     // ------------------------------------------------------------------
@@ -197,15 +180,15 @@ public partial class WorldEconomy : MonoBehaviour
         _turnNumber++;
         var citySnapshots = new List<CitySnapshot>();
 
-        foreach (var b in cityBindings)
+        foreach (var city in Cities)
         {
-            if (b.city == null) continue;
+            if (city == null) continue;
 
             var prices = new Dictionary<string, float>();
             var sellPrices = new Dictionary<string, float>();
             var stocks = new Dictionary<string, int>();
 
-            foreach (var cityItem in GetCityData(b.city)?.items ?? new List<CityData.CityItem>())
+            foreach (var cityItem in GetCityData(city)?.items ?? new List<CityData.CityItem>())
             {
                 if (cityItem?.item == null) continue;
                 string id = cityItem.item.itemName;
@@ -222,12 +205,12 @@ public partial class WorldEconomy : MonoBehaviour
             // Свойства Unity читаем только здесь, на главном потоке.
             var destinations = new List<City>();
             var lengths = new List<int>();
-            foreach (var path in b.city.Paths)
+            foreach (var path in city.Paths)
             {
                 destinations.Add(path != null ? path.FinishCity : null);
                 lengths.Add(path != null ? path.CellCount : 1);
             }
-            citySnapshots.Add(new CitySnapshot(b.city, prices, stocks, sellPrices, b.city.Paths, destinations, lengths));
+            citySnapshots.Add(new CitySnapshot(city, prices, stocks, sellPrices, city.Paths, destinations, lengths));
         }
 
         return new GameSnapshot(
@@ -256,16 +239,10 @@ public partial class WorldEconomy : MonoBehaviour
     public CityData GetCityData(City city)
     {
         if (city == null) return null;
-        if (_cityDataMap == null) BuildCityMap();
-        if (!_cityDataMap.TryGetValue(city, out var data))
-        {
-            Debug.LogWarning($"[WorldEconomy] CityData не найден для {city?.CityName}. " +
-                             $"Проверь CityBindings.");
-        }
-        // RuntimeData создаётся CityManager. Исходный ассет никогда не служит рынком.
-        data = city.RuntimeData;
+        // RuntimeData создаёт CityManager для городов своего списка. Исходный ассет никогда не служит рынком.
+        var data = city.RuntimeData;
         if (data == null)
-            Debug.LogError($"[WorldEconomy] RuntimeData не создан для {city.CityName}.");
+            Debug.LogError($"[WorldEconomy] RuntimeData не создан для {city.CityName}: город не входит в список CityManager?");
         return data;
     }
 
@@ -280,26 +257,14 @@ public partial class WorldEconomy : MonoBehaviour
     private List<string> GetAllItemNames()
     {
         var ids = new HashSet<string>();
-        foreach (var city in allCities)
+        foreach (var city in Cities)
         {
-            if (city?.items == null) continue;
-            foreach (var item in city.items)
+            var data = city != null ? city.RuntimeData : null;
+            if (data == null || data.items == null) continue;
+            foreach (var item in data.items)
                 if (item?.item != null)
                     ids.Add(item.item.itemName);
         }
         return new List<string>(ids);
-    }
-
-    // ------------------------------------------------------------------
-    // Вложенный тип
-    // ------------------------------------------------------------------
-
-    [System.Serializable]
-    public class CityBinding
-    {
-        [Tooltip("City MonoBehaviour из сцены")]
-        public City     city;
-        [Tooltip("CityData ScriptableObject для этого города")]
-        public CityData cityData;
     }
 }

@@ -5,7 +5,22 @@
 Дополнено 2026-10-18: [актуальный набор карт](DOCUMENT_CARDS.md), [отложенные городские эффекты](CITY_EFFECTS.md) и [меню/сохранения](MENU_AND_SAVES.md).
 ## Оркестрация и зависимости
 
-`GameManager` — Singleton и оркестратор личного хода игрока. Системы получают зависимости через Inspector и используют прямые вызовы вместе с событиями. `DiceSystem.OnDiceRolled` и события `PlayerToken` принадлежат экземплярам; у торгового UI остаются отдельные статические события.
+`GameManager` — Singleton и оркестратор личного хода игрока. Системы получают зависимости через Inspector и используют прямые вызовы вместе с событиями.
+
+### Порядок запуска игровой сцены
+
+Запуск не зависит от порядка `Start()`. Правило сцены:
+
+- `Awake` готовит только собственное состояние компонента: Singleton, runtime-рынки городов (`CityManager`), характеристики (`PlayerStats`), стартовые деньги, колоду.
+- `Start` остальных компонентов настраивает только интерфейс: кнопки и первичную отрисовку.
+- Связи между системами и старт партии выполняет `GameSceneBootstrap` на объекте `Managers` (`[DefaultExecutionOrder(1000)]`, его `Start` идёт последним).
+
+`GameSceneBootstrap.Start` создаёт ботов через `AITurnManager.Initialize(...)`: состав задаёт меню, при прямом запуске — Inspector. Затем он отмечает `IsInitialized`. Если сцену загрузил `ApplicationFlow` (`IsLoadingSession`), bootstrap ждёт команды; при прямом запуске сцены в Editor сразу начинает новую партию.
+
+- `BeginNewGame()` → `GameManager.BeginNewGame()`: первый ход (`StartTurn()`), затем `PlayerToken.EnterStartCity()` — прибытие в стартовый город с городскими эффектами и панелью.
+- `Restore(data, catalog)` → `GameSaveService.Validate()` и `GameManager.RestoreSave()`. Стартовое прибытие новой партии при загрузке не выполняется.
+
+Ошибка запуска сохраняется в `InitializationError`; меню возвращает игрока назад с этим текстом. `DiceSystem.OnDiceRolled` и события `PlayerToken` принадлежат экземплярам; у торгового UI остаются отдельные статические события.
 
 `GameManager` и `CityManager` подписываются и отписываются в `OnEnable()` / `OnDisable()`. `TradeSystem` пока подписывается в `Awake()` и отписывается в `OnDestroy()`. Проверка ссылок предусмотрена у ряда компонентов, но не у всех.
 
@@ -51,7 +66,7 @@ GameManager.RequestEndTurn
 | `EndingTurn` | Ход закрывается; повторный `RequestEndTurn()` отклоняется |
 | `WaitingForAI` | Ожидание последовательных ходов ИИ |
 
-Начальный `StartTurn()` — приватный метод: устанавливает первый номер хода и `InCity`. В дальнейшем `TurnNumber` увеличивается в `WaitForAIAndBeginPlayerTurn()` после ИИ, перед движением игрока. `TurnQueue.TurnNumber` — отдельный счётчик циклов ИИ.
+Начальный `StartTurn()` — приватный метод, его вызывает `GameManager.BeginNewGame()` по команде `GameSceneBootstrap`: устанавливает первый номер хода и `InCity`. В дальнейшем `TurnNumber` увеличивается в `WaitForAIAndBeginPlayerTurn()` после ИИ, перед движением игрока. `TurnQueue.TurnNumber` — отдельный счётчик циклов ИИ.
 
 ```text
 InCity → Moving → DrawingCard → PreparingEncounter
@@ -97,9 +112,16 @@ PostEncounter → EndingTurn → WaitingForAI → Moving
 
 `CityManager.Awake()` вызывает `City.InitRuntimeData()` для городов сцены. Исходные `CityData` остаются конфигурацией; `City.RuntimeData` хранит состояние сессии.
 
+Список городов сцены задаётся в одном месте — `CityManager.allCities`. `TradeSystem` (восстановление цен после шага), `WorldEconomy` (снимок и сделки ИИ), сохранения и миникарта берут города только оттуда через ссылку на `CityManager`. Новый город достаточно добавить в этот список; проверка `CityEffectChecks` требует, чтобы каждый `City` игровой сцены был в нём.
+
 `TradeSystem` и `WorldEconomy.GetCityData()` используют одну runtime-копию города. Сделка ИИ меняет запас, цены и деньги, которые затем видит игрок. Снимок используется только для планирования: исполнение проверяет фактический рынок. Объединение рынка не унифицировало формулы расчёта сделок игрока и ИИ.
 
-Данные карт, товаров, юнитов и характеристик представлены ScriptableObject. `PlayerStats` по-прежнему назначается системам через Inspector и инициализируется при запуске; этот этап не вводил общую runtime-копию характеристик.
+Данные карт, товаров, юнитов и стартовых характеристик представлены ScriptableObject. Характеристики разделены на настройки и состояние партии:
+
+- `PlayerStatsConfig` (ассет `Assets/Data/Team/New Player Stats.asset`) хранит только стартовые атаку, торг и грузоподъёмность. GUID скрипта унаследован от прежнего ассета `PlayerStats`, поэтому ассет и старые сохранения совместимы.
+- `PlayerStats` — компонент на объекте `Managers` игровой сцены. Он заполняется из настроек в `Awake`, до любого `Start`, хранит текущие значения и стек множителей команды и создаёт событие `OnStatsChanged`. Состояние живёт ровно одну партию и не попадает в ассет.
+
+`GameManager`, `PlayerInventory`, `TradeSystem`, `TeamSystem`, `ShadowEffectManager` и `TopBarUI` ссылаются на этот компонент через Inspector. Сохранение записывает характеристики и ID ассета настроек (`statsAsset`).
 
 ## Незавершённые этапы
 

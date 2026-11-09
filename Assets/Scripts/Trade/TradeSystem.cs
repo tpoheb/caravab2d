@@ -17,9 +17,9 @@ public class TradeSystem : MonoBehaviour
     // --- НОВОЕ: Глобальная экономика ---
     [Header("Глобальная экономика")]
     [SerializeField] private PlayerToken playerToken; // Ссылка на фишку для отслеживания шагов
-    
-    // ИСПРАВЛЕНИЕ: Храним ссылки на объекты City на сцене, а не на ассеты CityData!
-    [SerializeField] private List<City> allCities = new List<City>(); 
+
+    [Tooltip("Единственный список городов сцены: их цены восстанавливаются после шага игрока")]
+    [SerializeField] private CityManager cityManager;
 
     // --- Данные ---
     private City _currentCity; 
@@ -123,9 +123,10 @@ public class TradeSystem : MonoBehaviour
     /// </summary>
     private void RegenerateGlobalEconomy()
     {
-        if (allCities == null || allCities.Count == 0) return;
+        var cities = cityManager != null ? cityManager.AllCities : null;
+        if (cities == null || cities.Count == 0) return;
 
-        foreach (var city in allCities)
+        foreach (var city in cities)
         {
             // ИСПРАВЛЕНИЕ: Проверяем наличие рантайм-копии и обращаемся к ней
             if (city == null || city.RuntimeData == null || city.RuntimeData.items == null) continue;
@@ -147,7 +148,7 @@ public class TradeSystem : MonoBehaviour
         if (tradeUIManager == null) Debug.LogError($"{nameof(TradeUIManager)} не назначен!");
         
         if (playerToken == null) Debug.LogWarning("TradeSystem: PlayerToken не назначен, цены не будут обновляться по ходам.");
-        if (allCities.Count == 0) Debug.LogWarning("TradeSystem: Список городов пуст, глобальная экономика не будет работать.");
+        if (cityManager == null) Debug.LogWarning("TradeSystem: CityManager не назначен, цены городов не будут восстанавливаться по ходам.");
     }
 
     public static void RequestTrade(City city)

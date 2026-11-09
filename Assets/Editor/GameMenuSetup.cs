@@ -27,7 +27,7 @@ public sealed class GameMenuSetup : IPreprocessBuildWithReport
         {
             var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(AssetDatabase.GUIDToAssetPath(guid));
             if (asset is Item || asset is UnitData || asset is GuildData || asset is ShadowCardData ||
-                asset is BattleCardData || asset is HandCardData || asset is TraderProfile || asset is PlayerStats)
+                asset is BattleCardData || asset is HandCardData || asset is TraderProfile || asset is PlayerStatsConfig)
                 entries.Add(new SaveGameCatalog.Entry { id = guid, asset = asset });
         }
         catalog.Configure(entries.ToArray()); EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets();

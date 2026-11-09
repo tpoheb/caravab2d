@@ -148,7 +148,7 @@ public bool AdvanceToken();
 | `ITrader.ExecuteMovement(intent)` | Корутина одного шага |
 | `PathClaims.TryClaim(path)` | Первый ИИ в очереди занимает путь на цикл |
 | `WorldEconomy.GetCityData(city)` | Текущий `City.RuntimeData`, без подмены исходным ассетом |
-| `WorldEconomy.TakeSnapshot()` | Копии цен, запасов и доступных путей |
+| `WorldEconomy.TakeSnapshot()` | Копии цен, запасов и доступных путей городов из `CityManager.AllCities` |
 | `WorldEconomy.Buy()` / `Sell()` | AI-сделки на общем runtime-рынке |
 
 Планирование ИИ параллельное; торговля и движение последовательны в порядке списка. `Initiative` сохранена в данных, но не определяет очередь. ИИ не получают дорожные карты.
@@ -166,7 +166,8 @@ public bool AdvanceToken();
 | `TradeTransactionHandler` | `ProcessBuyTransaction(..., out int totalCost)` / `ProcessSellTransaction(..., out int totalValue)` возвращают `bool` |
 | `TradeUIManager` | `OpenTradePanel()`, `CloseTradePanel()`, `RefreshTradeUI()` и статическое `OnTradeClosedRequest` |
 | `PlayerInventory` | Товары, деньги, вес, средняя цена; события экземпляра `OnInventoryChanged`, `OnMoneyChanged`; `TrySpendMoney()` для добровольных трат, `PayMandatory()` для обязательных (до нуля, см. [END_GAME.md](END_GAME.md)) |
-| `PlayerStats` (`Scripts/Hire/`) | `Initialize()`, изменение характеристик и событие `OnStatsChanged` |
+| `PlayerStats` (`Scripts/Hire/`) | Компонент партии на `Managers`: инициализация из `PlayerStatsConfig` в `Awake`, `Initialize()`, `Configure()`, изменение характеристик и событие `OnStatsChanged` |
+| `PlayerStatsConfig` (`Scripts/Hire/`) | Ассет стартовых атаки, торга и грузоподъёмности; состояние партии не хранит |
 | `TeamSystem` | `TryHireUnit()`, `FireUnit()`, `PaySalaries()`, `GetTotalAttack()`; зарплата за шаг на клетку — обязательный расход: при нехватке списывается остаток |
 | `TopBarUI` (`Scripts/UI/`) | Обновление по событиям инвентаря и характеристик |
 

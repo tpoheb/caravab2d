@@ -22,6 +22,7 @@ public static class CardSystemChecks
             CheckBotDifficulty(objects);
             CheckBotPopulation(objects);
             CheckTurnSequence(objects);
+            CheckSessionStart(objects);
             CheckEncounterPhases(objects);
             Debug.Log("CARD_SYSTEM_CHECKS_PASSED");
         }
@@ -113,12 +114,7 @@ public static class CardSystemChecks
         Set(city, "sourceData", source);
         city.InitRuntimeData();
         objects.Add(city.RuntimeData);
-        var economy = root.AddComponent<WorldEconomy>();
-        Set(economy, "cityBindings", new List<WorldEconomy.CityBinding>
-        {
-            new WorldEconomy.CityBinding { city = city, cityData = source }
-        });
-        Set(economy, "allCities", new List<CityData> { source });
+        var economy = CreateEconomy(root, city);
         Require(ReferenceEquals(economy.GetCityData(city), city.RuntimeData), "AI должен видеть runtime-рынок игрока.");
         Require(economy.GetCityData(null) == null, "Пустой город не должен вызывать исключение.");
         var trader = root.AddComponent<AITrader>();
@@ -132,8 +128,7 @@ public static class CardSystemChecks
         Require(trader.Gold == traderGold && trader.Inventory.GetAmount(item.itemName) == 1 &&
             city.RuntimeData.cityGold == marketGold && city.RuntimeData.items[0].stock == 4,
             "AI не может продать больше товара, чем везёт.");
-        var stats = Create<PlayerStats>(objects);
-        stats.Initialize();
+        var stats = CreateStats(root, objects);
         var inventory = root.AddComponent<PlayerInventory>();
         Set(inventory, "playerStats", stats);
         inventory.Money = 100;
@@ -196,38 +191,92 @@ public static class CardSystemChecks
 
     private static void CheckBotPopulation(List<UnityEngine.Object> objects)
     {
-        var flow = CreateRoot(objects).AddComponent<ApplicationFlow>();
-        var singleton = typeof(ApplicationFlow).GetField("<Instance>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic);
-        var previous = singleton.GetValue(null);
         var profile = Create<TraderProfile>(objects);
         var prefab = CreateRoot(objects);
         prefab.AddComponent<AITrader>(); profile.tokenPrefab = prefab;
         var city = CreateRoot(objects).AddComponent<City>();
         var catalog = Create<SaveGameCatalog>(objects);
         catalog.Configure(new[] { new SaveGameCatalog.Entry { id = "bot-profile", asset = profile } });
+        AITurnManager CreateManager()
+        {
+            var created = CreateRoot(objects).AddComponent<AITurnManager>();
+            Set(created, "aiProfiles", new[] { profile }); Set(created, "aiStartCities", new[] { city });
+            return created;
+        }
+
+        // Состав ботов задаёт GameSceneBootstrap через явный вызов Initialize, без Start.
+        foreach (int count in new[] { 0, 5 })
+        foreach (var difficulty in new[] { BotDifficulty.Easy, BotDifficulty.Normal, BotDifficulty.Hard })
+        {
+            var manager = CreateManager();
+            manager.Initialize(count, difficulty, null);
+            foreach (var bot in manager.AiTraders) objects.Add(bot.gameObject);
+            Require(manager.IsReady && manager.AiTraders.Count == count && manager.Difficulty == difficulty,
+                $"Создание {count} ботов сложности {difficulty}.");
+            var saved = new CaravanSaveData(); manager.CaptureSave(saved, catalog);
+            var copy = JsonUtility.FromJson<CaravanSaveData>(JsonUtility.ToJson(saved));
+            Require(copy.traders.Count == count && copy.botDifficulty == difficulty && manager.MatchesSave(copy, catalog),
+                "Количество, сложность и повторяющиеся профили сохраняются без потери идентичности.");
+            Require(profile.startGold == 100 && profile.displayName == "Unnamed Trader", "Исходный профиль не изменяется.");
+        }
+
+        var inspector = CreateManager();
+        inspector.Initialize(-1, BotDifficulty.Normal, null);
+        foreach (var bot in inspector.AiTraders) objects.Add(bot.gameObject);
+        Require(inspector.AiTraders.Count == 1, "Без запроса меню состав ботов берётся из Inspector.");
+        inspector.Initialize(5, BotDifficulty.Hard, null);
+        Require(inspector.AiTraders.Count == 1 && inspector.Difficulty == BotDifficulty.Normal,
+            "Повторная инициализация не создаёт ботов второй раз.");
+    }
+
+    // Явный порядок запуска: прямой запуск сцены начинает партию сам, загрузка из меню ждёт команды.
+    private static void CheckSessionStart(List<UnityEngine.Object> objects)
+    {
+        var flowSingleton = typeof(ApplicationFlow).GetField("<Instance>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic);
+        var previousFlow = flowSingleton.GetValue(null);
         try
         {
-            singleton.SetValue(null, flow);
-            foreach (int count in new[] { 0, 5 })
-            foreach (var difficulty in new[] { BotDifficulty.Easy, BotDifficulty.Normal, BotDifficulty.Hard })
+            foreach (bool drivenByMenu in new[] { false, true })
             {
-                Set(flow, "<RequestedBotCount>k__BackingField", count);
-                Set(flow, "<RequestedDifficulty>k__BackingField", difficulty);
-                Set(flow, "<RequestedProfiles>k__BackingField", null);
-                var manager = CreateRoot(objects).AddComponent<AITurnManager>();
-                Set(manager, "aiProfiles", new[] { profile }); Set(manager, "aiStartCities", new[] { city });
-                typeof(AITurnManager).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(manager, null);
-                foreach (var bot in manager.AiTraders) objects.Add(bot.gameObject);
-                Require(manager.IsReady && manager.AiTraders.Count == count && manager.Difficulty == difficulty,
-                    $"Создание {count} ботов сложности {difficulty}.");
-                var saved = new CaravanSaveData(); manager.CaptureSave(saved, catalog);
-                var copy = JsonUtility.FromJson<CaravanSaveData>(JsonUtility.ToJson(saved));
-                Require(copy.traders.Count == count && copy.botDifficulty == difficulty && manager.MatchesSave(copy, catalog),
-                    "Количество, сложность и повторяющиеся профили сохраняются без потери идентичности.");
-                Require(profile.startGold == 100 && profile.displayName == "Unnamed Trader", "Исходный профиль не изменяется.");
+                ApplicationFlow flow = null;
+                if (drivenByMenu)
+                {
+                    flow = CreateRoot(objects).AddComponent<ApplicationFlow>();
+                    Set(flow, "<IsLoadingSession>k__BackingField", true);
+                }
+                flowSingleton.SetValue(null, flow);
+
+                var root = CreateRoot(objects);
+                var city = root.AddComponent<City>();
+                var game = root.AddComponent<GameManager>();
+                var player = root.AddComponent<PlayerToken>();
+                Set(player, "startCity", city);
+                Set(game, "playerToken", player);
+                var arrivals = new List<City>();
+                player.OnArrivedAtCity += arrivals.Add;
+                var ai = root.AddComponent<AITurnManager>();
+                var bootstrap = root.AddComponent<GameSceneBootstrap>();
+                Set(bootstrap, "gameManager", game);
+                Set(bootstrap, "aiTurnManager", ai);
+
+                Invoke(bootstrap, "Start");
+                Require(bootstrap.IsInitialized && ai.IsReady && ai.AiTraders.Count == 0,
+                    "Bootstrap создаёт ботов до начала партии.");
+                if (drivenByMenu)
+                {
+                    Require(!bootstrap.IsSessionStarted && game.TurnNumber == 0 && arrivals.Count == 0,
+                        "При загрузке из меню bootstrap ждёт команды и не начинает партию сам.");
+                    bootstrap.BeginNewGame();
+                }
+                Require(bootstrap.IsSessionStarted && game.TurnNumber == 1 && game.State == GameState.InCity &&
+                    arrivals.Count == 1 && arrivals[0] == city, "Новая партия: первый ход и одно прибытие в стартовый город.");
+                bool rejected = false;
+                try { bootstrap.BeginNewGame(); }
+                catch (InvalidOperationException) { rejected = true; }
+                Require(rejected && game.TurnNumber == 1 && arrivals.Count == 1, "Повторный старт партии запрещён.");
             }
         }
-        finally { singleton.SetValue(null, previous); }
+        finally { flowSingleton.SetValue(null, previousFlow); }
     }
 
     private static void CheckTurnSequence(List<UnityEngine.Object> objects)
@@ -238,11 +287,7 @@ public static class CardSystemChecks
         Set(city, "sourceData", source);
         city.InitRuntimeData();
         objects.Add(city.RuntimeData);
-        var economy = root.AddComponent<WorldEconomy>();
-        Set(economy, "cityBindings", new List<WorldEconomy.CityBinding>
-        {
-            new WorldEconomy.CityBinding { city = city, cityData = source }
-        });
+        var economy = CreateEconomy(root, city);
         var trace = new List<string>();
         // Инициативы намеренно обратны очереди: они не должны влиять на порядок.
         var first = new CheckTrader("first", 1, city, trace);
@@ -319,8 +364,7 @@ public static class CardSystemChecks
         var effects = root.AddComponent<ShadowEffectManager>();
         var inventory = root.AddComponent<PlayerInventory>();
         var team = root.AddComponent<TeamSystem>();
-        var stats = Create<PlayerStats>(objects);
-        stats.Initialize();
+        var stats = CreateStats(root, objects);
         Set(inventory, "playerStats", stats);
         Set(team, "playerInventory", inventory);
         Set(team, "playerStats", stats);
@@ -634,11 +678,29 @@ public static class CardSystemChecks
             _trace.Add(DisplayName + ".move.end");
         }
     }
+    // Характеристики партии — компонент со стартовыми значениями по умолчанию (10/1/50).
+    private static PlayerStats CreateStats(GameObject root, List<UnityEngine.Object> objects)
+    {
+        var stats = root.AddComponent<PlayerStats>();
+        stats.Configure(Create<PlayerStatsConfig>(objects));
+        return stats;
+    }
+
     private static T Create<T>(List<UnityEngine.Object> objects) where T : ScriptableObject
     {
         var obj = ScriptableObject.CreateInstance<T>();
         objects.Add(obj);
         return obj;
+    }
+
+    // Экономика ИИ получает города только через CityManager, как в игровой сцене.
+    private static WorldEconomy CreateEconomy(GameObject root, City city)
+    {
+        var cities = root.AddComponent<CityManager>();
+        Set(cities, "allCities", new List<City> { city });
+        var economy = root.AddComponent<WorldEconomy>();
+        Set(economy, "cityManager", cities);
+        return economy;
     }
 
     private static GameObject CreateRoot(List<UnityEngine.Object> objects)

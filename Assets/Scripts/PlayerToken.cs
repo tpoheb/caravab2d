@@ -28,12 +28,11 @@ public class PlayerToken : MonoBehaviour
         ValidateReferences();
     }
 
+    // Start подключает только кнопку. Прибытие в стартовый город вызывает GameManager.BeginNewGame.
     private void Start()
     {
         if (endTurnButton != null)
             endTurnButton.onClick.AddListener(NotifyEndTurnRequest);
-            
-        InitializeStartCity();
     }
 
     private void OnDestroy()
@@ -42,13 +41,16 @@ public class PlayerToken : MonoBehaviour
             endTurnButton.onClick.RemoveListener(NotifyEndTurnRequest);
     }
 
-    private void InitializeStartCity()
+    /// <summary>Начало новой партии: караван прибывает в стартовый город. Восстановление сохранения это не вызывает.</summary>
+    public void EnterStartCity()
     {
-        if (startCity != null)
+        if (startCity == null)
         {
-            Debug.Log($"PlayerToken: Start in city {startCity.CityName}");
-            OnArrivedAtCity?.Invoke(startCity);
+            Debug.LogError("PlayerToken: стартовый город не назначен.", this);
+            return;
         }
+        Debug.Log($"PlayerToken: Start in city {startCity.CityName}");
+        OnArrivedAtCity?.Invoke(startCity);
     }
 
     // --------------------

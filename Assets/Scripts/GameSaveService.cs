@@ -101,7 +101,7 @@ public static class GameSaveService
     {
         if (!IsStablePhase(data.phase) || data.turn < 1 || data.money < 0 || data.capacity < 0)
             throw new InvalidDataException("Некорректное состояние партии.");
-        if (catalog.Get<PlayerStats>(data.statsAsset) == null) throw new InvalidDataException("Нет характеристик игрока.");
+        if (catalog.Get<PlayerStatsConfig>(data.statsAsset) == null) throw new InvalidDataException("Нет характеристик игрока.");
         Resolve<City>(data.city); ValidateRoute(data.playerRoute);
         if (data.visitedCities != null)
             foreach (var id in data.visitedCities)

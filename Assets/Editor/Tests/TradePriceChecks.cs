@@ -33,8 +33,8 @@ public static class TradePriceChecks
         object previousModifiers = singleton.GetValue(null);
         try
         {
-            var stats = ScriptableObject.CreateInstance<PlayerStats>(); assets.Add(stats);
-            stats.Initialize(); stats.ModifyBargain(10 - stats.Bargain);
+            var config = ScriptableObject.CreateInstance<PlayerStatsConfig>(); assets.Add(config);
+            var stats = root.AddComponent<PlayerStats>(); stats.Configure(config); stats.ModifyBargain(10 - stats.Bargain);
             var inventory = root.AddComponent<PlayerInventory>(); Set(inventory, "playerStats", stats);
             inventory.Money = 1000;
             var market = ScriptableObject.CreateInstance<CityData>(); assets.Add(market); market.cityGold = 10000;

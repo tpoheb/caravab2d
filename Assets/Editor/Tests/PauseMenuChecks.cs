@@ -117,11 +117,10 @@ public static class PauseMenuChecks
         Set(city, "sourceData", source);
         city.InitRuntimeData();
         objects.Add(city.RuntimeData);
+        var cities = root.AddComponent<CityManager>();
+        Set(cities, "allCities", new List<City> { city });
         var economy = root.AddComponent<WorldEconomy>();
-        Set(economy, "cityBindings", new List<WorldEconomy.CityBinding>
-        {
-            new WorldEconomy.CityBinding { city = city, cityData = source }
-        });
+        Set(economy, "cityManager", cities);
 
         using var trader = new WaitingTrader(city);
         var queue = new TurnQueue(new List<ITrader> { trader }, economy);

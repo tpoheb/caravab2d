@@ -16,7 +16,7 @@ public partial class GameManager
         var data = new CaravanSaveData
         {
             savedAt = DateTime.UtcNow.ToString("O"), turn = TurnNumber, phase = State,
-            pendingBattle = Encounter.PendingBattle, statsAsset = catalog.Id(playerStats),
+            pendingBattle = Encounter.PendingBattle, statsAsset = catalog.Id(playerStats.Config),
             randomState = UnityEngine.Random.state
         };
         playerInventory.CaptureSave(data, catalog);
@@ -94,6 +94,8 @@ public partial class GameManager
         battleManager.RestoreSave(data, catalog);
         SetState(data.phase);
         UnityEngine.Random.state = data.randomState;
+        // Восстановленная партия считается начатой: дальше работают проверка банкротства и автосохранение.
+        _gameStarted = true;
     }
 }
 

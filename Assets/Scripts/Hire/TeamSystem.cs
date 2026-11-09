@@ -14,9 +14,9 @@ public partial class TeamSystem : MonoBehaviour
     {
         if (playerInventory == null)
             playerInventory = GetComponent<PlayerInventory>();
-        // PlayerStats — ассет, а не компонент: его можно получить только через Inspector.
+        // Характеристики партии — компонент PlayerStats объекта Managers, назначается в Inspector.
         if (playerStats == null)
-            Debug.LogError("[TeamSystem] Не назначен ассет характеристик игрока.", this);
+            Debug.LogError("[TeamSystem] Не назначен компонент характеристик игрока (PlayerStats).", this);
     }
 
     public bool TryHireUnit(UnitData unitData)

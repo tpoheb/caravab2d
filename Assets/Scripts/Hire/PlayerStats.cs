@@ -1,22 +1,25 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
-using System;
 
-[CreateAssetMenu(fileName = "New Player Stats", menuName = "Game/Player Stats")]
-public partial class PlayerStats : ScriptableObject
+/// <summary>
+/// Характеристики каравана в текущей партии. Живёт в игровой сцене (объект Managers)
+/// и заполняется из ассета PlayerStatsConfig; состояние не переживает сцену и не попадает в ассет.
+/// </summary>
+public partial class PlayerStats : MonoBehaviour
 {
-    [Header("Базовые характеристики (Начальные)")]
-    [SerializeField, Range(1, 100)]   private int _baseAttack   = 10;
-    [SerializeField, Range(-20, 20)]  private int _baseBargain  = 1;
-    [SerializeField, Range(10, 5000)] private int _baseCapacity = 50;
+    [Header("Стартовые значения")]
+    [SerializeField] private PlayerStatsConfig config;
 
-    [NonSerialized] private int _currentAttack;
-    [NonSerialized] private int _currentBargain;
-    [NonSerialized] private int _currentCapacity;
+    private int _currentAttack;
+    private int _currentBargain;
+    private int _currentCapacity;
 
-    // Накопленный множитель команды (100 = норма, 50 = лихорадка -50%)
-    // Стек нужен, потому что несколько эффектов TeamStats могут висеть одновременно
-    [NonSerialized] private List<int> _teamMultiplierStack = new List<int>();
+    // Накопленный множитель команды (100 = норма, 50 = лихорадка -50%).
+    // Стек нужен, потому что несколько эффектов TeamStats могут висеть одновременно.
+    private List<int> _teamMultiplierStack = new List<int>();
+
+    public PlayerStatsConfig Config => config;
 
     public int Attack   => ApplyMultipliers(_currentAttack);
     public int Bargain  => ApplyMultipliers(_currentBargain);
@@ -26,12 +29,24 @@ public partial class PlayerStats : ScriptableObject
 
     // ──────────────────────────────────────────────────────────────────────
 
+    // Awake раньше любого Start: системы получают готовые характеристики.
+    private void Awake() => Initialize();
+
+    /// <summary>Назначает настройки и сбрасывает характеристики к ним (сборка сцены и проверки).</summary>
+    public void Configure(PlayerStatsConfig value)
+    {
+        config = value;
+        Initialize();
+    }
+
     public void Initialize()
     {
-        _currentAttack   = _baseAttack;
-        _currentBargain  = _baseBargain;
-        _currentCapacity = _baseCapacity;
-        _teamMultiplierStack?.Clear();
+        if (config == null)
+            Debug.LogError("[PlayerStats] Не назначен ассет стартовых характеристик (PlayerStatsConfig).", this);
+
+        _currentAttack   = config != null ? config.BaseAttack : 0;
+        _currentBargain  = config != null ? config.BaseBargain : 0;
+        _currentCapacity = config != null ? config.BaseCapacity : 0;
         _teamMultiplierStack = new List<int>();
 
         OnStatsChanged?.Invoke();

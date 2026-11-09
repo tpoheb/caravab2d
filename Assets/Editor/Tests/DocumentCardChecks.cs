@@ -330,7 +330,7 @@ public static class DocumentCardChecks
             Game = root.AddComponent<GameManager>(); Cards = root.AddComponent<CardManager>();
             Hand = root.AddComponent<HandManager>(); Battle = root.AddComponent<BattleManager>();
             Effects = root.AddComponent<ShadowEffectManager>(); Inventory = root.AddComponent<PlayerInventory>();
-            var team = root.AddComponent<TeamSystem>(); Stats = Create<PlayerStats>(); Stats.Initialize();
+            var team = root.AddComponent<TeamSystem>(); Stats = root.AddComponent<PlayerStats>(); Stats.Configure(Create<PlayerStatsConfig>());
             var ui = root.AddComponent<BattleUIManager>();
             Set(team, "playerStats", Stats); Set(team, "playerInventory", Inventory);
             Set(Inventory, "playerStats", Stats); Set(Effects, "playerStats", Stats);

@@ -25,6 +25,9 @@ public static class CityEffectChecks
     {
         CheckScene("Assets/Scenes/TabletopCameraStudy.unity");
         CheckScene("Assets/Scenes/MapPrototipe.unity");
+        CheckSceneCities("Assets/Scenes/TabletopCameraStudy.unity");
+        CheckScenePlayerStats("Assets/Scenes/TabletopCameraStudy.unity");
+        CheckSceneBootstrap("Assets/Scenes/TabletopCameraStudy.unity");
         using (var f = new Fixture())
         {
             f.Inventory.Money = 1000;
@@ -93,6 +96,64 @@ public static class CityEffectChecks
         finally { EditorSceneManager.ClosePreviewScene(scene); }
     }
 
+    // Единственный список городов: торговля и экономика ИИ берут города только из CityManager.
+    private static void CheckSceneCities(string path)
+    {
+        var scene = EditorSceneManager.OpenPreviewScene(path);
+        try
+        {
+            var roots = scene.GetRootGameObjects();
+            var manager = roots.SelectMany(root => root.GetComponentsInChildren<CityManager>(true)).Single();
+            var listed = manager.AllCities;
+            Require(listed != null && listed.Count > 0 && listed.All(city => city != null) &&
+                listed.Distinct().Count() == listed.Count, "Список городов CityManager без пустых ссылок и дублей: " + path);
+            var sceneCities = roots.SelectMany(root => root.GetComponentsInChildren<City>(true)).ToList();
+            Require(sceneCities.Count == listed.Count && sceneCities.All(city => listed.Contains(city)),
+                "Каждый город сцены входит в список CityManager: " + path);
+            var trade = roots.SelectMany(root => root.GetComponentsInChildren<TradeSystem>(true)).Single();
+            var economy = roots.SelectMany(root => root.GetComponentsInChildren<WorldEconomy>(true)).Single();
+            Require(ReferenceEquals(Get(trade, "cityManager"), manager) && ReferenceEquals(Get(economy, "cityManager"), manager),
+                "Торговля и экономика ИИ берут города из CityManager: " + path);
+        }
+        finally { EditorSceneManager.ClosePreviewScene(scene); }
+    }
+
+    // Состояние партии: один компонент PlayerStats со стартовыми настройками, на него ссылаются все системы.
+    private static void CheckScenePlayerStats(string path)
+    {
+        var scene = EditorSceneManager.OpenPreviewScene(path);
+        try
+        {
+            var roots = scene.GetRootGameObjects();
+            var stats = SingleIn<PlayerStats>(roots);
+            Require(stats.Config != null, "У PlayerStats назначен ассет стартовых характеристик: " + path);
+            var owners = new Component[] { SingleIn<GameManager>(roots), SingleIn<PlayerInventory>(roots),
+                SingleIn<TradeSystem>(roots), SingleIn<TeamSystem>(roots), SingleIn<ShadowEffectManager>(roots), SingleIn<TopBarUI>(roots) };
+            foreach (var owner in owners)
+                Require(ReferenceEquals(Get(owner, "playerStats"), stats),
+                    "Характеристики партии берутся из компонента PlayerStats: " + owner.GetType().Name + " / " + path);
+        }
+        finally { EditorSceneManager.ClosePreviewScene(scene); }
+    }
+
+    // Порядок запуска: один GameSceneBootstrap связывает GameManager и AITurnManager этой сцены.
+    private static void CheckSceneBootstrap(string path)
+    {
+        var scene = EditorSceneManager.OpenPreviewScene(path);
+        try
+        {
+            var roots = scene.GetRootGameObjects();
+            var bootstrap = SingleIn<GameSceneBootstrap>(roots);
+            Require(ReferenceEquals(Get(bootstrap, "gameManager"), SingleIn<GameManager>(roots)) &&
+                ReferenceEquals(Get(bootstrap, "aiTurnManager"), SingleIn<AITurnManager>(roots)),
+                "GameSceneBootstrap запускает GameManager и AITurnManager этой сцены: " + path);
+        }
+        finally { EditorSceneManager.ClosePreviewScene(scene); }
+    }
+
+    private static T SingleIn<T>(GameObject[] roots) where T : Component =>
+        roots.SelectMany(root => root.GetComponentsInChildren<T>(true)).Single();
+
     private sealed class Fixture : IDisposable
     {
         private readonly GameObject root;
@@ -101,6 +162,7 @@ public static class CityEffectChecks
         public CityManager Manager; public TeamSystem Team; public TradeCardModifiers Modifiers;
         public City City; public CityData Market; public Item Item; public UnitData Unit; public CityData.CityItem Row;
         private readonly ShadowCardData card;
+        private readonly PlayerStatsConfig statsConfig;
         public Fixture()
         {
             root = new GameObject("CityEffectChecks"); root.SetActive(false);
@@ -108,7 +170,8 @@ public static class CityEffectChecks
             Team = root.AddComponent<TeamSystem>(); Manager = root.AddComponent<CityManager>();
             Modifiers = root.AddComponent<TradeCardModifiers>(); City = root.AddComponent<City>();
             oldModifiers = Singleton.GetValue(null); Singleton.SetValue(null, Modifiers);
-            Stats = ScriptableObject.CreateInstance<PlayerStats>(); Stats.Initialize(); Stats.ModifyBargain(-Stats.Bargain);
+            statsConfig = ScriptableObject.CreateInstance<PlayerStatsConfig>();
+            Stats = root.AddComponent<PlayerStats>(); Stats.Configure(statsConfig); Stats.ModifyBargain(-Stats.Bargain);
             Set(Inventory, "playerStats", Stats); Set(Team, "playerInventory", Inventory); Set(Team, "playerStats", Stats);
             Unit = ScriptableObject.CreateInstance<UnitData>(); Unit.salaryPerTurn = 30; Team.CurrentTeam.Add(new TeamMember(Unit));
             Market = ScriptableObject.CreateInstance<CityData>(); Market.cityName = "Проверка города"; Market.cityGold = 10000; City.RuntimeData = Market;
@@ -132,7 +195,7 @@ public static class CityEffectChecks
         {
             Singleton.SetValue(null, oldModifiers);
             UnityEngine.Object.DestroyImmediate(root);
-            foreach (var asset in new UnityEngine.Object[] { Stats, Market, Item, Unit, card }) UnityEngine.Object.DestroyImmediate(asset);
+            foreach (var asset in new UnityEngine.Object[] { statsConfig, Market, Item, Unit, card }) UnityEngine.Object.DestroyImmediate(asset);
         }
     }
     private static FieldInfo Singleton => typeof(TradeCardModifiers).GetField("<Instance>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic);

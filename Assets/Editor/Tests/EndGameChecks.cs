@@ -63,9 +63,10 @@ public static class EndGameChecks
         var root = new GameObject("EndGameChecks");
         root.SetActive(false);
         objects.Add(root);
-        var stats = ScriptableObject.CreateInstance<PlayerStats>();
-        objects.Add(stats);
-        stats.Initialize();
+        var config = ScriptableObject.CreateInstance<PlayerStatsConfig>();
+        objects.Add(config);
+        var stats = root.AddComponent<PlayerStats>();
+        stats.Configure(config);
         inventory = root.AddComponent<PlayerInventory>();
         Set(inventory, "playerStats", stats);
         inventory.Money = 10;

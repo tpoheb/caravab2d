@@ -34,25 +34,45 @@ public partial class AITurnManager : MonoBehaviour
 
     private void Awake()
     {
+        // Компонент делит объект с WorldEconomy, поэтому лишний экземпляр отключается без удаления объекта.
+        if (Instance != null && Instance != this)
+        {
+            Debug.LogError("[AITurnManager] Второй AITurnManager в сцене отключён.", this);
+            Destroy(this);
+            return;
+        }
         Instance = this;
     }
 
-    private void Start()
+    private void OnDestroy()
     {
-        InitAiTraders();
-        InitTurnQueue();
+        if (Instance == this) Instance = null;
     }
 
     // ------------------------------------------------------------------
     // Инициализация
     // ------------------------------------------------------------------
 
-    private void InitAiTraders()
+    /// <summary>
+    /// Создаёт ботов и очередь ходов. Вызывает GameSceneBootstrap один раз при запуске сцены.
+    /// requestedCount меньше нуля и requestedProfiles == null означают состав из Inspector.
+    /// </summary>
+    public void Initialize(int requestedCount, BotDifficulty difficulty, TraderProfile[] requestedProfiles)
     {
-        var flow = ApplicationFlow.Instance;
-        Difficulty = flow != null ? flow.RequestedDifficulty : BotDifficulty.Normal;
-        var profiles = flow != null && flow.RequestedProfiles != null ? flow.RequestedProfiles : aiProfiles;
-        int count = flow != null && flow.RequestedBotCount >= 0 ? flow.RequestedBotCount : (profiles?.Length ?? 0);
+        if (IsReady)
+        {
+            Debug.LogWarning("[AITurnManager] Боты уже созданы — повторная инициализация пропущена.");
+            return;
+        }
+        Difficulty = difficulty;
+        var profiles = requestedProfiles ?? aiProfiles;
+        int count = requestedCount >= 0 ? requestedCount : (profiles?.Length ?? 0);
+        InitAiTraders(count, profiles);
+        InitTurnQueue();
+    }
+
+    private void InitAiTraders(int count, TraderProfile[] profiles)
+    {
         if (count > 0 && (profiles == null || profiles.Length == 0))
             throw new System.InvalidOperationException("Не настроены профили ботов.");
         for (int i = 0; i < count; i++)

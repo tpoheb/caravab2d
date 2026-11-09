@@ -22,6 +22,8 @@ public sealed class ApplicationFlow : MonoBehaviour
     public SaveGameCatalog Catalog => _catalog;
     public bool IsBusy { get; private set; }
     public bool IsRestoring { get; private set; }
+    /// <summary>Меню загружает игровую сцену и само вызовет BeginNewGame или Restore у GameSceneBootstrap.</summary>
+    public bool IsLoadingSession { get; private set; }
     public bool HasOverlay => _canvasRoot != null && _canvasRoot.activeSelf;
     public bool BlocksPauseInput => HasOverlay || _escapeConsumedFrame == Time.frameCount;
     private GameObject _canvasRoot, _main, _loading, _dialog, _events;
@@ -88,7 +90,7 @@ public sealed class ApplicationFlow : MonoBehaviour
 
     public void ShowMainMenu()
     {
-        IsBusy = false; IsRestoring = false; _settingsFromGame = false;
+        IsBusy = false; IsRestoring = false; IsLoadingSession = false; _settingsFromGame = false;
         _newGameSetup.SetActive(false);
         Time.timeScale = 1; AudioListener.pause = false;
         _canvasRoot.SetActive(true); _main.SetActive(true); _loading.SetActive(false); _dialog.SetActive(false);
@@ -150,23 +152,33 @@ public sealed class ApplicationFlow : MonoBehaviour
         catch (Exception exception) { setupError = exception.Message; }
         if (setupError != null)
         { _lastSaveError = setupError; ShowMainMenu(); yield break; }
-        IsRestoring = true; BeginLoading(resume ? "Возвращаемся к каравану…" : "Собираем караван…");
+        IsRestoring = true; IsLoadingSession = true;
+        BeginLoading(resume ? "Возвращаемся к каравану…" : "Собираем караван…");
         _events.SetActive(false);
         yield return LoadScene(GameSceneName);
-        yield return null; yield return null;
+        // Сцена сообщает о готовности сама: системы связаны и боты созданы в GameSceneBootstrap.Start.
         float deadline = Time.realtimeSinceStartup + 30;
-        while ((GameManager.Instance == null || AITurnManager.Instance != null && !AITurnManager.Instance.IsReady) && Time.realtimeSinceStartup < deadline)
+        while (!IsGameSceneReady() && Time.realtimeSinceStartup < deadline)
             yield return null;
         string error = null;
         try
         {
-            if (GameManager.Instance == null) throw new InvalidOperationException("Сцена игры не готова.");
+            var bootstrap = GameSceneBootstrap.Instance;
+            if (bootstrap == null) throw new InvalidOperationException("Сцена игры не готова.");
+            if (bootstrap.InitializationError != null) throw new InvalidOperationException(bootstrap.InitializationError);
+            if (!bootstrap.IsInitialized) throw new InvalidOperationException("Сцена игры не готова.");
             if (AITurnManager.Instance == null || !AITurnManager.Instance.IsReady ||
                 AITurnManager.Instance.AiTraders.Count != RequestedBotCount)
                 throw new InvalidOperationException("Не удалось создать выбранное количество ботов.");
-            if (resume) { GameSaveService.Validate(saved, _catalog); GameManager.Instance.RestoreSave(saved, _catalog); }
+            if (resume) bootstrap.Restore(saved, _catalog);
+            else bootstrap.BeginNewGame();
         }
-        catch (Exception exception) { error = "Не удалось продолжить партию: " + exception.Message; Debug.LogWarning(error); }
+        catch (Exception exception)
+        {
+            error = (resume ? "Не удалось продолжить партию: " : "Не удалось начать партию: ") + exception.Message;
+            Debug.LogWarning(error);
+        }
+        IsLoadingSession = false;
         if (error != null)
         {
             // Не оставляем частично восстановленную партию доступной для игры.
@@ -180,6 +192,12 @@ public sealed class ApplicationFlow : MonoBehaviour
         IsBusy = false; _canvasRoot.SetActive(false);
         if (_lastSaveError != null) ShowSaveFailure(false);
     }
+    private static bool IsGameSceneReady()
+    {
+        var bootstrap = GameSceneBootstrap.Instance;
+        return bootstrap != null && (bootstrap.IsInitialized || bootstrap.InitializationError != null);
+    }
+
     private IEnumerator LoadScene(string name)
     {
         float started = Time.realtimeSinceStartup;

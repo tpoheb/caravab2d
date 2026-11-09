@@ -46,12 +46,24 @@ public partial class GameManager : MonoBehaviour
     private void OnEnable()  => Subscribe();
     private void OnDisable() => Unsubscribe();
 
+    // Start готовит только интерфейс. Партию начинает или восстанавливает GameSceneBootstrap.
     private void Start()
     {
         GetUIManager().ShowEndTurnButton(false);
-        playerStats.Initialize();
+    }
+
+    /// <summary>Новая партия: первый личный ход и прибытие в стартовый город. Вызывает GameSceneBootstrap.</summary>
+    public void BeginNewGame()
+    {
+        if (_gameStarted)
+        {
+            Debug.LogWarning("[GameManager] Партия уже начата — повторный старт пропущен.");
+            return;
+        }
+        // Характеристики партии к этому моменту уже инициализировал PlayerStats в Awake.
         _gameStarted = true;
         StartTurn();
+        playerToken.EnterStartCity();
         CheckBankruptcy();
     }
 
