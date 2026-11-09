@@ -14,8 +14,9 @@ public partial class TeamSystem : MonoBehaviour
     {
         if (playerInventory == null)
             playerInventory = GetComponent<PlayerInventory>();
+        // PlayerStats — ассет, а не компонент: его можно получить только через Inspector.
         if (playerStats == null)
-            playerStats = GetComponent<PlayerStats>();
+            Debug.LogError("[TeamSystem] Не назначен ассет характеристик игрока.", this);
     }
 
     public bool TryHireUnit(UnitData unitData)
@@ -69,14 +70,13 @@ public partial class TeamSystem : MonoBehaviour
         return true;
     }
 
+    /// <summary>Жалованье за шаг — обязательный расход: при нехватке списывается остаток до нуля.</summary>
     public void PaySalaries()
     {
         int total = CalculateTotalSalary();
-        if (!playerInventory.TrySpendMoney(total))
-        {
-            Debug.LogWarning($"[TeamSystem] Не хватает денег на зарплаты: {total}");
-            HandleSalaryShortage(total);
-        }
+        int payment = playerInventory.PayMandatory(total);
+        if (payment < total)
+            Debug.LogWarning($"[TeamSystem] Не хватило денег на жалованье: списано {payment} из {total}.");
     }
 
     /// <summary>Разовая доплата к обычному жалованью за шаг; кошелёк не уходит в минус.</summary>
@@ -84,8 +84,7 @@ public partial class TeamSystem : MonoBehaviour
     {
         if (playerInventory == null || additionalMultiplier <= 0f) return 0;
         int requested = Mathf.Max(0, Mathf.RoundToInt(CalculateTotalSalary() * additionalMultiplier));
-        int payment = Mathf.Min(requested, Mathf.Max(0, playerInventory.Money));
-        if (payment > 0) playerInventory.TrySpendMoney(payment);
+        int payment = playerInventory.PayMandatory(requested);
         Debug.Log($"[TeamSystem] Доплата жалованья в городе: {payment} из {requested} фелсов.");
         return payment;
     }
@@ -98,11 +97,6 @@ public partial class TeamSystem : MonoBehaviour
         return total;
     }
 
-    private void HandleSalaryShortage(int requiredAmount)
-    {
-        // Логика штрафов или увольнений
-    }
-
     public int GetTotalAttack()
     {
         // Бонусы команды уже включены в PlayerStats при найме или загрузке сохранения.
@@ -112,5 +106,5 @@ public partial class TeamSystem : MonoBehaviour
     public void AddMoney(int amount) => playerInventory.AddMoney(amount);
     // Обязательная потеря: при нехватке денег списываем остаток до нуля.
     // Покупки и найм по-прежнему используют TrySpendMoney и могут быть отклонены.
-    public void RemoveMoney(int amount) => playerInventory.AddMoney(-Mathf.Max(0, amount));
+    public void RemoveMoney(int amount) => playerInventory.PayMandatory(amount);
 }

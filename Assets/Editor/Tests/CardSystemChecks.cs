@@ -127,6 +127,11 @@ public static class CardSystemChecks
         trader.Initialize(profile, city, economy);
         economy.Buy(city, item.itemName, 1, trader);
         Require(city.RuntimeData.items[0].stock == 4, "Сделка AI должна менять общий запас.");
+        int traderGold = trader.Gold, marketGold = city.RuntimeData.cityGold;
+        economy.Sell(city, item.itemName, 2, trader);
+        Require(trader.Gold == traderGold && trader.Inventory.GetAmount(item.itemName) == 1 &&
+            city.RuntimeData.cityGold == marketGold && city.RuntimeData.items[0].stock == 4,
+            "AI не может продать больше товара, чем везёт.");
         var stats = Create<PlayerStats>(objects);
         stats.Initialize();
         var inventory = root.AddComponent<PlayerInventory>();
@@ -265,6 +270,8 @@ public static class CardSystemChecks
             game.OnPathSelected(oldPath);
             Require(game.TurnNumber == 1 && game.State == GameState.DrawingCard,
                 "Первый личный ход должен привести на первую клетку.");
+            Require(!game.TrySelectPath(newPath) && controller.CurrentPath == oldPath && game.State == GameState.DrawingCard,
+                "Выбор пути вне города отклоняется: панель города должна остаться открытой.");
             trace.Clear();
             Drain((IEnumerator)Invoke(game, "WaitForAIAndBeginPlayerTurn"));
             Require(string.Join(",", trace) ==

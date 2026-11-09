@@ -40,10 +40,21 @@ public partial class CardManager : MonoBehaviour
         HandManager.Instance?.RefreshUI();
     }
 
+    /// <summary>Замена возможна, если событие не разрешено и в колоде или сбросе есть другая карта.</summary>
+    public bool CanRedrawEvent => _currentCard is ShadowCardData && !_eventResolved &&
+        (_deck.Count > 0 || _discard.Count > 0);
+
     public void RedrawEvent()
     {
-        if (!(_currentCard is ShadowCardData) || _eventResolved) return;
-        HideEventCard(); DrawCard();
+        if (!CanRedrawEvent) return;
+        // Заменяемая карта уходит в сброс только после вытягивания:
+        // иначе при пустой колоде она вернулась бы в розыгрыш и могла выпасть снова.
+        var replaced = _currentCard;
+        _currentCard = null;
+        deckUI?.DiscardCurrentCard();
+        DrawCard();
+        _discard.Add(replaced);
+        UpdateDeckCounts();
     }
 
     public void UndoEventPenalty()

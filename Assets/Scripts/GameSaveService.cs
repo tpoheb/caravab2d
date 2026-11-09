@@ -28,8 +28,11 @@ public static class GameSaveService
                 throw new InvalidDataException("Сохранение несовместимо с этой версией игры.");
             return true;
         }
-        catch (Exception exception) when (exception is IOException || exception is ArgumentException ||
-            exception is UnauthorizedAccessException || exception is NullReferenceException)
+        // InvalidDataException не наследует IOException: без явной проверки повреждённый файл ломал главное меню.
+        catch (Exception exception) when (exception is IOException || exception is InvalidDataException ||
+            exception is ArgumentException || exception is UnauthorizedAccessException ||
+            exception is NotSupportedException || exception is System.Security.SecurityException ||
+            exception is NullReferenceException)
         { error = exception.Message; data = null; return false; }
     }
 

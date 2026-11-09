@@ -154,7 +154,24 @@ public static class DocumentCardChecks
             f.Effects.ProcessTurn();
             Require(f.Stats.Attack == 10, "Атака восстановлена после срока: " + definition.name);
         }
+
+        // Данные эффектов карт руки и загрузки создаются во время игры и не должны копиться.
+        f.Stats.Initialize();
+        int before = CountTransientCards(), capacity = f.Stats.Capacity;
+        f.Effects.ApplyTransientCard(ShadowEffectType.BonusTrade, 5, 0);
+        f.Effects.ConsumeBonusTrade();
+        Require(CountTransientCards() == before, "Отложенный эффект руки не оставляет данных после применения.");
+        f.Effects.ApplyTransientCard(ShadowEffectType.Capacity, 3, 1);
+        Require(CountTransientCards() == before + 1 && f.Stats.Capacity == capacity + 3, "Временный эффект руки хранит данные до истечения.");
+        var saved = new CaravanSaveData(); f.Effects.CaptureSave(saved);
+        f.Effects.RestoreSave(saved); f.Effects.RestoreSave(saved);
+        Require(CountTransientCards() == before + 1, "Загрузка заменяет данные эффектов, а не копит их.");
+        f.Effects.ProcessTurn();
+        Require(CountTransientCards() == before && f.Stats.Capacity == capacity, "Истёкший эффект руки освобождает данные.");
     }
+
+    private static int CountTransientCards() => Resources.FindObjectsOfTypeAll<ShadowCardData>()
+        .Count(card => card != null && card.cardName != null && card.cardName.StartsWith("[Transient]"));
 
     private static void CheckBattle(Fixture f)
     {
@@ -263,6 +280,21 @@ public static class DocumentCardChecks
         f.Play("Дурное предчувствие", GameState.PreparingEncounter);
         Require(!f.Cards.CanUndoEventPenalty && f.Stats.Attack == 3, "Отмена события не снимает штраф предыдущей карты.");
         f.Effects.UndoAttackPenalty(f.Event); f.Cards.HideEventCard();
+
+        // Колода пуста, в сбросе одна карта: замена берёт её, а не возвращает текущую.
+        Set(f.Cards, "allShadowCards", new List<ShadowCardData> { f.Event, second });
+        Invoke(f.Cards, "RebuildDeck"); f.Cards.DrawCard(); f.Cards.HideEventCard(); f.Cards.DrawCard();
+        var last = f.Cards.CurrentCard;
+        Require(last != null && f.Cards.RemainingCards == 0 && f.Cards.DiscardCount == 1, "Подготовка: колода пуста, одна карта в сбросе.");
+        f.Play("На шаг впереди", GameState.PreparingEncounter);
+        Require(f.Cards.CurrentCard != null && f.Cards.CurrentCard != last && f.Cards.RemainingCards == 0 &&
+            f.Cards.DiscardCount == 1, "Замена при пустой колоде не возвращает текущее событие.");
+        f.Cards.HideEventCard();
+        Set(f.Cards, "allShadowCards", new List<ShadowCardData> { f.Event });
+        Invoke(f.Cards, "RebuildDeck"); f.Cards.DrawCard();
+        Set(f.Hand, "currentHand", new List<HandCardData> { Card("На шаг впереди") }); f.Phase(GameState.PreparingEncounter);
+        Require(!f.Hand.CanUseCard(0), "Без другой карты замену события разыграть нельзя.");
+        Set(f.Hand, "currentHand", new List<HandCardData>()); f.Cards.HideEventCard();
     }
 
     private static void CheckAvailability(Fixture f)

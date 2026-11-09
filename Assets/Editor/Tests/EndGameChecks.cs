@@ -34,11 +34,13 @@ public static class EndGameChecks
             CheckBattlePenalty(objects, 10, 0);
             CheckBattlePenalty(objects, 25, 0);
             CheckLastPurchase(objects);
+            CheckMandatoryExpenses(objects);
 
             GameSaveService.OverridePath = path;
             GameSaveService.Write(new CaravanSaveData { turn = 1, money = 0, phase = GameState.GameOver });
             Require(GameSaveService.TryRead(out var saved, out _) && saved.phase == GameState.GameOver,
                 "Завершённая партия должна сохраняться и читаться без отката.");
+            CheckUnreadableSaves(path);
             Require((int)GameState.PostEncounter == 9, "Числа существующих фаз сохранения нельзя менять.");
             Debug.Log("END_GAME_CHECKS_PASSED");
         }
@@ -166,6 +168,65 @@ public static class EndGameChecks
             "Окно поражения должно останавливать время и оставлять только выход в меню.");
         menu.TogglePause();
         Require(panel.activeSelf && Time.timeScale == 0, "Esc не должен закрывать окно поражения.");
+    }
+
+    // Жалованье, штраф события и доплата в городе обязательны: списываются до нуля и завершают партию.
+    private static void CheckMandatoryExpenses(List<UnityEngine.Object> objects)
+    {
+        var unit = ScriptableObject.CreateInstance<UnitData>();
+        objects.Add(unit);
+        unit.salaryPerTurn = 30;
+
+        var game = CreateGame(objects, out var inventory);
+        var team = game.gameObject.AddComponent<TeamSystem>();
+        Set(team, "playerInventory", inventory);
+        team.CurrentTeam.Add(new TeamMember(unit));
+        inventory.Money = 100;
+        team.PaySalaries();
+        Require(inventory.Money == 70 && !game.IsGameOver, "Жалованье списывается полностью, если денег хватает.");
+        inventory.Money = 10;
+        team.PaySalaries();
+        Require(inventory.Money == 0 && game.IsGameOver, "Нехватка на жалованье списывает остаток до нуля и завершает партию.");
+        Require(inventory.PayMandatory(5) == 0 && inventory.Money == 0, "После поражения обязательные расходы не списываются.");
+
+        game = CreateGame(objects, out inventory);
+        team = game.gameObject.AddComponent<TeamSystem>();
+        Set(team, "playerInventory", inventory);
+        team.CurrentTeam.Add(new TeamMember(unit));
+        Require(team.PayAdditionalCityWages(1f) == 10 && inventory.Money == 0 && game.IsGameOver,
+            "Доплата в городе ограничена кошельком и при нуле завершает партию.");
+
+        game = CreateGame(objects, out inventory);
+        var effects = game.gameObject.AddComponent<ShadowEffectManager>();
+        Set(effects, "playerInventory", inventory);
+        var penalty = ScriptableObject.CreateInstance<ShadowCardData>();
+        objects.Add(penalty);
+        penalty.effectType = ShadowEffectType.Money;
+        penalty.value = -50;
+        effects.ApplyCard(penalty);
+        Require(inventory.Money == 0 && game.IsGameOver, "Денежный штраф события больше баланса списывается до нуля.");
+    }
+
+    // Повреждённый или несовместимый файл не должен выбрасывать исключение в главное меню.
+    private static void CheckUnreadableSaves(string path)
+    {
+        void RequireUnreadable(string message)
+        {
+            bool read = true; CaravanSaveData data = null; string error = null;
+            try { read = GameSaveService.TryRead(out data, out error); }
+            catch (Exception exception) { throw new InvalidOperationException(message + " Исключение: " + exception.GetType().Name); }
+            Require(!read && data == null && !string.IsNullOrEmpty(error), message);
+        }
+
+        File.WriteAllText(path, "{\"checksum\":\"wrong\",\"payload\":\"{}\"}");
+        RequireUnreadable("Неверная контрольная сумма возвращает ошибку чтения.");
+        GameSaveService.Write(new CaravanSaveData { version = 2, turn = 1, money = 10, phase = GameState.InCity });
+        RequireUnreadable("Сохранение другой версии возвращает ошибку чтения.");
+        File.WriteAllText(path, "{broken save}");
+        RequireUnreadable("Неразборчивый файл возвращает ошибку чтения.");
+        File.Delete(path);
+        Require(!GameSaveService.TryRead(out var missing, out var missingError) && missing == null && missingError == null,
+            "Отсутствующее сохранение не считается ошибкой.");
     }
 
     private static void SetInstance(GameManager game) => typeof(GameManager)

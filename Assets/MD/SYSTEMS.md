@@ -165,9 +165,9 @@ public bool AdvanceToken();
 | `TradeSystem` (`Scripts/Trade/`) | Статические `RequestTrade(city)` и `OnTradeRequest`; `BuyItem()`, `SellItem()`, `CloseTrade()`; работает с runtime-рынком |
 | `TradeTransactionHandler` | `ProcessBuyTransaction(..., out int totalCost)` / `ProcessSellTransaction(..., out int totalValue)` возвращают `bool` |
 | `TradeUIManager` | `OpenTradePanel()`, `CloseTradePanel()`, `RefreshTradeUI()` и статическое `OnTradeClosedRequest` |
-| `PlayerInventory` | Товары, деньги, вес, средняя цена; события экземпляра `OnInventoryChanged`, `OnMoneyChanged` |
+| `PlayerInventory` | Товары, деньги, вес, средняя цена; события экземпляра `OnInventoryChanged`, `OnMoneyChanged`; `TrySpendMoney()` для добровольных трат, `PayMandatory()` для обязательных (до нуля, см. [END_GAME.md](END_GAME.md)) |
 | `PlayerStats` (`Scripts/Hire/`) | `Initialize()`, изменение характеристик и событие `OnStatsChanged` |
-| `TeamSystem` | `TryHireUnit()`, `FireUnit()`, `PaySalaries()`, `GetTotalAttack()`; зарплата за шаг на клетку |
+| `TeamSystem` | `TryHireUnit()`, `FireUnit()`, `PaySalaries()`, `GetTotalAttack()`; зарплата за шаг на клетку — обязательный расход: при нехватке списывается остаток |
 | `TopBarUI` (`Scripts/UI/`) | Обновление по событиям инвентаря и характеристик |
 
 Сделки игрока считают динамическую цену каждой единицы с торгом и модификаторами карт; AI-сделки пока считают сумму по начальной цене партии. Обе стороны меняют один запас, деньги и цены города. Торговля и наём не завершают личный ход.

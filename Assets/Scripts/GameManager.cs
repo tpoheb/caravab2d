@@ -183,19 +183,23 @@ public partial class GameManager : MonoBehaviour
     // Движение
     // ─────────────────────────────────────────────────────────────────────
 
-    public void OnPathSelected(PathCellInitializer path)
+    public void OnPathSelected(PathCellInitializer path) => TrySelectPath(path);
+
+    /// <summary>Выход из города на путь. false — путь не принят, панель города должна остаться открытой.</summary>
+    public bool TrySelectPath(PathCellInitializer path)
     {
-        if (GameManager.IsGameplayBlocked) return;
+        if (GameManager.IsGameplayBlocked) return false;
         if (State != GameState.InCity)
         {
             Debug.LogWarning($"[GameManager] Путь проигнорирован, состояние {State}");
-            return;
+            return false;
         }
-        if (path == null) { Debug.LogError("[GameManager] Путь null!"); return; }
+        if (path == null) { Debug.LogError("[GameManager] Путь null!"); return false; }
 
         playerToken.StartPath(path);
         SetState(GameState.Moving);
         ContinueMovement();
+        return true;
     }
 
     public void ContinueMovement()

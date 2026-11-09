@@ -54,6 +54,7 @@ public partial class WorldEconomy : MonoBehaviour
     /// </summary>
     public void Buy(City city, string itemName, int amount, ITrader trader)
     {
+        if (amount <= 0) return;
         var cityData = GetCityData(city);
         if (cityData == null) return;
 
@@ -121,6 +122,7 @@ public partial class WorldEconomy : MonoBehaviour
     /// </summary>
     public void Sell(City city, string itemName, int amount, ITrader trader)
     {
+        if (amount <= 0) return;
         var cityData = GetCityData(city);
         if (cityData == null) return;
 
@@ -146,18 +148,17 @@ public partial class WorldEconomy : MonoBehaviour
             Debug.Log($"[WorldEconomy] {city.CityName} не может выкупить {itemName} — нет золота");
             return;
         }
-        if (!aiTrader.Inventory.Has(itemName))
+        // Сначала снимаем товар: деньги начисляются только за реально проданное количество.
+        if (!aiTrader.Inventory.Remove(itemName, amount))
         {
-            Debug.Log($"[WorldEconomy] {trader.DisplayName}: нет {itemName} для продажи");
+            Debug.Log($"[WorldEconomy] {trader.DisplayName}: недостаточно {itemName} для продажи");
             return;
         }
 
-        // Применяем сделку напрямую
         aiTrader.AddGold(totalValue);
 
         cityData.cityGold -= totalValue;
         cityItem.stock    += amount;
-        aiTrader.Inventory.Remove(itemName, amount);
 
         // Сдвигаем цены вниз (как в ExecuteSellTransaction)
         for (int i = 0; i < amount; i++)

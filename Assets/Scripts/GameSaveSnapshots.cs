@@ -233,14 +233,10 @@ public partial class ShadowEffectManager
     }
     public void RestoreSave(CaravanSaveData data)
     {
-        _activeEffects.Clear(); _wagePenaltyActive = data.wagePenalty; _bonusTradePercent = data.bonusTrade;
+        // Характеристики уже восстановлены из снимка PlayerStats: эффекты не откатываются, только заменяются.
+        ClearActiveEffects(); _wagePenaltyActive = data.wagePenalty; _bonusTradePercent = data.bonusTrade;
         foreach (var effect in data.effects)
-        {
-            var card = ScriptableObject.CreateInstance<ShadowCardData>();
-            card.hideFlags = HideFlags.DontSave; card.effectType = effect.type; card.value = effect.value;
-            card.cardName = effect.title; card.duration = effect.remaining;
-            _activeEffects.Add(new ActiveEffect(card));
-        }
+            _activeEffects.Add(new ActiveEffect(CreateRuntimeCard(effect.title, effect.type, effect.value, effect.remaining)));
     }
 }
 public partial class TradeCardModifiers

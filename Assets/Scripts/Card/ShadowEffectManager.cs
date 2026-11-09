@@ -16,6 +16,10 @@ public partial class ShadowEffectManager : MonoBehaviour
     // ── Стек временных эффектов ──────────────────────────────────────────
     private readonly List<ActiveEffect> _activeEffects = new List<ActiveEffect>();
 
+    // Данные эффектов, созданные менеджером во время игры (карты руки, загрузка).
+    // Ассеты карт сюда не попадают и никогда не уничтожаются.
+    private readonly HashSet<ShadowCardData> _runtimeCards = new HashSet<ShadowCardData>();
+
     // Снимок для интерфейса: просмотр не изменяет эффекты или данные карты.
     public readonly struct EffectSnapshot
     {
@@ -62,7 +66,7 @@ public partial class ShadowEffectManager : MonoBehaviour
         {
             var data = _activeEffects[i].Data;
             if (data.cardName != card.cardName || data.effectType != card.effectType || data.value != card.value) continue;
-            RevertEffect(data); _activeEffects.RemoveAt(i); return true;
+            RevertEffect(data); _activeEffects.RemoveAt(i); ReleaseRuntimeCard(data); return true;
         }
         return false;
     }
@@ -120,15 +124,50 @@ public partial class ShadowEffectManager : MonoBehaviour
     /// </summary>
     public void ApplyTransientCard(ShadowEffectType type, int value, int duration = 1)
     {
-        var card = ScriptableObject.CreateInstance<ShadowCardData>();
-        card.cardName   = $"[Transient] {type}";
-        card.effectType = type;
-        card.value      = value;
-        card.isTemporary = duration > 0;
-        card.duration   = duration;
-        card.hideFlags  = HideFlags.DontSave;
-
+        var card = CreateRuntimeCard($"[Transient] {type}", type, value, duration);
         ApplyCard(card);
+        // Мгновенные и отложенные эффекты не хранят данные карты после применения.
+        if (!IsActive(card)) ReleaseRuntimeCard(card);
+    }
+
+    private ShadowCardData CreateRuntimeCard(string cardName, ShadowEffectType type, int value, int duration)
+    {
+        var card = ScriptableObject.CreateInstance<ShadowCardData>();
+        card.cardName    = cardName;
+        card.effectType  = type;
+        card.value       = value;
+        card.isTemporary = duration > 0;
+        card.duration    = duration;
+        card.hideFlags   = HideFlags.DontSave;
+        _runtimeCards.Add(card);
+        return card;
+    }
+
+    private bool IsActive(ShadowCardData card)
+    {
+        foreach (var effect in _activeEffects)
+            if (effect.Data == card) return true;
+        return false;
+    }
+
+    /// <summary>Уничтожает данные эффекта, если их создал менеджер. Ассеты карт не трогает.</summary>
+    private void ReleaseRuntimeCard(ShadowCardData card)
+    {
+        if (card == null || !_runtimeCards.Remove(card)) return;
+        if (Application.isPlaying) Destroy(card);
+        else DestroyImmediate(card);
+    }
+
+    private void ClearActiveEffects()
+    {
+        foreach (var effect in _activeEffects) ReleaseRuntimeCard(effect.Data);
+        _activeEffects.Clear();
+    }
+
+    private void OnDestroy()
+    {
+        ClearActiveEffects();
+        foreach (var card in new List<ShadowCardData>(_runtimeCards)) ReleaseRuntimeCard(card);
     }
 
     /// <summary>
@@ -141,9 +180,11 @@ public partial class ShadowEffectManager : MonoBehaviour
             _activeEffects[i].RemainingTurns--;
             if (_activeEffects[i].RemainingTurns <= 0)
             {
-                RevertEffect(_activeEffects[i].Data);
-                Debug.Log($"[ShadowEffectManager] Эффект '{_activeEffects[i].Data.cardName}' истёк.");
+                var expired = _activeEffects[i].Data;
+                RevertEffect(expired);
+                Debug.Log($"[ShadowEffectManager] Эффект '{expired.cardName}' истёк.");
                 _activeEffects.RemoveAt(i);
+                ReleaseRuntimeCard(expired);
             }
         }
     }
@@ -182,8 +223,9 @@ public partial class ShadowEffectManager : MonoBehaviour
     {
         if (playerInventory == null) return;
 
+        // Штраф события обязателен, как жалованье и штраф боя: списывается до нуля.
         if (amount >= 0) playerInventory.AddMoney(amount);
-        else             playerInventory.TrySpendMoney(Mathf.Abs(amount));
+        else             playerInventory.PayMandatory(-amount);
 
         Debug.Log($"[ShadowEffectManager] Money: {amount:+0;-0} динаров.");
     }

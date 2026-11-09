@@ -79,6 +79,8 @@ public partial class HandManager : MonoBehaviour
             case HandCardData.CardEffectType.UndoEventPenalty:
                 return game.State == GameState.PostEncounter && CardManager.Instance != null && CardManager.Instance.CanUndoEventPenalty;
             case HandCardData.CardEffectType.RedrawEvent:
+                return (game.State == GameState.PreparingEncounter || game.State == GameState.ResolvingEvent) &&
+                    CardManager.Instance != null && CardManager.Instance.CanRedrawEvent;
             case HandCardData.CardEffectType.CancelEvent:
                 return (game.State == GameState.PreparingEncounter || game.State == GameState.ResolvingEvent) &&
                     CardManager.Instance != null && CardManager.Instance.CurrentCard is ShadowCardData;

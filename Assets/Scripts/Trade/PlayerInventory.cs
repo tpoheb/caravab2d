@@ -118,6 +118,7 @@ public partial class PlayerInventory : MonoBehaviour
 
     #region Money Operations
 
+    /// <summary>Добровольная трата (покупка, найм, гильдия): при нехватке денег отклоняется целиком.</summary>
     public bool TrySpendMoney(int amount)
     {
         if (amount < 0 || Money < amount || GameManager.IsGameOverActive)
@@ -125,6 +126,18 @@ public partial class PlayerInventory : MonoBehaviour
 
         Money -= amount;
         return true;
+    }
+
+    /// <summary>
+    /// Обязательный расход (жалованье, штрафы): списывает до нуля без долга.
+    /// Нулевой баланс завершает партию. Возвращает фактически списанную сумму.
+    /// </summary>
+    public int PayMandatory(int amount)
+    {
+        if (amount <= 0 || GameManager.IsGameOverActive) return 0;
+        int payment = Mathf.Min(amount, Money);
+        Money -= payment;
+        return payment;
     }
 
     public void AddMoney(int amount)

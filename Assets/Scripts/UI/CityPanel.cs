@@ -121,10 +121,13 @@ public class CityPanel : MonoBehaviour
     {
         if (path == null) return;
 
-        if (GameManager.Instance != null)
-            GameManager.Instance.OnPathSelected(path);
-        else
+        if (GameManager.Instance == null)
+        {
             Debug.LogError("[CityPanel] GameManager.Instance не найден!");
+            return;
+        }
+        // Отклонённый выбор (пауза, другая фаза) оставляет панель открытой: иначе игрок застрянет в городе.
+        if (!GameManager.Instance.TrySelectPath(path)) return;
 
         OnPathSelectedEvent?.Invoke(path);
         ClosePanel();
