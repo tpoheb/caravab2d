@@ -100,6 +100,7 @@ public partial class PauseMenuController : MonoBehaviour
         _menuPanel.SetActive(true);
         _quitPanel.SetActive(false);
         Select(_resumeButton.gameObject);
+        UIAudioService.Play(UIAudioCue.Open);
     }
 
     public void Resume()
@@ -113,6 +114,7 @@ public partial class PauseMenuController : MonoBehaviour
         Select(_previousSelection != null && _previousSelection.activeInHierarchy
             ? _previousSelection : null);
         _previousSelection = null;
+        UIAudioService.Play(UIAudioCue.Close);
     }
 
     public void RequestQuit()
@@ -136,14 +138,14 @@ public partial class PauseMenuController : MonoBehaviour
     private void OpenExitConfirmation()
     {
         _menuPanel.SetActive(false);
-        _quitPanel.SetActive(true);
+        UIAudioService.SetPanelActive(_quitPanel, true);
         Select(_cancelQuitButton.gameObject);
     }
 
     public void CancelQuit()
     {
         if (!_paused) return;
-        _quitPanel.SetActive(false);
+        UIAudioService.SetPanelActive(_quitPanel, false);
         _menuPanel.SetActive(true);
         Select(_resumeButton.gameObject);
     }
@@ -188,6 +190,7 @@ public partial class PauseMenuController : MonoBehaviour
         overlay.gameObject.AddComponent<Image>().color = new Color(0.025f, 0.02f, 0.015f, 0.78f);
         _overlay = overlay.gameObject;
         var backdropButton = _overlay.AddComponent<Button>();
+        UIButtonSound.Silence(backdropButton);
         backdropButton.transition = Selectable.Transition.None;
         backdropButton.navigation = new Navigation { mode = Navigation.Mode.None };
         backdropButton.onClick.AddListener(() => Select(_quitPanel.activeSelf
@@ -253,6 +256,7 @@ public partial class PauseMenuController : MonoBehaviour
         image.type = Image.Type.Sliced;
         image.color = _buttonSprite != null ? Color.white : new Color(0.28f, 0.21f, 0.14f);
         var button = rect.gameObject.AddComponent<Button>();
+        UIButtonSound.Attach(button);
         button.targetGraphic = image;
         var colors = button.colors;
         colors.highlightedColor = new Color(1.15f, 1.1f, 1f);

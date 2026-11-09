@@ -62,7 +62,7 @@ public class TradeUIManager : MonoBehaviour
     {
         if (cityData == null || inventory == null) return;
 
-        tradePanel.SetActive(true);
+        UIAudioService.SetPanelActive(tradePanel, true);
         
         RefreshTradeUI(cityData, inventory);
     }
@@ -70,7 +70,7 @@ public class TradeUIManager : MonoBehaviour
     public void CloseTradePanel()
     {
         ClearItemUIs();
-        tradePanel.SetActive(false);
+        UIAudioService.SetPanelActive(tradePanel, false);
     }
     private void OnCloseTradeButtonClicked()
     {

@@ -28,6 +28,8 @@ public class CityMapMarker : MonoBehaviour, IPointerClickHandler
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (eventData.button == PointerEventData.InputButton.Left) _onSelected?.Invoke(city);
+        if (eventData.button != PointerEventData.InputButton.Left) return;
+        UIAudioService.Play(UIAudioCue.Click);
+        _onSelected?.Invoke(city);
     }
 }

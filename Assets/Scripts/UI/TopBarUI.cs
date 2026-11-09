@@ -110,6 +110,7 @@ public class TopBarUI : MonoBehaviour
 
         _escButton.onClick.RemoveListener(OpenPauseMenu);
         _escButton.onClick.AddListener(OpenPauseMenu);
+        UIButtonSound.Attach(_escButton);
     }
 
     private void OpenPauseMenu()

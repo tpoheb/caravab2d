@@ -114,6 +114,7 @@ public sealed class ApplicationFlow : MonoBehaviour
     {
         if (IsBusy || _dialog.activeSelf) return;
         _main.SetActive(false); _newGameSetup.SetActive(true);
+        UIAudioService.Play(UIAudioCue.Open);
         RefreshNewGameSetup(); Select(_botCountButton);
     }
     public void ConfirmNewGame()
@@ -249,10 +250,11 @@ public sealed class ApplicationFlow : MonoBehaviour
         _message.text = text; _dialogAccept.GetComponentInChildren<TMP_Text>().text = accept;
         _dialogCancel.GetComponentInChildren<TMP_Text>().text = cancel;
         _accept = action; _cancel = canceled; _dialog.SetActive(true); Select(_dialogCancel);
+        UIAudioService.Play(UIAudioCue.Open);
         _dialogCancel.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = _dialogAccept, selectOnRight = _dialogAccept };
         _dialogAccept.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = _dialogCancel, selectOnRight = _dialogCancel };
     }
-    private void CancelDialog() { _dialog.SetActive(false); var action = _cancel; _cancel = null; _accept = null; action?.Invoke(); }
+    private void CancelDialog() { UIAudioService.SetPanelActive(_dialog, false); var action = _cancel; _cancel = null; _accept = null; action?.Invoke(); }
     private static void Select(Button button) => EventSystem.current?.SetSelectedGameObject(button.gameObject);
 
     private void BuildUI()

@@ -56,6 +56,9 @@ public class ItemUI : MonoBehaviour
         // Очищаем предыдущие слушатели (важно при переиспользовании UI-элементов)
         buyButton.onClick.RemoveAllListeners();
         sellButton.onClick.RemoveAllListeners();
+        // Эти кнопки озвучивает результат сделки, обычный щелчок не нужен.
+        UIButtonSound.Silence(buyButton);
+        UIButtonSound.Silence(sellButton);
         
         // Привязываем кнопки к методам TradeSystem, используя лямбда-выражения
         // (предполагаем покупку/продажу 1 единицы за раз)

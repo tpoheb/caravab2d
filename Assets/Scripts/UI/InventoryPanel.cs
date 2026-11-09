@@ -60,13 +60,13 @@ public class InventoryPanel : MonoBehaviour
 
     public void Open()
     {
-        panel.SetActive(true);
+        UIAudioService.SetPanelActive(panel, true);
         Refresh();
     }
 
     public void Close()
     {
-        panel.SetActive(false);
+        UIAudioService.SetPanelActive(panel, false);
         ClearRows();
     }
 

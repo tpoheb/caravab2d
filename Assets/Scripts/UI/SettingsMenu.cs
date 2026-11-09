@@ -69,10 +69,10 @@ public sealed class SettingsMenu
         _musicValue.text = Mathf.RoundToInt(_draft.music * 100) + "%";
         _resolutionIndex = Array.FindIndex(_resolutions, value => value.x == _draft.width && value.y == _draft.height);
         if (_resolutionIndex < 0) _resolutionIndex = 0;
-        RefreshChoices(); Root.SetActive(true);
+        RefreshChoices(); UIAudioService.SetPanelActive(Root, true);
         EventSystem.current?.SetSelectedGameObject(_apply.gameObject);
     }
-    public void Close() { Root.SetActive(false); var closed = _closed; _closed = null; closed?.Invoke(); }
+    public void Close() { UIAudioService.SetPanelActive(Root, false); var closed = _closed; _closed = null; closed?.Invoke(); }
     private void SelectResolution() { _draft.width = _resolutions[_resolutionIndex].x; _draft.height = _resolutions[_resolutionIndex].y; }
     private void RefreshChoices()
     {

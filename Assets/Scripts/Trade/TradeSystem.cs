@@ -84,6 +84,7 @@ public class TradeSystem : MonoBehaviour
             GameEvents.ItemBought(cityItem.item.itemName, quantity, totalCost, _currentCity.CityName);
         }
 
+        UIAudioService.Play(success ? UIAudioCue.Success : UIAudioCue.Reject);
         UpdateTradeUI();
     }
 
@@ -101,6 +102,7 @@ public class TradeSystem : MonoBehaviour
             GameEvents.ItemSold(cityItem.item.itemName, quantity, totalValue, _currentCity.CityName);
         }
 
+        UIAudioService.Play(success ? UIAudioCue.Success : UIAudioCue.Reject);
         UpdateTradeUI();
     }
 

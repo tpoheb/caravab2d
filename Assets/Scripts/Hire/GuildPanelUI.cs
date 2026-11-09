@@ -54,7 +54,7 @@ public class GuildPanelUI : MonoBehaviour
         }
 
         RefreshContent();
-        gameObject.SetActive(true);
+        UIAudioService.SetPanelActive(gameObject, true);
     }
 
     /// <summary>
@@ -138,6 +138,7 @@ public class GuildPanelUI : MonoBehaviour
         }
 
         GameObject go = Instantiate(guildCardPrefab, parent);
+        UIButtonSound.AttachHierarchy(go);
         GuildCardUI card = go.GetComponent<GuildCardUI>();
 
         if (card == null)
@@ -168,5 +169,5 @@ public class GuildPanelUI : MonoBehaviour
             Destroy(child.gameObject);
     }
 
-    public void ClosePanel() => gameObject.SetActive(false);
+    public void ClosePanel() => UIAudioService.SetPanelActive(gameObject, false);
 }

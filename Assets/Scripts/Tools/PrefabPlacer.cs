@@ -1,5 +1,7 @@
 using UnityEngine;
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 
 public class PrefabPlacer : MonoBehaviour
 {
@@ -18,6 +20,7 @@ public class PrefabPlacer : MonoBehaviour
     [Header("Объект-поверхность (опционально)")]
     public Transform placementSurface;
 
+#if UNITY_EDITOR
     [ContextMenu("Разместить префабы между объектами")]
     public void PlacePrefabs()
     {
@@ -70,4 +73,5 @@ public class PrefabPlacer : MonoBehaviour
                 Undo.DestroyObjectImmediate(child);
         }
     }
+#endif
 }

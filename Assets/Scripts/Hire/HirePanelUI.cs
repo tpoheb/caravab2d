@@ -41,7 +41,7 @@ public class HirePanelUI : MonoBehaviour
 
         UpdateCityName(city);
         RefreshContent();
-        gameObject.SetActive(true);
+        UIAudioService.SetPanelActive(gameObject, true);
     }
 
     /// <summary>
@@ -117,6 +117,7 @@ public class HirePanelUI : MonoBehaviour
         }
 
         GameObject go   = Instantiate(unitCardPrefab, parent);
+        UIButtonSound.AttachHierarchy(go);
         UnitCardUI card = go.GetComponent<UnitCardUI>();
 
         if (card == null)
@@ -140,5 +141,5 @@ public class HirePanelUI : MonoBehaviour
             Destroy(child.gameObject);
     }
 
-    public void ClosePanel() => gameObject.SetActive(false);
+    public void ClosePanel() => UIAudioService.SetPanelActive(gameObject, false);
 }

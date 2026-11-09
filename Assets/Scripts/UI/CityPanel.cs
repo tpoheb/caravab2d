@@ -103,6 +103,7 @@ public class CityPanel : MonoBehaviour
             if (path == null || path.FinishCity == null) continue;
 
             GameObject buttonObj = Instantiate(pathButtonPrefab, pathButtonsContainer);
+            UIButtonSound.AttachHierarchy(buttonObj);
             Button pathButton = buttonObj.GetComponent<Button>();
 
             TMP_Text buttonText = pathButton.GetComponentInChildren<TMP_Text>();
@@ -175,6 +176,7 @@ public class CityPanel : MonoBehaviour
         // Повторное открытие города не должно добавлять второй обработчик.
         _handCardButton.onClick.RemoveListener(OnHandCardClicked);
         _handCardButton.onClick.AddListener(OnHandCardClicked);
+        UIButtonSound.Attach(_handCardButton);
     }
 
     private void OnHandCardClicked()

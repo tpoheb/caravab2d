@@ -1,0 +1,14 @@
+Generated using the built-in image_gen tool.
+Edit source: DesertWorldMinimapCoastalRefinement.png
+Style reference: user-attached antique East Indies atlas.
+Visual QA: 17 town miniatures retained; no lettering; major geography preserved.
+Geographic registration is approximate; verify before adding interactive overlays.
+
+Use case: style-transfer.
+Asset type: finished medieval fantasy world-map illustration for a Unity caravan game, opaque PNG, landscape approximately 1.85:1.
+Input image 1 is the EDIT TARGET: the current desert world map, DesertWorldMinimapCoastalRefinement.png. Input image 2 is a STYLE REFERENCE ONLY: an antique East Indies atlas on golden parchment.
+Transform the entire illustration in image 1 into the richly detailed antique engraved and hand-colored cartographic style of image 2. Keep the geography, full frame and every town's location from image 1. Do not substitute the Indonesian islands or copy any wording from image 2.
+Art direction: authentic old illuminated atlas on naturally aged golden parchment, fine dark sepia quill linework and copperplate hatching, delicate mineral pigment washes, intricate coast contours and subdued blue-gray/verdigris water with fine engraved parallel wave marks. Land is pale ochre with restrained olive palms, sienna mountains, rich warm brown ink and softly darkened weathered paper margins. More fine handcrafted cartographic detail and tonal depth like the style reference; crisp readable silhouettes, graceful engraving, no heavy modern 3D shading. The map itself fills the frame; no table or mockup.
+Geographic invariants: the long northern mountain belt; waterfall descending near upper center-left into the continuous winding river; its westward tributary; the large dormant volcano near upper center-right; both central mountain groups; eastern and southern desert dunes; the southwestern sea and its single moderate river estuary without islands; the immense high vertical sea cliff on the west with the town above its rim; the nearby seaport at the estuary with its short quay; and the separate low sandy southwest cape and its town, no cliff around that cape. Preserve all 17 existing miniature desert towns, their positions, separation and scale. Towns are tiny pen-engraved domed caravan cities with towers and walls, no circular UI markers.
+Decorative cartography: a modest delicate engraved eight-point compass rose with NO LETTERS in the open southwest sea, and one small period sailing ship in the open water if space permits without covering coastline or towns. Keep decoration subordinate to the playable geography. Very faint rhumb lines restricted to sea.
+Text: NONE. No city names, no geographic names, no letters, no numerals, no titles, no labels, no legends, no cartouches with writing. No routes, roads, path dots, UI, pins, logos or watermark. Preserve exact full geographic extent and the wide aspect ratio. Produce only the finished usable map illustration.

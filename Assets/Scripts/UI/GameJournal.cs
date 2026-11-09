@@ -111,13 +111,13 @@ public partial class GameJournal : MonoBehaviour
     public void Toggle()
     {
         if (journalPanel == null) return;
-        journalPanel.SetActive(!journalPanel.activeSelf);
+        UIAudioService.SetPanelActive(journalPanel, !journalPanel.activeSelf);
     }
 
     public void Close()
     {
         if (journalPanel != null)
-            journalPanel.SetActive(false);
+            UIAudioService.SetPanelActive(journalPanel, false);
     }
 
     // ──────────────────────────────────────────────

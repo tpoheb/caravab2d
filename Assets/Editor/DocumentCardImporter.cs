@@ -7,7 +7,7 @@ using UnityEngine;
 public static class DocumentCardImporter
 {
     public const string SourcePath = "Assets/Data/DocumentCards.json";
-    [Serializable] public sealed class Source { public string source; public int declaredCount, actualCount; public Definition[] cards; }
+    [Serializable] public sealed class Source { public string source; public int declaredCount, actualCount; public Definition[] cards; public string[] excludedCards; }
     [Serializable] public sealed class Definition
     {
         public string path, name, description, effect, group, unavailableReason, moment;

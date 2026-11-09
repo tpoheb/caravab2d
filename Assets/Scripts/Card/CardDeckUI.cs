@@ -89,7 +89,9 @@ public class CardDeckUI : MonoBehaviour
             Debug.LogError("[CardDeckUI] cardDisplayPrefab не назначен.");
             return null;
         }
-        return Instantiate(cardDisplayPrefab, parent);
+        var display = Instantiate(cardDisplayPrefab, parent);
+        UIButtonSound.AttachHierarchy(display.gameObject);
+        return display;
     }
 }
 

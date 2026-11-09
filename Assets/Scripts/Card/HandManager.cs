@@ -289,6 +289,7 @@ public partial class HandManager : MonoBehaviour
         _wasInCity = true;
         _cityHandOpen = !_cityHandOpen;
         RefreshUI();
+        UIAudioService.Play(_cityHandOpen ? UIAudioCue.Open : UIAudioCue.Close);
     }
 
     public void RefreshUI()
@@ -311,6 +312,7 @@ public partial class HandManager : MonoBehaviour
         for (int i = 0; i < currentHand.Count; i++)
         {
             GameObject obj  = Instantiate(cardPrefab, handTransform);
+            UIButtonSound.AttachHierarchy(obj);
             var        slot = obj.GetComponent<CardSlotUI>();
             slot?.Setup(currentHand[i], i);
         }

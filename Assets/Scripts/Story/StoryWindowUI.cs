@@ -74,7 +74,7 @@ namespace StorySystem
             if (blockInput && inputBlocker != null)
                 inputBlocker.SetActive(true);
 
-            windowRoot.SetActive(true);
+            UIAudioService.SetPanelActive(windowRoot, true);
         }
 
         /// <summary>
@@ -82,7 +82,9 @@ namespace StorySystem
         /// </summary>
         public void Close()
         {
+            bool wasVisible = IsVisible;
             Hide();
+            if (wasVisible) UIAudioService.Play(UIAudioCue.Close);
             _onClosed?.Invoke();
             _onClosed = null;
         }

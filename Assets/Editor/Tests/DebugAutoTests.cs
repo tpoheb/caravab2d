@@ -71,6 +71,7 @@ public static class DebugAutoTests
             Execute(report, "Цены и операции торговли", TradePriceChecks.Run);
             Execute(report, "Спрос и предложение", TradeDemandChecks.Run);
             Execute(report, "Пауза и ожидание ИИ", PauseMenuChecks.Run);
+            Execute(report, "Ресурсы звуков интерфейса", UIAudioChecks.Run);
             File.WriteAllText(ReportPath, JsonUtility.ToJson(report, true));
             string summary = $"Успешно: {report.passed}; ошибок: {report.failed}. Отчёт: {ReportPath}";
             if (report.failed == 0) Debug.Log("DEBUG_AUTO_TESTS_PASSED — " + summary);

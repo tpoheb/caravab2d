@@ -10,15 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f599bd26837a1b44c8603c0d89fa321a, type: 3}
-  m_Name: "Переброс"
+  m_Name: "\u041F\u0435\u0440\u0435\u0431\u0440\u043E\u0441"
   m_EditorClassIdentifier: Assembly-CSharp::HandCardData
-  cardName: "Переброс"
-  description: "Перебросить кубик. Новый результат обязателен. Один переброс."
-  icon: {fileID: 21300000, guid: d401a9d799d87694882ee1e9ea11836e, type: 3}
+  cardName: "\u041F\u0435\u0440\u0435\u0431\u0440\u043E\u0441"
+  description: "\u041F\u0435\u0440\u0435\u0431\u0440\u043E\u0441\u0438\u0442\u044C
+    \u043A\u0443\u0431\u0438\u043A. \u041D\u043E\u0432\u044B\u0439 \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442
+    \u043E\u0431\u044F\u0437\u0430\u0442\u0435\u043B\u0435\u043D. \u041E\u0434\u0438\u043D
+    \u043F\u0435\u0440\u0435\u0431\u0440\u043E\u0441."
+  icon: {fileID: 0}
+  group: 0
+  unavailableReason: 
+  momentLabel: "\u041F\u043E\u0441\u043B\u0435 \u0431\u0440\u043E\u0441\u043A\u0430
+    \u043A\u0443\u0431\u0438\u043A\u0430"
   category: 0
+  playTiming: 2
   effectType: 0
   value: 0
-  playTiming: 2
-  group: 0
-  unavailableReason: ""
-  momentLabel: "После броска кубика"

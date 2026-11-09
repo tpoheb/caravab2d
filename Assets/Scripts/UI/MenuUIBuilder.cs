@@ -49,6 +49,7 @@ public sealed class MenuUIBuilder
         // Масштаб рамки зависит от высоты кнопки; середина растягивается по ширине.
         if (_button != null) image.pixelsPerUnitMultiplier = Mathf.Max(1, _button.rect.height / size.y);
         var button = image.gameObject.AddComponent<Button>(); button.targetGraphic = image;
+        UIButtonSound.Attach(button);
         var colors = button.colors;
         colors.highlightedColor = colors.selectedColor = new Color(1.15f, 1.1f, 1f);
         colors.pressedColor = new Color(0.8f, 0.73f, 0.6f); colors.disabledColor = new Color(0.48f, 0.45f, 0.4f);

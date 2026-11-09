@@ -51,15 +51,29 @@ public static class DocumentCardChecks
             Require(rejected, "Импорт не воссоздаёт удалённый эффект: " + removed);
         }
         var source = DocumentCardImporter.ReadSource();
-        Require(source.cards.Length == 29 && source.actualCount == 33, "Из 33 описанных карт исключены четыре карты с отсутствующими механиками.");
+        var excluded = new HashSet<string>(new[] { "Второй шанс", "Цена ошибки", "Ложный выпад", "Сломанная удача", "Старая Карта" });
+        Require(source.excludedCards != null && excluded.SetEquals(source.excludedCards) &&
+            source.cards.All(card => !excluded.Contains(card.name)), "Исключённые карты не возвращаются в источник импорта.");
+        Require(source.cards.Length == 28 && source.actualCount == 33, "Из 33 описанных карт исключены пять удалённых карт.");
         Require(source.cards.Count(card => card.group == "Event") == 10 &&
-            source.cards.Count(card => card.group == "General") == 10 &&
+            source.cards.Count(card => card.group == "General") == 9 &&
             source.cards.Count(card => card.group == "Battle") == 9, "Состав набора после исключений пользователя.");
         var catalog = AssetDatabase.LoadAssetAtPath<SaveGameCatalog>(GameMenuSetup.CatalogPath);
+        Require(catalog != null, "Каталог сохранений существует: " + GameMenuSetup.CatalogPath);
         foreach (var definition in source.cards)
         {
             var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(definition.path);
-            Require(asset != null && !string.IsNullOrEmpty(catalog.Id(asset)), "Карта и её GUID доступны: " + definition.name);
+            Require(asset != null, $"Отсутствует ассет карты «{definition.name}»: {definition.path}. " +
+                "Проверьте источник импорта и список исключённых карт.");
+            string id;
+            try { id = catalog.Id(asset); }
+            catch (InvalidOperationException exception)
+            {
+                throw new InvalidOperationException($"Карта «{definition.name}» существует, но отсутствует в каталоге сохранений. " +
+                    "Выполните Tools → Меню → Обновить каталог сохранений.", exception);
+            }
+            Require(id == AssetDatabase.AssetPathToGUID(definition.path) && catalog.Get<ScriptableObject>(id) == asset,
+                $"GUID карты «{definition.name}» совпадает с каталогом и восстанавливает тот же ассет: {definition.path}.");
             if (asset is ShadowCardData shadow)
             {
                 Require(shadow.cardName == definition.name && shadow.description == definition.description &&
@@ -110,8 +124,16 @@ public static class DocumentCardChecks
             var source = DocumentCardImporter.ReadSource().cards;
             Require(Get<List<ShadowCardData>>(cards, "allShadowCards").Select(AssetDatabase.GetAssetPath)
                 .SequenceEqual(source.Where(card => card.group == "Event").Select(card => card.path)), "События сцены: " + path);
-            Require(Get<List<HandCardData>>(hand, "rewardPool").Select(AssetDatabase.GetAssetPath)
-                .SequenceEqual(source.Where(card => card.group != "Event").Select(card => card.path)), "Награды сцены: " + path);
+            var rewards = Get<List<HandCardData>>(hand, "rewardPool");
+            var supported = new HashSet<string>(source.Where(card => card.group != "Event").Select(card => card.path));
+            Require(rewards != null && rewards.Count > 0, "Пул наград не пуст: " + path);
+            Require(rewards.All(card => card != null), "В пуле наград нет ссылок на удалённые карты: " + path);
+            Require(rewards.Distinct().Count() == rewards.Count, "В пуле наград нет повторов: " + path);
+            foreach (var reward in rewards)
+                Require(supported.Contains(AssetDatabase.GetAssetPath(reward)),
+                    $"Награда «{reward.cardName}» принадлежит актуальному набору: {path}.");
+            Require(rewards.Any(card => card.group == HandCardData.CardGroup.General) &&
+                rewards.Any(card => card.group == HandCardData.CardGroup.Battle), "В наградах представлены обе группы карт: " + path);
             Require(Get<List<BattleCardData>>(cards, "allBattleCards").Count == 20, "Противники сохранены: " + path);
             Require(Get<List<HandCardData>>(hand, "currentHand").Select(card => card.cardName)
                 .OrderBy(name => name).SequenceEqual(new[] { "Боевой клич", "Переброс" }.OrderBy(name => name)), "Начальная рука: " + path);
@@ -206,7 +228,11 @@ public static class DocumentCardChecks
         Set(f.Cards, "allBattleCards", new List<BattleCardData>());
         Invoke(f.Cards, "RebuildDeck"); f.Phase(GameState.DrawingCard);
         int turn = f.Game.TurnNumber;
-        f.Play("Старая Карта", GameState.DrawingCard);
+        // Механика предпросмотра сохраняется; удалённый игровой ассет не восстанавливаем ради теста.
+        var preview = f.Create<HandCardData>(); preview.cardName = "PreviewCheck";
+        preview.effectType = HandCardData.CardEffectType.PeekEncounter;
+        preview.playTiming = HandCardData.PlayTiming.BeforeCellEvent;
+        f.Play(preview, GameState.DrawingCard);
         var data = new CaravanSaveData(); f.Cards.CaptureSave(data, f.Catalog);
         Require(data.previewCard == "event" && f.Cards.RemainingCards == 1 && f.Cards.CurrentCard == null &&
             f.Game.State == GameState.DrawingCard, "Предпросмотр не применяет и не удаляет карту.");
@@ -244,9 +270,9 @@ public static class DocumentCardChecks
         var cards = DocumentCardImporter.ReadSource().cards.Where(card => card.group != "Event")
             .Select(card => AssetDatabase.LoadAssetAtPath<HandCardData>(card.path)).ToList();
         Set(f.Hand, "rewardPool", cards);
-        Require(cards.Count == 19 && cards.All(card => string.IsNullOrEmpty(card.unavailableReason) &&
-            card.effectType != HandCardData.CardEffectType.Unsupported), "В наборе только 19 работающих карт руки.");
-        foreach (var name in new[] { "Второй шанс", "Цена ошибки", "Ложный выпад", "Сломанная удача" })
+        Require(cards.Count == 18 && cards.All(card => card != null && string.IsNullOrEmpty(card.unavailableReason) &&
+            card.effectType != HandCardData.CardEffectType.Unsupported), "В наборе только 18 работающих карт руки.");
+        foreach (var name in DocumentCardImporter.ReadSource().excludedCards)
         {
             Require(cards.All(card => card.cardName != name) && Card(name) == null,
                 "Исключённая карта отсутствует в наборе и ассетах: " + name);
@@ -299,11 +325,13 @@ public static class DocumentCardChecks
             Enemy.requiredAttack = strength; Set(Cards, "_currentCard", Enemy);
             Battle.PrepareBattle(Enemy); Phase(GameState.InBattle); Battle.ExecuteBattle(dice);
         }
-        public void Play(string name, GameState phase)
+        public void Play(string name, GameState phase) => Play(Card(name), phase);
+        public void Play(HandCardData card, GameState phase)
         {
-            var card = Card(name); Set(Hand, "currentHand", new List<HandCardData> { card }); Phase(phase);
-            Require(Hand.CanUseCard(0), "Карта должна быть доступна: " + name + " / " + phase);
-            Hand.UseCard(0); Require(!Get<List<HandCardData>>(Hand, "currentHand").Contains(card), "Карта расходуется: " + name);
+            Require(card != null, "Для сценария назначена тестовая карта.");
+            Set(Hand, "currentHand", new List<HandCardData> { card }); Phase(phase);
+            Require(Hand.CanUseCard(0), "Карта должна быть доступна: " + card.cardName + " / " + phase);
+            Hand.UseCard(0); Require(!Get<List<HandCardData>>(Hand, "currentHand").Contains(card), "Карта расходуется: " + card.cardName);
         }
         public void Dispose()
         {

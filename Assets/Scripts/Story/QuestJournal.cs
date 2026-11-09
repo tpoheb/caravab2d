@@ -60,7 +60,7 @@ namespace StorySystem
             SpawnEntryUI(data);
         }
 
-        public void ToggleJournal() => journalPanel.SetActive(!journalPanel.activeSelf);
+        public void ToggleJournal() => UIAudioService.SetPanelActive(journalPanel, !journalPanel.activeSelf);
 
         /// <summary>
         /// Возвращает все записи для сохранения.

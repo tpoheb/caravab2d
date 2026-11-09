@@ -48,7 +48,7 @@ public class MapPanelUI : MonoBehaviour
     {
         if (mapPanel == null || cityManager == null) return;
         if (_artwork == null) _artwork = Resources.Load<MapArtworkData>("WorldMapArtwork");
-        mapPanel.SetActive(true);
+        UIAudioService.SetPanelActive(mapPanel, true);
         Canvas.ForceUpdateCanvases();
         if (!_initialized) BuildMap();
         Resize();
@@ -60,7 +60,7 @@ public class MapPanelUI : MonoBehaviour
 
     public void CloseMap()
     {
-        if (mapPanel != null) mapPanel.SetActive(false);
+        UIAudioService.SetPanelActive(mapPanel, false);
     }
 
     private void Update()

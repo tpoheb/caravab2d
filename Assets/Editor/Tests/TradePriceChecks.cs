@@ -165,10 +165,12 @@ public static class TradePriceChecks
 
     private static void CheckText(TMP_Text text, string label, int price)
     {
-        Require(text != null && text.text.Contains(label + " 1 шт.") && text.text.EndsWith("\n" + price),
-            "Подпись и стоимость одной единицы: " + label);
+        string expected = price.ToString();
+        Require(text != null && text.text == expected,
+            $"Стоимость одной единицы ({label}): ожидалось «{expected}», получено «{(text != null ? text.text : "<поле не назначено>")}».");
         Vector2 preferred = text.GetPreferredValues(text.text, text.rectTransform.rect.width, 1000);
-        Require(preferred.y <= text.rectTransform.rect.height, "Подпись и цена помещаются по высоте: " + label);
+        Require(preferred.y <= text.rectTransform.rect.height && preferred.x <= text.rectTransform.rect.width,
+            $"Цена помещается в поле ({label}): требуется {preferred}, доступно {text.rectTransform.rect.size}.");
     }
     private static object Get(object target, string field) => target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(target);
     private static void Set(object target, string field, object value) => target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);
