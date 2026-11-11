@@ -31,6 +31,25 @@ public sealed class SaveGameCatalog : ScriptableObject
         if (value is ScriptableObject asset && _byAsset.TryGetValue(asset, out var id)) return id;
         throw new InvalidOperationException("Ассет отсутствует в каталоге сохранений: " + value);
     }
+    /// <summary>Ассет по ID без исключения: false, если ID пустой, неизвестный или другого типа.</summary>
+    public bool TryGet<T>(string id, out T value) where T : class
+    {
+        value = null;
+        if (string.IsNullOrEmpty(id)) return false;
+        Build();
+        if (!_byId.TryGetValue(id, out var asset) || !(asset is T result)) return false;
+        value = result;
+        return true;
+    }
+
+    /// <summary>Все ассеты каталога указанного типа.</summary>
+    public IEnumerable<T> All<T>() where T : class
+    {
+        Build();
+        foreach (var asset in _byId.Values)
+            if (asset is T result) yield return result;
+    }
+
     public T Get<T>(string id) where T : class
     {
         if (string.IsNullOrEmpty(id)) return null;

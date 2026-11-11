@@ -45,7 +45,6 @@ public partial class GameManager
         shadowEffectManager.CaptureSave(data);
         GameSaveService.Find<TradeCardModifiers>()?.CaptureSave(data);
         AITurnManager.Instance?.CaptureSave(data, catalog);
-        GameSaveService.Find<WorldEconomy>()?.CaptureSave(data);
         GameSaveService.Find<StorySystem.StoryStateAdapter>()?.CaptureSave(data.story);
         GameSaveService.Find<StorySystem.StoryManager>()?.CaptureSave(data.story);
         if (GameJournal.Instance != null) data.journal = GameJournal.Instance.GetQuestEntries();
@@ -85,7 +84,6 @@ public partial class GameManager
         shadowEffectManager.RestoreSave(data);
         GameSaveService.Find<TradeCardModifiers>()?.RestoreSave(data);
         AITurnManager.Instance?.RestoreSave(data, catalog);
-        GameSaveService.Find<WorldEconomy>()?.RestoreSave(data);
         GameSaveService.Find<StorySystem.StoryStateAdapter>()?.RestoreSave(data.story);
         GameSaveService.Find<StorySystem.StoryManager>()?.RestoreSave(data.story);
         GameJournal.Instance?.RestoreEntries(data.journal);
@@ -260,16 +258,22 @@ public partial class AITrader
     {
         var saved = new TraderSave { profile = catalog.Id(_profile), city = GameSaveService.SceneId(CurrentCity),
             gold = Gold, route = _pathController.CaptureRoute(), position = transform.position, visible = gameObject.activeSelf };
-        foreach (var item in Inventory.GetAll()) saved.goods.Add(new GoodsSave { id = item.Key,
+        // Товары ботов сохраняются по ID каталога, как груз игрока.
+        foreach (var item in Inventory.GetAll()) saved.goods.Add(new GoodsSave { id = catalog.Id(item.Key),
             quantity = item.Value, averagePrice = GetAveragePurchasePrice(item.Key) });
         return saved;
     }
-    public void RestoreSave(TraderSave saved)
+    public void RestoreSave(TraderSave saved, SaveGameCatalog catalog)
     {
         Gold = saved.gold; CurrentCity = GameSaveService.Resolve<City>(saved.city);
         Inventory.Clear(); _avgPurchasePrices.Clear();
-        foreach (var item in saved.goods)
-        { Inventory.Add(item.id, item.quantity); _avgPurchasePrices[item.id] = item.averagePrice; }
+        foreach (var good in saved.goods)
+        {
+            // Старые сохранения содержат пустые записи и названия товаров вместо ID каталога.
+            if (good.quantity == 0) continue;
+            var item = GameSaveService.ResolveTraderItem(catalog, good.id);
+            Inventory.Add(item, good.quantity); _avgPurchasePrices[item] = good.averagePrice;
+        }
         _pathController.RestoreRoute(saved.route); _chosenPath = _pathController.CurrentPath;
         _state = _chosenPath != null ? TraderState.OnPath : TraderState.InCity;
         if (!_pathController.HasActivePath)
@@ -290,17 +294,12 @@ public partial class AITurnManager
     }
     public void RestoreSave(CaravanSaveData data, SaveGameCatalog catalog)
     {
-        for (int i = 0; i < _aiTraders.Count; i++) _aiTraders[i].RestoreSave(data.traders[i]);
+        for (int i = 0; i < _aiTraders.Count; i++) _aiTraders[i].RestoreSave(data.traders[i], catalog);
         _turnQueue.RestoreTurnNumber(data.aiTurn);
     }
     public bool MatchesSave(CaravanSaveData data, SaveGameCatalog catalog) =>
         data.traders.Count == _aiTraders.Count && _aiTraders.Select(trader => trader.CaptureSave(catalog).profile)
             .SequenceEqual(data.traders.Select(trader => trader.profile));
-}
-public partial class WorldEconomy
-{
-    public void CaptureSave(CaravanSaveData data) => data.economyTurn = _turnNumber;
-    public void RestoreSave(CaravanSaveData data) => _turnNumber = data.economyTurn;
 }
 public partial class GameJournal
 {

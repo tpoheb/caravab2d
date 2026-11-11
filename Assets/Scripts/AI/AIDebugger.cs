@@ -58,14 +58,15 @@ public class AIDebugger : MonoBehaviour
                 continue;
             }
 
-            var snapshot = economy.TakeSnapshot();
+            // Диагностический снимок не расходует случайные числа и не меняет счётчики ходов.
+            var snapshot = economy.TakeSnapshot(aiTurnManager.AiTraders);
             Debug.Log($"[AIDebug] Snapshot: {snapshot.Cities.Count} городов, " +
-                      $"{snapshot.AllGoods.Count} товаров, ход {snapshot.TurnNumber}");
+                      $"{snapshot.Goods.Count} товаров, ботов {snapshot.Traders.Count}");
 
             if (snapshot.Cities.Count == 0)
                 Debug.LogError("[AIDebug] Snapshot пустой! Проверь ссылку на CityManager в WorldEconomy.");
 
-            if (snapshot.AllGoods.Count == 0)
+            if (snapshot.Goods.Count == 0)
                 Debug.LogError("[AIDebug] Нет товаров! Проверь CityData.items.");
         }
     }

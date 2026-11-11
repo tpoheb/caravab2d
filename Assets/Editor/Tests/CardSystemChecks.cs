@@ -23,6 +23,8 @@ public static class CardSystemChecks
             CheckBotPopulation(objects);
             CheckTurnSequence(objects);
             CheckSessionStart(objects);
+            CheckDepartureClaims(objects);
+            CheckMarketParity(objects);
             CheckEncounterPhases(objects);
             Debug.Log("CARD_SYSTEM_CHECKS_PASSED");
         }
@@ -120,14 +122,41 @@ public static class CardSystemChecks
         var trader = root.AddComponent<AITrader>();
         var profile = Create<TraderProfile>(objects);
         profile.startGold = 100;
-        trader.Initialize(profile, city, economy);
-        economy.Buy(city, item.itemName, 1, trader);
-        Require(city.RuntimeData.items[0].stock == 4, "Сделка AI должна менять общий запас.");
-        int traderGold = trader.Gold, marketGold = city.RuntimeData.cityGold;
-        economy.Sell(city, item.itemName, 2, trader);
-        Require(trader.Gold == traderGold && trader.Inventory.GetAmount(item.itemName) == 1 &&
-            city.RuntimeData.cityGold == marketGold && city.RuntimeData.items[0].stock == 4,
-            "AI не может продать больше товара, чем везёт.");
+        trader.Initialize(profile, city);
+        economy.Buy(city, item, 1, trader);
+        Require(city.RuntimeData.items[0].stock == 4 && trader.Inventory.GetAmount(item) == 1,
+            "Сделка AI должна менять общий запас.");
+        Require(Mathf.Approximately(trader.GetAveragePurchasePrice(item), 10f),
+            "Средняя цена покупки бота равна цене партии на количество.");
+        var idle = CreateRoot(objects).AddComponent<AITrader>();
+        idle.Initialize(profile, city);
+        int traderGold = idle.Gold, marketGold = city.RuntimeData.cityGold;
+        economy.Sell(city, item, 2, idle);
+        Require(idle.Gold == traderGold && city.RuntimeData.cityGold == marketGold && city.RuntimeData.items[0].stock == 4,
+            "AI без груза ничего не продаёт.");
+
+        // Груз бота сохраняется по ID каталога; старые сохранения с названием товара читаются.
+        var catalog = Create<SaveGameCatalog>(objects);
+        catalog.Configure(new[] { new SaveGameCatalog.Entry { id = "market-item", asset = item },
+            new SaveGameCatalog.Entry { id = "market-profile", asset = profile } });
+        var savedTrader = trader.CaptureSave(catalog);
+        Require(savedTrader.goods.Count == 1 && savedTrader.goods[0].id == "market-item" && savedTrader.goods[0].quantity == 1,
+            "Груз бота сохраняется по ID каталога.");
+        Require(ReferenceEquals(GameSaveService.ResolveTraderItem(catalog, "market-item"), item) &&
+            ReferenceEquals(GameSaveService.ResolveTraderItem(catalog, item.itemName), item),
+            "Груз бота читается по ID каталога и по названию из старых сохранений.");
+        var twin = Create<Item>(objects);
+        twin.itemName = item.itemName;
+        var twins = Create<SaveGameCatalog>(objects);
+        twins.Configure(new[] { new SaveGameCatalog.Entry { id = "first", asset = item },
+            new SaveGameCatalog.Entry { id = "second", asset = twin } });
+        foreach (var (owner, id) in new[] { (catalog, "нет такого товара"), (twins, item.itemName) })
+        {
+            bool rejected = false;
+            try { GameSaveService.ResolveTraderItem(owner, id); }
+            catch (System.IO.InvalidDataException) { rejected = true; }
+            Require(rejected, "Неизвестное или неоднозначное название товара бота отклоняется: " + id);
+        }
         var stats = CreateStats(root, objects);
         var inventory = root.AddComponent<PlayerInventory>();
         Set(inventory, "playerStats", stats);
@@ -137,22 +166,26 @@ public static class CardSystemChecks
         Require(economy.GetCityData(city).items[0].stock == 3, "AI должен видеть сделку игрока.");
         Require(source.items[0].stock == 5 && source.cityGold == 100 && source.items[0].currentBuyPrice == 10,
             "Сделки не должны изменять исходный ассет.");
-        var snapshot = economy.TakeSnapshot();
-        Require(snapshot.Cities[0].GetStock(item.itemName) == 3,
-            "Снимок должен отражать общий runtime-рынок.");
+        var snapshot = economy.TakeSnapshot(new[] { trader });
+        int good = snapshot.IndexOf(item);
+        Require(good >= 0 && snapshot.Cities[0].GetStock(good) == 3 && snapshot.GetTrader(trader).GetAmount(good) == 1,
+            "Снимок должен отражать общий runtime-рынок и груз бота.");
         float snapshotBuyPrice = city.RuntimeData.items[0].currentBuyPrice;
         float snapshotSellPrice = city.RuntimeData.items[0].currentSellPrice;
         city.RuntimeData.items[0].stock = 0;
         city.RuntimeData.items[0].currentBuyPrice = 1000;
         city.RuntimeData.items[0].currentSellPrice = 1000;
         city.Paths.Add(CreateRoot(objects).AddComponent<PathCellInitializer>());
-        Require(snapshot.Cities[0].GetStock(item.itemName) == 3 &&
-            snapshot.Cities[0].GetPrice(item.itemName) == snapshotBuyPrice &&
-            snapshot.Cities[0].GetSellPrice(item.itemName) == snapshotSellPrice && snapshot.Cities[0].Paths.Count == 0,
-            "Снимок не должен меняться вместе с runtime-рынком и списком путей.");
+        trader.AddGold(100000);
+        Require(snapshot.Cities[0].GetStock(good) == 3 &&
+            snapshot.Cities[0].GetPrice(good) == snapshotBuyPrice &&
+            snapshot.Cities[0].GetSellPrice(good) == snapshotSellPrice && snapshot.Cities[0].Paths.Count == 0 &&
+            snapshot.GetTrader(trader).Gold == 90,
+            "Снимок не должен меняться вместе с runtime-рынком, списком путей и деньгами бота.");
         var planned = System.Threading.Tasks.Task.Run(() => trader.PlanTurn(snapshot)).GetAwaiter().GetResult();
-        Require(planned.SelectedPath == null && planned.BuyOrders.Count == 1,
-            "Планирование в фоне должно использовать прежний снимок, а не изменённый рынок.");
+        Require(planned.SelectedPath == null && !planned.Departs && planned.SellOrders.Count == 0 &&
+            planned.BuyOrders.Count == 1 && planned.BuyOrders[0].Amount == 1 && ReferenceEquals(planned.BuyOrders[0].Item, item),
+            "Планирование в фоне использует снимок: прежний рынок и деньги бота, а не изменённые.");
     }
 
     private static void CheckBotDifficulty(List<UnityEngine.Object> objects)
@@ -162,25 +195,53 @@ public static class CardSystemChecks
         var path = CreateRoot(objects).AddComponent<PathCellInitializer>();
         var trader = CreateRoot(objects).AddComponent<AITrader>();
         var profile = Create<TraderProfile>(objects); profile.startGold = 1000;
-        var prices = new Dictionary<string, float> { ["silk"] = 10 };
-        var stocks = new Dictionary<string, int> { ["silk"] = 100 };
-        var destinations = new List<City> { destination };
-        var lengths = new List<int> { 2 };
-        var city = new CitySnapshot(origin, prices, stocks, prices, new[] { path }, destinations, lengths);
-        destinations.Clear(); lengths.Clear();
-        var market = new CitySnapshot(destination, prices, stocks, new Dictionary<string, float> { ["silk"] = 20 });
-        var snapshot = new GameSnapshot(new[] { city, market }, Array.Empty<TraderSnapshot>(), new[] { "silk" }, 1);
+        // Нулевая волатильность: цена партии равна цене единицы, бюджеты сложностей видны напрямую.
+        GoodMarket Market(float buy, float sell, float volatility = 0f) =>
+            new GoodMarket(new PriceCurve(buy, 1, 1000, volatility), new PriceCurve(sell, 1, 1000, volatility), 100);
+        Dictionary<int, GoodMarket> One(GoodMarket market) => new Dictionary<int, GoodMarket> { [0] = market };
+        var goods = new[] { new GoodSnapshot(Create<Item>(objects), "silk") };
+        GameSnapshot Snapshot(CitySnapshot from, CitySnapshot to, int seed = 1) => new GameSnapshot(
+            new[] { from, to }, new[] { new TraderSnapshot(trader, from.City, 1000, false, null, null, null, seed) }, goods, 1);
+        var city = new CitySnapshot(origin, 100000, One(Market(10, 10)), new[] { path }, new[] { destination }, new[] { 2 });
+        var market = new CitySnapshot(destination, 100000, One(Market(10, 20)));
+        var snapshot = Snapshot(city, market);
         foreach (var difficulty in new[] { BotDifficulty.Easy, BotDifficulty.Normal, BotDifficulty.Hard })
         {
-            trader.Initialize(profile, origin, null, difficulty);
+            trader.Initialize(profile, origin, difficulty);
             var plan = System.Threading.Tasks.Task.Run(() => trader.PlanTurn(snapshot)).GetAwaiter().GetResult();
-            int expected = difficulty == BotDifficulty.Easy ? 8 : difficulty == BotDifficulty.Normal ? 15 : 30;
-            Require(plan.BuyOrders.Count == 1 && plan.BuyOrders[0].Amount == expected && plan.SelectedPath == path,
+            int budget = AiStrategy.BudgetPercent(difficulty) * 1000 / 100, expected = budget / 10;
+            Require(plan.BuyOrders.Count == 1 && plan.BuyOrders[0].Amount == expected && plan.BuyOrders[0].MaxCost == budget &&
+                plan.SelectedPath == path && plan.Departs,
                 $"Сложность {difficulty}: ожидалось {expected}, заявок {plan.BuyOrders.Count}, количество {(plan.BuyOrders.Count > 0 ? plan.BuyOrders[0].Amount : 0)}, путь совпадает {plan.SelectedPath == path}.");
         }
-        var noProfit = new GameSnapshot(new[] { city, new CitySnapshot(destination, prices, stocks, prices) },
-            Array.Empty<TraderSnapshot>(), new[] { "silk" }, 1);
+        var noProfit = Snapshot(city, new CitySnapshot(destination, 100000, One(Market(10, 10))));
         Require(trader.PlanTurn(noProfit).BuyOrders.Count == 0, "Сложный бот не закупается без ожидаемой прибыли.");
+
+        // Кривая цены: при росте 2% за единицу тот же бюджет даёт меньше единиц, как у игрока.
+        var rising = new CitySnapshot(origin, 100000, One(Market(10, 10, .02f)), new[] { path }, new[] { destination }, new[] { 2 });
+        var curved = trader.PlanTurn(Snapshot(rising, market));
+        Require(curved.BuyOrders.Count == 1 && curved.BuyOrders[0].Amount < 30 &&
+            MarketPricing.QuoteBuy(new PriceCurve(10, 1, 1000, .02f), curved.BuyOrders[0].Amount) <= 300,
+            "Сложный бот считает закупку по растущей цене и укладывается в бюджет.");
+
+        // Одно зерно — одинаковое решение; разные зёрна меняют выбор дороги.
+        var roads = new[] { path, CreateRoot(objects).AddComponent<PathCellInitializer>(), CreateRoot(objects).AddComponent<PathCellInitializer>() };
+        var varietyGoods = new[] { new GoodSnapshot(Create<Item>(objects), "a"), new GoodSnapshot(Create<Item>(objects), "b"),
+            new GoodSnapshot(Create<Item>(objects), "c") };
+        var variety = new CitySnapshot(origin, 100000,
+            new Dictionary<int, GoodMarket> { [0] = Market(10, 10), [1] = Market(10, 10), [2] = Market(10, 10) },
+            roads, new[] { destination, destination, destination }, new[] { 2, 2, 2 });
+        trader.Initialize(profile, origin, BotDifficulty.Normal);
+        TurnIntent PlanWithSeed(int seed) => trader.PlanTurn(new GameSnapshot(new[] { variety },
+            new[] { new TraderSnapshot(trader, origin, 1000, false, null, null, null, seed) }, varietyGoods, 1));
+        var first = PlanWithSeed(42);
+        var again = PlanWithSeed(42);
+        Require(first.SelectedPath == again.SelectedPath && first.BuyOrders.Count == 1 && again.BuyOrders.Count == 1 &&
+            first.BuyOrders[0].Item == again.BuyOrders[0].Item && first.BuyOrders[0].Amount == again.BuyOrders[0].Amount,
+            "Одно и то же зерно даёт одинаковый план бота.");
+        var seenRoads = new HashSet<PathCellInitializer>();
+        for (int seed = 0; seed < 30; seed++) seenRoads.Add(PlanWithSeed(seed).SelectedPath);
+        Require(seenRoads.Count > 1, "Зерно хода влияет на случайный выбор дороги.");
         Require(JsonUtility.FromJson<CaravanSaveData>("{}").botDifficulty == BotDifficulty.Normal,
             "Старое сохранение получает обычную сложность.");
         var emptyQueue = new TurnQueue(new List<ITrader>(), null);
@@ -279,6 +340,109 @@ public static class CardSystemChecks
         finally { flowSingleton.SetValue(null, previousFlow); }
     }
 
+    // Вариант А: за дорогу соревнуются только выезды, бот в пути едет всегда.
+    private static void CheckDepartureClaims(List<UnityEngine.Object> objects)
+    {
+        var root = CreateRoot(objects);
+        var city = root.AddComponent<City>();
+        var source = Create<CityData>(objects);
+        Set(city, "sourceData", source);
+        city.InitRuntimeData();
+        objects.Add(city.RuntimeData);
+        var road = CreateRoot(objects).AddComponent<PathCellInitializer>();
+        var other = CreateRoot(objects).AddComponent<PathCellInitializer>();
+        var first = new RouteTrader("first", road, departs: true);
+        var travelling = new RouteTrader("travelling", road, departs: false);
+        var late = new RouteTrader("late", road, departs: true);
+        var elsewhere = new RouteTrader("elsewhere", other, departs: true);
+        var queue = new TurnQueue(new List<ITrader> { first, travelling, late, elsewhere }, CreateEconomy(root, city));
+        Drain(queue.ProcessTurnCoroutine());
+        Require(first.MovedOn == road && travelling.MovedOn == road,
+            "Бот в пути продолжает движение, даже если на его дорогу выезжает другой.");
+        Require(late.Moved && late.MovedOn == null, "Второй выезд на ту же дорогу в этом ходу блокируется.");
+        Require(elsewhere.MovedOn == other, "Выезд на другую дорогу не блокируется.");
+    }
+
+    // Одинаковая партия стоит игроку без торга и карт и боту одинаково: общая ценовая кривая MarketPricing.
+    private static void CheckMarketParity(List<UnityEngine.Object> objects)
+    {
+        var modifiers = typeof(TradeCardModifiers).GetField("<Instance>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic);
+        var previousModifiers = modifiers.GetValue(null);
+        try
+        {
+            modifiers.SetValue(null, null);
+            var item = Create<Item>(objects);
+            item.itemName = "Товар паритета";
+            item.weight = 1;
+            CityData.CityItem Row() => new CityData.CityItem { item = item, stock = 100, baseBuyPrice = 10, currentBuyPrice = 10,
+                baseSellPrice = 10, currentSellPrice = 10, minBuyPrice = 1, maxBuyPrice = 1000, minSellPrice = 1,
+                maxSellPrice = 1000, volatility = .02f };
+            var playerMarket = Create<CityData>(objects);
+            playerMarket.cityGold = 100000;
+            var playerRow = Row();
+            playerMarket.items.Add(playerRow);
+
+            var root = CreateRoot(objects);
+            var source = Create<CityData>(objects);
+            source.cityGold = 100000;
+            source.items.Add(Row());
+            var city = root.AddComponent<City>();
+            Set(city, "sourceData", source);
+            city.InitRuntimeData();
+            objects.Add(city.RuntimeData);
+            var economy = CreateEconomy(root, city);
+            var botRow = city.RuntimeData.items[0];
+
+            var stats = CreateStats(root, objects);
+            stats.ModifyBargain(-stats.Bargain);
+            stats.ModifyCapacity(1000);
+            var inventory = root.AddComponent<PlayerInventory>();
+            Set(inventory, "playerStats", stats);
+            inventory.Money = 100000;
+            var profile = Create<TraderProfile>(objects);
+            profile.startGold = 100000;
+            var trader = CreateRoot(objects).AddComponent<AITrader>();
+            trader.Initialize(profile, city);
+
+            Require(TradeTransactionHandler.ProcessBuyTransaction(playerRow, 30, playerMarket, inventory, stats, out int playerCost),
+                "Игрок покупает партию.");
+            int gold = trader.Gold;
+            economy.Buy(city, item, 30, trader);
+            Require(gold - trader.Gold == playerCost && playerCost > 300 && trader.Inventory.GetAmount(item) == 30 &&
+                botRow.stock == playerRow.stock && botRow.currentBuyPrice == playerRow.currentBuyPrice &&
+                botRow.currentSellPrice == playerRow.currentSellPrice,
+                $"Партия из 30 единиц стоит игроку и боту одинаково и дорожает с каждой единицей: игрок {playerCost}, бот {gold - trader.Gold}.");
+            Require(Mathf.Approximately(trader.GetAveragePurchasePrice(item), playerCost / 30f),
+                "Средняя цена покупки бота равна стоимости партии на количество.");
+
+            Require(TradeTransactionHandler.ProcessSellTransaction(playerRow, 30, playerMarket, inventory, stats, out int playerRevenue),
+                "Игрок продаёт партию.");
+            gold = trader.Gold;
+            economy.Sell(city, item, 100, trader);
+            Require(trader.Gold - gold == playerRevenue && trader.Inventory.GetAmount(item) == 0 &&
+                botRow.stock == playerRow.stock && botRow.currentSellPrice == playerRow.currentSellPrice,
+                $"Продажа партии приносит игроку и боту одинаково, бот продаёт не больше груза: игрок {playerRevenue}, бот {trader.Gold - gold}.");
+
+            var poor = Create<TraderProfile>(objects);
+            poor.startGold = MarketPricing.QuoteBuy(MarketPricing.BuyCurve(botRow), 5);
+            var small = CreateRoot(objects).AddComponent<AITrader>();
+            small.Initialize(poor, city);
+            economy.Buy(city, item, 30, small);
+            Require(small.Inventory.GetAmount(item) == 5 && small.Gold == 0, "При нехватке денег бот покупает столько, сколько может.");
+            var limited = CreateRoot(objects).AddComponent<AITrader>();
+            limited.Initialize(profile, city);
+            int limit = MarketPricing.QuoteBuy(MarketPricing.BuyCurve(botRow), 4);
+            economy.Buy(city, item, 30, limited, limit);
+            Require(limited.Inventory.GetAmount(item) == 4 && profile.startGold - limited.Gold == limit,
+                "Бот не тратит больше бюджета из заявки, даже если цена выросла после снимка.");
+            city.RuntimeData.cityGold = MarketPricing.QuoteSell(MarketPricing.SellCurve(botRow), 2);
+            economy.Sell(city, item, 5, small);
+            Require(small.Inventory.GetAmount(item) == 3 && city.RuntimeData.cityGold == 0,
+                "Бот продаёт столько, сколько город может оплатить.");
+        }
+        finally { modifiers.SetValue(null, previousModifiers); }
+    }
+
     private static void CheckTurnSequence(List<UnityEngine.Object> objects)
     {
         var root = CreateRoot(objects);
@@ -335,7 +499,7 @@ public static class CardSystemChecks
                 "Выход на первую клетку нового пути должен продолжать тот же ход с городом.");
 
             var trader = root.AddComponent<AITrader>();
-            trader.Initialize(Create<TraderProfile>(objects), city, economy);
+            trader.Initialize(Create<TraderProfile>(objects), city);
             var aiController = (PathController)typeof(AITrader).GetField("_pathController",
                 BindingFlags.NonPublic | BindingFlags.Instance).GetValue(trader);
             aiController.SetTokenObject(CreateRoot(objects));
@@ -649,6 +813,37 @@ public static class CardSystemChecks
             }
             else if (current.Current is IEnumerator nested) stack.Push(nested);
             else System.Threading.Thread.Sleep(1);
+        }
+    }
+
+    // Торговец с заранее заданной дорогой: выезжает из города или уже едет по ней.
+    private sealed class RouteTrader : ITrader
+    {
+        private readonly PathCellInitializer _road;
+        private readonly bool _departs;
+        public bool Moved { get; private set; }
+        public PathCellInitializer MovedOn { get; private set; }
+        public string DisplayName { get; }
+        public int Initiative => 0;
+        public int Gold => 0;
+        public City CurrentCity => null;
+        public event Action<ITrader, City> OnArrivedAtCity { add { } remove { } }
+        public event Action<ITrader, PathCellInitializer> OnPathBlocked { add { } remove { } }
+
+        public RouteTrader(string name, PathCellInitializer road, bool departs)
+        {
+            DisplayName = name;
+            _road = road;
+            _departs = departs;
+        }
+        public TurnIntent PlanTurn(GameSnapshot snapshot) =>
+            new TurnIntent { Trader = this, SelectedPath = _road, Departs = _departs };
+        public void ExecuteTrade(TurnIntent intent, WorldEconomy economy) { }
+        public IEnumerator ExecuteMovement(TurnIntent intent)
+        {
+            Moved = true;
+            MovedOn = intent.SelectedPath;
+            yield break;
         }
     }
 

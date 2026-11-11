@@ -37,6 +37,7 @@ using UnityEngine;
     public int saleBonus;
     public List<MarketSave> markets = new List<MarketSave>();
     public List<TraderSave> traders = new List<TraderSave>();
+    // economyTurn устарел: номер хода снимка берётся из очереди ИИ (aiTurn); поле читается старыми версиями.
     public int aiTurn, economyTurn;
     // Ноль соответствует обычной сложности и сохраняет поведение старых партий.
     public BotDifficulty botDifficulty;

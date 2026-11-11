@@ -146,10 +146,11 @@ public bool AdvanceToken();
 | `ITrader.PlanTurn(snapshot)` | План без изменения мира и Unity API |
 | `ITrader.ExecuteTrade(intent, economy)` | Торговля при нахождении в городе |
 | `ITrader.ExecuteMovement(intent)` | Корутина одного шага |
-| `PathClaims.TryClaim(path)` | Первый ИИ в очереди занимает путь на цикл |
+| `PathClaims.TryClaim(path)` | Выезд на дорогу: за ход выезжает один торговец, первый в очереди; едущие не блокируются |
 | `WorldEconomy.GetCityData(city)` | Текущий `City.RuntimeData`, без подмены исходным ассетом |
-| `WorldEconomy.TakeSnapshot()` | Копии цен, запасов и доступных путей городов из `CityManager.AllCities` |
-| `WorldEconomy.Buy()` / `Sell()` | AI-сделки на общем runtime-рынке |
+| `WorldEconomy.TakeSnapshot(traders, turn, seed)` | Копии ценовых кривых, запасов и путей городов из `CityManager.AllCities` и состояние ботов (`TraderSnapshot`) |
+| `WorldEconomy.Buy()` / `Sell()` | AI-сделки на общем runtime-рынке по кривой `MarketPricing`, с частичным исполнением |
+| `MarketPricing` (`Scripts/Trade/`) | Общая ценовая кривая игрока и ИИ: стоимость партии, наибольшая доступная партия, сдвиг цен после сделки |
 
 Планирование ИИ параллельное; торговля и движение последовательны в порядке списка. `Initiative` сохранена в данных, но не определяет очередь. ИИ не получают дорожные карты.
 

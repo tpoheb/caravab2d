@@ -12,6 +12,12 @@ public class TurnIntent
     /// <summary>Путь по которому торговец хочет двинуться из текущего города.</summary>
     public PathCellInitializer SelectedPath { get; set; }
 
+    /// <summary>
+    /// Торговец выезжает из города на SelectedPath. За дорогу соревнуются только выезды:
+    /// кто уже едет по маршруту, продолжает движение всегда.
+    /// </summary>
+    public bool Departs { get; set; }
+
     /// <summary>Список товаров для покупки в текущем городе.</summary>
     public List<TradeOrder> BuyOrders { get; set; } = new List<TradeOrder>();
 
@@ -22,6 +28,13 @@ public class TurnIntent
 /// <summary>Одна торговая заявка: товар и количество.</summary>
 public class TradeOrder
 {
-    public string GoodId  { get; set; }
-    public int    Amount  { get; set; }
+    /// <summary>Товар — ссылка-идентификатор из снимка; заявка исполняется на главном потоке.</summary>
+    public Item Item   { get; set; }
+    public int  Amount { get; set; }
+
+    /// <summary>
+    /// Предел трат на покупку (бюджет сложности бота); 0 — без предела.
+    /// Если другой торговец поднял цену после снимка, бот купит меньше, но не выйдет за бюджет.
+    /// </summary>
+    public int MaxCost { get; set; }
 }

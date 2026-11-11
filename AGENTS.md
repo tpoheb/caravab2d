@@ -55,11 +55,13 @@ This file provides guidance to agents working in this repository. Technical docu
 - TurnQueue preserves participant/profile order. Initiative fields remain but do not affect ordering. AI trade and movement execute sequentially; player awaits `AITurnManager.ProcessAITurnAndWait()`.
 - AI moves by road cells, enters cities for free before the next planning phase, and does not resolve event/battle cards.
 - All AI plan against one copied [GameSnapshot](Assets/Scripts/AI/GameSnapshot.cs) via Task.Run. Planning must not mutate the world or call UnityEngine API. Snapshot City/path references are identifiers, not objects to inspect from worker threads.
-- Snapshot prices, stocks and path lists are copied. AiStrategy uses snapshot market data, System.Random and System.Math; queue does not mutate trader state while plans run.
+- Snapshot price curves, stocks, city gold, path lists and per-bot `TraderSnapshot` (gold, city, path, cargo, average prices, seed) are copied on the main thread. AiStrategy reads only the snapshot, never the live AITrader, and uses System.Math plus `System.Random` seeded from the snapshot (TurnQueue draws the turn seed from UnityEngine.Random, so AI decisions replay after loading). Goods are indexed in the snapshot; orders carry the `Item` reference for main-thread execution.
+- Path rule: only departures compete — at most one trader leaves onto a road per turn (first in queue); traders already en route always move.
+- AI cargo is keyed by `Item` and saved by catalog id; legacy saves with item names resolve through `GameSaveService.ResolveTraderItem`.
 - WorldEconomy and TradeSystem use the same `City.RuntimeData`, initialized by CityManager. Never substitute source CityData assets as mutable markets.
 - `CityManager.allCities` is the only scene city list; TradeSystem and WorldEconomy reference CityManager instead of keeping their own lists. Add new cities there only.
 - Player characteristics: `PlayerStatsConfig` (ScriptableObject, start values only) and `PlayerStats` (scene component on `Managers`, per-session state initialized in `Awake`). Never store session state in ScriptableObjects; systems reference the component, saves store the config asset id.
-- Shared markets do not imply identical player/AI transaction-cost formulas; these remain separate.
+- Player and AI share one price curve: `MarketPricing` (per-unit price steps, batch quotes, max affordable batch, post-trade price shift). The player adds bargain and card modifiers on top; AI buys/sells partially when gold, stock or city funds are short.
 
 ## Gotchas
 

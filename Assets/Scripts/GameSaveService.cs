@@ -135,12 +135,31 @@ public static class GameSaveService
                     throw new InvalidDataException("Некорректный рынок.");
         }
         foreach (var trader in data.traders)
-        { RequireAsset<TraderProfile>(catalog, trader.profile); Resolve<City>(trader.city); ValidateRoute(trader.route); }
+        {
+            RequireAsset<TraderProfile>(catalog, trader.profile); Resolve<City>(trader.city); ValidateRoute(trader.route);
+            foreach (var good in trader.goods)
+            {
+                if (good.quantity < 0 || !Finite(good.averagePrice)) throw new InvalidDataException("Некорректный груз каравана ИИ.");
+                if (good.quantity > 0) ResolveTraderItem(catalog, good.id);
+            }
+        }
         if (AITurnManager.Instance != null && !AITurnManager.Instance.MatchesSave(data, catalog))
             throw new InvalidDataException("Состав караванов ИИ изменился.");
         if (Find<StorySystem.StoryManager>() != null && !Find<StorySystem.StoryManager>().MatchesSave(data.story))
             throw new InvalidDataException("История сохранения несовместима с этой версией.");
     }
+    /// <summary>
+    /// Товар каравана ИИ по ID каталога. Старые сохранения хранили название товара:
+    /// оно принимается, только если в каталоге ровно один товар с таким названием.
+    /// </summary>
+    public static Item ResolveTraderItem(SaveGameCatalog catalog, string id)
+    {
+        if (catalog.TryGet<Item>(id, out var item)) return item;
+        var named = catalog.All<Item>().Where(candidate => candidate.itemName == id).Take(2).ToList();
+        if (named.Count == 1) return named[0];
+        throw new InvalidDataException("Неизвестный товар каравана ИИ: " + id);
+    }
+
     private static void RequireAsset<T>(SaveGameCatalog catalog, string id) where T : class
     { if (catalog.Get<T>(id) == null) throw new InvalidDataException("Пустая ссылка на ассет."); }
     private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);

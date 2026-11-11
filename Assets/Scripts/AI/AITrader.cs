@@ -8,6 +8,7 @@ using UnityEngine;
 ///   - В городе: выбирает путь, торгует
 ///   - В пути: делает один шаг за ход
 ///   - Последняя клетка: в следующем ходе входит в город, торгует и выходит на новый путь
+/// Планирование идёт в фоне только по снимку (TraderSnapshot); груз и деньги меняются на главном потоке.
 /// </summary>
 public partial class AITrader : MonoBehaviour, ITrader
 {
@@ -18,9 +19,8 @@ public partial class AITrader : MonoBehaviour, ITrader
     public City      CurrentCity { get; private set; }
     public Inventory Inventory   { get; } = new Inventory();
 
-    // Средние цены покупки — для принятия решения о продаже
-    private readonly Dictionary<string, float> _avgPurchasePrices
-        = new Dictionary<string, float>();
+    // Средняя цена покупки единицы груза — для решения о продаже.
+    private readonly Dictionary<Item, float> _avgPurchasePrices = new Dictionary<Item, float>();
 
     public event Action<ITrader, City>                OnArrivedAtCity;
     public event Action<ITrader, PathCellInitializer> OnPathBlocked;
@@ -37,11 +37,15 @@ public partial class AITrader : MonoBehaviour, ITrader
     // Путь выбранный в городе — сохраняем до момента движения
     private PathCellInitializer _chosenPath;
 
+    /// <summary>Бот едет по маршруту и в этом ходу не торгует.</summary>
+    public bool IsOnPath => _state == TraderState.OnPath;
+    public PathCellInitializer ChosenPath => _chosenPath;
+
     // ------------------------------------------------------------------
     // Инициализация
     // ------------------------------------------------------------------
 
-    public void Initialize(TraderProfile profile, City startCity, WorldEconomy economy,
+    public void Initialize(TraderProfile profile, City startCity,
         BotDifficulty difficulty = BotDifficulty.Normal, int number = 0)
     {
         _profile        = profile;
@@ -50,7 +54,7 @@ public partial class AITrader : MonoBehaviour, ITrader
         Gold            = profile.startGold;
         CurrentCity     = startCity;
         _state          = TraderState.InCity;
-        _strategy       = new AiStrategy(profile, economy, difficulty);
+        _strategy       = new AiStrategy(difficulty);
 
         _pathController = GetComponent<PathController>();
         if (_pathController == null)
@@ -72,26 +76,22 @@ public partial class AITrader : MonoBehaviour, ITrader
         if (_state == TraderState.OnPath && _pathController.IsReadyToArrive)
             ArriveAtDestination(_pathController.CurrentPath);
     }
+
+    /// <summary>
+    /// Фоновое планирование: читает только снимок своего торговца, а не поля этого объекта.
+    /// Случайность берётся из зерна снимка, поэтому решения воспроизводимы после загрузки.
+    /// </summary>
     public TurnIntent PlanTurn(GameSnapshot snapshot)
     {
-        var intent = new TurnIntent { Trader = this };
+        var self = snapshot.GetTrader(this);
+        if (self == null) return new TurnIntent { Trader = this };
 
-        if (_state == TraderState.InCity)
-        {
-            // В городе: выбираем путь через стратегию
-            var fullIntent   = _strategy.Evaluate(snapshot, this);
-            intent.SelectedPath = fullIntent.SelectedPath;
-            intent.BuyOrders    = fullIntent.BuyOrders;
-            intent.SellOrders   = fullIntent.SellOrders;
+        // На пути: просто продолжаем идти, торговли нет.
+        if (self.OnPath) return new TurnIntent { Trader = this, SelectedPath = self.ChosenPath };
 
-            // Путь фиксируется при исполнении, после проверки занятости.
-        }
-        else
-        {
-            // На пути: просто продолжаем идти, торговли нет
-            intent.SelectedPath = _chosenPath;
-        }
-
+        // В городе: товар и путь выбирает стратегия. Путь фиксируется при исполнении, после проверки выезда.
+        var intent = _strategy.Evaluate(snapshot, self, new System.Random(self.Seed));
+        intent.Departs = intent.SelectedPath != null;
         return intent;
     }
 
@@ -105,10 +105,10 @@ public partial class AITrader : MonoBehaviour, ITrader
         if (_state != TraderState.InCity) return;
 
         foreach (var order in intent.SellOrders)
-            economy.Sell(CurrentCity, order.GoodId, order.Amount, this);
+            economy.Sell(CurrentCity, order.Item, order.Amount, this);
 
         foreach (var order in intent.BuyOrders)
-            economy.Buy(CurrentCity, order.GoodId, order.Amount, this);
+            economy.Buy(CurrentCity, order.Item, order.Amount, this, order.MaxCost > 0 ? order.MaxCost : int.MaxValue);
     }
 
     // ------------------------------------------------------------------
@@ -178,26 +178,31 @@ public partial class AITrader : MonoBehaviour, ITrader
     }
 
     // ------------------------------------------------------------------
-    // Экономика
+    // Экономика (только главный поток: вызывает WorldEconomy)
     // ------------------------------------------------------------------
 
     public void AddGold(int amount)   => Gold += amount;
     public void SpendGold(int amount) => Gold  = Mathf.Max(0, Gold - amount);
 
-    /// <summary>Средняя цена покупки товара — для решения о продаже.</summary>
-    public float GetAveragePurchasePrice(string goodId) =>
-        _avgPurchasePrices.TryGetValue(goodId, out var p) ? p : 0f;
+    /// <summary>Средняя цена покупки единицы товара — для решения о продаже.</summary>
+    public float GetAveragePurchasePrice(Item item) =>
+        item != null && _avgPurchasePrices.TryGetValue(item, out var price) ? price : 0f;
 
-    /// <summary>Обновить среднюю цену после покупки batch товаров.</summary>
-    public void RecordPurchase(string goodId, int amount, float totalCost)
+    /// <summary>Покупка партии: средняя цена пересчитывается по грузу до добавления новой партии.</summary>
+    public void AddPurchase(Item item, int amount, int totalCost)
     {
-        int   held       = Inventory.GetAmount(goodId);
-        float currentAvg = GetAveragePurchasePrice(goodId);
-        float prevTotal  = currentAvg * held;
-        int   newTotal   = held + amount;
+        if (item == null || amount <= 0) return;
+        int held = Inventory.GetAmount(item);
+        float previousTotal = GetAveragePurchasePrice(item) * held;
+        Inventory.Add(item, amount);
+        _avgPurchasePrices[item] = (previousTotal + totalCost) / (held + amount);
+    }
 
-        _avgPurchasePrices[goodId] = newTotal > 0
-            ? (prevTotal + totalCost) / newTotal
-            : 0f;
+    /// <summary>Снимает проданный груз; когда товар закончился, его средняя цена забывается.</summary>
+    public bool RemoveGoods(Item item, int amount)
+    {
+        if (!Inventory.Remove(item, amount)) return false;
+        if (!Inventory.Has(item)) _avgPurchasePrices.Remove(item);
+        return true;
     }
 }

@@ -101,14 +101,8 @@ public class PlayerTraderAdapter : MonoBehaviour, ITrader
         return _pendingIntent;
     }
 
-    public void ExecuteTrade(TurnIntent intent, WorldEconomy economy)
-    {
-        foreach (var order in intent.SellOrders)
-            economy.Sell(CurrentCity, order.GoodId, order.Amount, this);
-
-        foreach (var order in intent.BuyOrders)
-            economy.Buy(CurrentCity, order.GoodId, order.Amount, this);
-    }
+    // Сделки игрока выполняет TradeSystem; адаптер не входит в очередь ИИ и общий рынок не меняет.
+    public void ExecuteTrade(TurnIntent intent, WorldEconomy economy) { }
 
     /// <summary>
     /// Движение игрока делает существующий PlayerToken.

@@ -4,6 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Экономика мира для ИИ-торговцев.
 /// Города и их runtime-рынки берутся из CityManager — единственного списка городов сцены.
+/// Сделки ботов идут по той же ценовой кривой, что у игрока (MarketPricing), без торга и карт.
 /// Размести на том же GameObject что AITurnManager.
 /// </summary>
 public partial class WorldEconomy : MonoBehaviour
@@ -11,8 +12,6 @@ public partial class WorldEconomy : MonoBehaviour
     [Header("Города")]
     [Tooltip("Единственный список городов сцены; рынки — их RuntimeData")]
     [SerializeField] private CityManager cityManager;
-
-    private int _turnNumber;
 
     private IReadOnlyList<City> Cities =>
         cityManager != null && cityManager.AllCities != null ? cityManager.AllCities : System.Array.Empty<City>();
@@ -32,138 +31,96 @@ public partial class WorldEconomy : MonoBehaviour
     // ------------------------------------------------------------------
 
     /// <summary>
-    /// ИИ покупает товар. Цена меняется по тем же правилам что для игрока.
-    /// Деньги списываются/начисляются напрямую через AITrader.
+    /// ИИ покупает товар. Цена каждой следующей единицы растёт, как у игрока.
+    /// Если денег, запаса или предела трат (spendLimit, бюджет сложности) не хватает на всю заявку,
+    /// бот покупает столько, сколько может.
     /// </summary>
-    public void Buy(City city, string itemName, int amount, ITrader trader)
+    public void Buy(City city, Item item, int amount, AITrader trader, int spendLimit = int.MaxValue)
     {
-        if (amount <= 0) return;
+        if (amount <= 0 || item == null || trader == null) return;
         var cityData = GetCityData(city);
         if (cityData == null) return;
 
-        var cityItem = FindItem(cityData, itemName);
+        var cityItem = FindItem(cityData, item);
         if (cityItem == null)
         {
-            Debug.LogWarning($"[WorldEconomy] '{itemName}' не найден в {city.CityName}");
+            Debug.LogWarning($"[WorldEconomy] '{item.itemName}' не найден в {city.CityName}");
             return;
         }
 
-        // Проверки
-        int totalCost = Mathf.RoundToInt(cityItem.currentBuyPrice * amount);
-        if (trader.Gold < totalCost)
+        var curve = MarketPricing.BuyCurve(cityItem);
+        int quantity = MarketPricing.MaxBuyQuantity(curve, Mathf.Min(trader.Gold, spendLimit), Mathf.Min(amount, cityItem.stock));
+        if (quantity <= 0)
         {
-            Debug.Log($"[WorldEconomy] {trader.DisplayName}: не хватает золота для покупки {itemName}");
-            return;
-        }
-        if (cityItem.stock < amount)
-        {
-            Debug.Log($"[WorldEconomy] {trader.DisplayName}: не хватает запаса {itemName} в {city.CityName}");
+            Debug.Log($"[WorldEconomy] {trader.DisplayName}: не хватает золота или запаса для покупки {item.itemName}");
             return;
         }
 
-        // Применяем сделку напрямую — без PlayerInventory
-        if (trader is AITrader ai)
-            ai.SpendGold(totalCost);
-
+        int totalCost = MarketPricing.QuoteBuy(curve, quantity);
+        trader.SpendGold(totalCost);
         cityData.cityGold += totalCost;
-        cityItem.stock    -= amount;
-
-        // Сдвигаем цены вверх (как в ExecuteBuyTransaction)
-        for (int i = 0; i < amount; i++)
-        {
-            cityItem.currentBuyPrice  = Mathf.Min(cityItem.maxBuyPrice,
-                cityItem.currentBuyPrice  * (1f + cityItem.volatility));
-            cityItem.currentSellPrice = Mathf.Min(cityItem.maxSellPrice,
-                cityItem.currentSellPrice * (1f + cityItem.volatility));
-        }
-
-        cityItem.UpdateDemand();
-
-        // Добавляем в инвентарь ИИ и записываем среднюю цену
-        if (trader is AITrader aiTrader)
-        {
-            aiTrader.Inventory.Add(itemName, amount);
-            aiTrader.RecordPurchase(itemName, amount, totalCost);
-        }
+        cityItem.stock    -= quantity;
+        MarketPricing.ApplyPurchase(cityItem, quantity);
+        trader.AddPurchase(item, quantity, totalCost);
 
         AIDebugLog.RecordTrade(
             traderName: trader.DisplayName,
             kind:       AIDebugLog.TradeType.Buy,
-            itemName:   itemName,
-            amount:     amount,
+            itemName:   item.itemName,
+            amount:     quantity,
             totalCost:  totalCost,
             cityName:   city.CityName
         );
 
-
-        Debug.Log($"[WorldEconomy] {trader.DisplayName} купил {amount}x {itemName} " +
+        Debug.Log($"[WorldEconomy] {trader.DisplayName} купил {quantity}x {item.itemName} " +
                   $"в {city.CityName} за {totalCost}g");
     }
 
     /// <summary>
-    /// ИИ продаёт товар. Цена падает по тем же правилам что для игрока.
+    /// ИИ продаёт товар. Цена каждой следующей единицы падает, как у игрока.
+    /// Продаётся не больше груза и не больше, чем город может оплатить.
     /// </summary>
-    public void Sell(City city, string itemName, int amount, ITrader trader)
+    public void Sell(City city, Item item, int amount, AITrader trader)
     {
-        if (amount <= 0) return;
+        if (amount <= 0 || item == null || trader == null) return;
         var cityData = GetCityData(city);
         if (cityData == null) return;
 
-        var cityItem = FindItem(cityData, itemName);
+        var cityItem = FindItem(cityData, item);
         if (cityItem == null)
         {
-            Debug.LogWarning($"[WorldEconomy] '{itemName}' не найден в {city.CityName}");
+            Debug.LogWarning($"[WorldEconomy] '{item.itemName}' не найден в {city.CityName}");
             return;
         }
 
-        int totalValue = Mathf.RoundToInt(cityItem.currentSellPrice * amount);
-
-        // Кастуем сразу — все операции с инвентарём через AITrader
-        if (!(trader is AITrader aiTrader))
+        var curve = MarketPricing.SellCurve(cityItem);
+        int quantity = MarketPricing.MaxSellQuantity(curve, cityData.cityGold,
+            Mathf.Min(amount, trader.Inventory.GetAmount(item)));
+        if (quantity <= 0)
         {
-            Debug.LogWarning($"[WorldEconomy] Sell: {trader.DisplayName} не является AITrader");
+            Debug.Log($"[WorldEconomy] {trader.DisplayName}: нет {item.itemName} для продажи " +
+                      $"или {city.CityName} не может выкупить");
             return;
         }
 
-        // Проверки
-        if (cityData.cityGold < totalValue)
-        {
-            Debug.Log($"[WorldEconomy] {city.CityName} не может выкупить {itemName} — нет золота");
-            return;
-        }
-        // Сначала снимаем товар: деньги начисляются только за реально проданное количество.
-        if (!aiTrader.Inventory.Remove(itemName, amount))
-        {
-            Debug.Log($"[WorldEconomy] {trader.DisplayName}: недостаточно {itemName} для продажи");
-            return;
-        }
-
-        aiTrader.AddGold(totalValue);
-
+        // Сначала снимаем груз: деньги начисляются только за реально проданное.
+        int totalValue = MarketPricing.QuoteSell(curve, quantity);
+        if (!trader.RemoveGoods(item, quantity)) return;
+        trader.AddGold(totalValue);
         cityData.cityGold -= totalValue;
-        cityItem.stock    += amount;
-
-        // Сдвигаем цены вниз (как в ExecuteSellTransaction)
-        for (int i = 0; i < amount; i++)
-        {
-            cityItem.currentBuyPrice  = Mathf.Max(cityItem.minBuyPrice,
-                cityItem.currentBuyPrice  * (1f - cityItem.volatility));
-            cityItem.currentSellPrice = Mathf.Max(cityItem.minSellPrice,
-                cityItem.currentSellPrice * (1f - cityItem.volatility));
-        }
-
-        cityItem.UpdateDemand();
+        cityItem.stock    += quantity;
+        MarketPricing.ApplySale(cityItem, quantity);
 
         AIDebugLog.RecordTrade(
-            traderName: aiTrader.DisplayName,
+            traderName: trader.DisplayName,
             kind:       AIDebugLog.TradeType.Sell,
-            itemName:   itemName,
-            amount:     amount,
+            itemName:   item.itemName,
+            amount:     quantity,
             totalCost:  totalValue,
             cityName:   city.CityName
             );
 
-        Debug.Log($"[WorldEconomy] {trader.DisplayName} продал {amount}x {itemName} " +
+        Debug.Log($"[WorldEconomy] {trader.DisplayName} продал {quantity}x {item.itemName} " +
                   $"в {city.CityName} за {totalValue}g");
     }
 
@@ -172,35 +129,38 @@ public partial class WorldEconomy : MonoBehaviour
     // ------------------------------------------------------------------
 
     /// <summary>
-    /// Снимок текущих цен и запасов по всем городам.
-    /// ИИ использует currentBuyPrice для оценки арбитража.
+    /// Копия рынков, путей и состояния ботов для фонового планирования. Вызывается на главном потоке.
+    /// seed — общее зерно хода (его берёт TurnQueue из UnityEngine.Random); у каждого бота своё производное.
+    /// Снимок не меняет мир и не расходует случайные числа.
     /// </summary>
-    public GameSnapshot TakeSnapshot()
+    public GameSnapshot TakeSnapshot(IReadOnlyList<AITrader> traders = null, int turnNumber = 0, int seed = 0)
     {
-        _turnNumber++;
-        var citySnapshots = new List<CitySnapshot>();
+        var goods = new List<GoodSnapshot>();
+        var goodIndex = new Dictionary<Item, int>();
+        int IndexOf(Item item)
+        {
+            if (!goodIndex.TryGetValue(item, out int index))
+            {
+                index = goods.Count;
+                goodIndex[item] = index;
+                goods.Add(new GoodSnapshot(item, item.itemName));
+            }
+            return index;
+        }
 
+        var citySnapshots = new List<CitySnapshot>();
         foreach (var city in Cities)
         {
             if (city == null) continue;
-
-            var prices = new Dictionary<string, float>();
-            var sellPrices = new Dictionary<string, float>();
-            var stocks = new Dictionary<string, int>();
-
-            foreach (var cityItem in GetCityData(city)?.items ?? new List<CityData.CityItem>())
-            {
-                if (cityItem?.item == null) continue;
-                string id = cityItem.item.itemName;
-
-                // ИИ видит buyPrice (сколько стоит купить здесь)
-                // и sellPrice (сколько заплатят если продать здесь)
-                // Для арбитража: покупаем там где buyPrice низкий,
-                //                продаём там где sellPrice высокий
-                prices[id] = cityItem.currentBuyPrice;
-                sellPrices[id] = cityItem.currentSellPrice;
-                stocks[id] = cityItem.stock;
-            }
+            var data = GetCityData(city);
+            var markets = new Dictionary<int, GoodMarket>();
+            if (data != null && data.items != null)
+                foreach (var cityItem in data.items)
+                {
+                    if (cityItem?.item == null) continue;
+                    markets[IndexOf(cityItem.item)] = new GoodMarket(
+                        MarketPricing.BuyCurve(cityItem), MarketPricing.SellCurve(cityItem), cityItem.stock);
+                }
 
             // Свойства Unity читаем только здесь, на главном потоке.
             var destinations = new List<City>();
@@ -210,27 +170,34 @@ public partial class WorldEconomy : MonoBehaviour
                 destinations.Add(path != null ? path.FinishCity : null);
                 lengths.Add(path != null ? path.CellCount : 1);
             }
-            citySnapshots.Add(new CitySnapshot(city, prices, stocks, sellPrices, city.Paths, destinations, lengths));
+            citySnapshots.Add(new CitySnapshot(city, data != null ? data.cityGold : 0, markets,
+                city.Paths, destinations, lengths));
         }
 
-        return new GameSnapshot(
-            cities:     citySnapshots,
-            traders:    new List<TraderSnapshot>(),
-            allGoods:   GetAllItemNames(),
-            turnNumber: _turnNumber
-        );
+        var traderSnapshots = new List<TraderSnapshot>();
+        if (traders != null)
+            for (int i = 0; i < traders.Count; i++)
+            {
+                var trader = traders[i];
+                if (trader == null) continue;
+                var holdings = new Dictionary<int, int>();
+                var averages = new Dictionary<int, float>();
+                foreach (var entry in trader.Inventory.GetAll())
+                {
+                    if (entry.Key == null || entry.Value <= 0) continue;
+                    int good = IndexOf(entry.Key);
+                    holdings[good] = entry.Value;
+                    averages[good] = trader.GetAveragePurchasePrice(entry.Key);
+                }
+                traderSnapshots.Add(new TraderSnapshot(trader, trader.CurrentCity, trader.Gold,
+                    trader.IsOnPath, trader.ChosenPath, holdings, averages, TraderSeed(seed, i)));
+            }
+
+        return new GameSnapshot(citySnapshots, traderSnapshots, goods, turnNumber);
     }
 
-    /// <summary>
-    /// Цена продажи в городе — используется AiStrategy для поиска лучшего рынка сбыта.
-    /// </summary>
-    public float GetSellPrice(City city, string itemName)
-    {
-        var cityData = GetCityData(city);
-        if (cityData == null) return 0f;
-        var item = FindItem(cityData, itemName);
-        return item?.currentSellPrice ?? 0f;
-    }
+    /// <summary>Зерно бота: общее зерно хода и номер в очереди дают разные, но воспроизводимые решения.</summary>
+    public static int TraderSeed(int seed, int traderIndex) => unchecked(seed + traderIndex * 7919) & int.MaxValue;
 
     // ------------------------------------------------------------------
     // Вспомогательные
@@ -246,25 +213,12 @@ public partial class WorldEconomy : MonoBehaviour
         return data;
     }
 
-    private CityData.CityItem FindItem(CityData cityData, string itemName)
+    private static CityData.CityItem FindItem(CityData cityData, Item item)
     {
-        foreach (var item in cityData.items)
-            if (item?.item != null && item.item.itemName == itemName)
-                return item;
+        if (cityData.items == null) return null;
+        foreach (var entry in cityData.items)
+            if (entry?.item != null && entry.item == item)
+                return entry;
         return null;
-    }
-
-    private List<string> GetAllItemNames()
-    {
-        var ids = new HashSet<string>();
-        foreach (var city in Cities)
-        {
-            var data = city != null ? city.RuntimeData : null;
-            if (data == null || data.items == null) continue;
-            foreach (var item in data.items)
-                if (item?.item != null)
-                    ids.Add(item.item.itemName);
-        }
-        return new List<string>(ids);
     }
 }

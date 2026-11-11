@@ -1,19 +1,23 @@
 using System.Collections.Generic;
 
-/// <summary>Копия рынка и доступных путей для планирования без обращения к Unity API.</summary>
+/// <summary>
+/// Копия мира для фонового планирования ИИ. Ссылки City, PathCellInitializer, Item и ITrader —
+/// только идентификаторы: из фоновых потоков их свойства и Unity API не читаются.
+/// Товары пронумерованы: номер товара — индекс в Goods.
+/// </summary>
 public class GameSnapshot
 {
     public IReadOnlyList<CitySnapshot> Cities { get; }
     public IReadOnlyList<TraderSnapshot> Traders { get; }
-    public IReadOnlyList<string> AllGoods { get; }
+    public IReadOnlyList<GoodSnapshot> Goods { get; }
     public int TurnNumber { get; }
 
     public GameSnapshot(IReadOnlyList<CitySnapshot> cities, IReadOnlyList<TraderSnapshot> traders,
-        IReadOnlyList<string> allGoods, int turnNumber)
+        IReadOnlyList<GoodSnapshot> goods, int turnNumber)
     {
         Cities = new List<CitySnapshot>(cities).AsReadOnly();
         Traders = new List<TraderSnapshot>(traders).AsReadOnly();
-        AllGoods = new List<string>(allGoods).AsReadOnly();
+        Goods = new List<GoodSnapshot>(goods).AsReadOnly();
         TurnNumber = turnNumber;
     }
 
@@ -23,50 +27,107 @@ public class GameSnapshot
             if (ReferenceEquals(snapshot.City, city)) return snapshot;
         return null;
     }
+
+    public TraderSnapshot GetTrader(ITrader trader)
+    {
+        foreach (var snapshot in Traders)
+            if (ReferenceEquals(snapshot.Trader, trader)) return snapshot;
+        return null;
+    }
+
+    /// <summary>Номер товара в снимке или -1. Сравнение по ссылке, без Unity API.</summary>
+    public int IndexOf(Item item)
+    {
+        for (int i = 0; i < Goods.Count; i++)
+            if (ReferenceEquals(Goods[i].Item, item)) return i;
+        return -1;
+    }
+}
+
+/// <summary>Товар снимка: ссылка на ассет — идентификатор для исполнения на главном потоке, Name — для журнала ИИ.</summary>
+public sealed class GoodSnapshot
+{
+    public Item Item { get; }
+    public string Name { get; }
+
+    public GoodSnapshot(Item item, string name)
+    {
+        Item = item;
+        Name = name;
+    }
+}
+
+/// <summary>Рынок одного товара в городе: ценовые кривые покупки и продажи и запас.</summary>
+public readonly struct GoodMarket
+{
+    public readonly PriceCurve Buy, Sell;
+    public readonly int Stock;
+
+    public GoodMarket(PriceCurve buy, PriceCurve sell, int stock)
+    {
+        Buy = buy; Sell = sell; Stock = stock;
+    }
 }
 
 public class CitySnapshot
 {
     public City City { get; }
+    public int Gold { get; }
     public IReadOnlyList<PathCellInitializer> Paths { get; }
     public IReadOnlyList<City> Destinations { get; }
     public IReadOnlyList<int> RouteLengths { get; }
-    private readonly Dictionary<string, float> _prices;
-    private readonly Dictionary<string, float> _sellPrices;
-    private readonly Dictionary<string, int> _stocks;
+    private readonly Dictionary<int, GoodMarket> _markets = new Dictionary<int, GoodMarket>();
 
-    public CitySnapshot(City city, Dictionary<string, float> prices, Dictionary<string, int> stocks,
-        Dictionary<string, float> sellPrices = null, IReadOnlyList<PathCellInitializer> paths = null,
-        IReadOnlyList<City> destinations = null, IReadOnlyList<int> routeLengths = null)
+    public CitySnapshot(City city, int gold, IReadOnlyDictionary<int, GoodMarket> markets,
+        IReadOnlyList<PathCellInitializer> paths = null, IReadOnlyList<City> destinations = null,
+        IReadOnlyList<int> routeLengths = null)
     {
         City = city;
-        _prices = new Dictionary<string, float>(prices);
-        _stocks = new Dictionary<string, int>(stocks);
-        _sellPrices = sellPrices == null ? new Dictionary<string, float>()
-            : new Dictionary<string, float>(sellPrices);
-        Paths = paths == null ? new List<PathCellInitializer>().AsReadOnly()
-            : new List<PathCellInitializer>(paths).AsReadOnly();
+        Gold = gold;
+        if (markets != null)
+            foreach (var entry in markets) _markets[entry.Key] = entry.Value;
+        Paths = new List<PathCellInitializer>(paths ?? System.Array.Empty<PathCellInitializer>()).AsReadOnly();
         Destinations = new List<City>(destinations ?? System.Array.Empty<City>()).AsReadOnly();
         RouteLengths = new List<int>(routeLengths ?? System.Array.Empty<int>()).AsReadOnly();
     }
 
-    public float GetPrice(string goodId) => _prices.TryGetValue(goodId, out var price) ? price : 0f;
-    public float GetSellPrice(string goodId) => _sellPrices.TryGetValue(goodId, out var price) ? price : 0f;
-    public int GetStock(string goodId) => _stocks.TryGetValue(goodId, out var stock) ? stock : 0;
+    public bool TryGetMarket(int good, out GoodMarket market) => _markets.TryGetValue(good, out market);
+    public int GetStock(int good) => TryGetMarket(good, out var market) ? market.Stock : 0;
+    public float GetPrice(int good) => TryGetMarket(good, out var market) ? market.Buy.Price : 0f;
+    public float GetSellPrice(int good) => TryGetMarket(good, out var market) ? market.Sell.Price : 0f;
 }
 
+/// <summary>
+/// Состояние бота на момент снимка. Стратегия читает только его, а не живой AITrader,
+/// поэтому изменения торговца во время планирования на план не влияют.
+/// </summary>
 public class TraderSnapshot
 {
     public ITrader Trader { get; }
     public City CurrentCity { get; }
     public int Gold { get; }
-    public int Initiative { get; }
+    public bool OnPath { get; }
+    public PathCellInitializer ChosenPath { get; }
+    /// <summary>Зерно случайных решений бота в этом ходу.</summary>
+    public int Seed { get; }
+    private readonly Dictionary<int, int> _holdings = new Dictionary<int, int>();
+    private readonly Dictionary<int, float> _averagePrices = new Dictionary<int, float>();
 
-    public TraderSnapshot(ITrader trader, City currentCity, int gold, int initiative)
+    public TraderSnapshot(ITrader trader, City currentCity, int gold, bool onPath, PathCellInitializer chosenPath,
+        IReadOnlyDictionary<int, int> holdings, IReadOnlyDictionary<int, float> averagePrices, int seed)
     {
         Trader = trader;
         CurrentCity = currentCity;
         Gold = gold;
-        Initiative = initiative;
+        OnPath = onPath;
+        ChosenPath = chosenPath;
+        Seed = seed;
+        if (holdings != null)
+            foreach (var entry in holdings) _holdings[entry.Key] = entry.Value;
+        if (averagePrices != null)
+            foreach (var entry in averagePrices) _averagePrices[entry.Key] = entry.Value;
     }
+
+    public int GetAmount(int good) => _holdings.TryGetValue(good, out var amount) ? amount : 0;
+    public float GetAveragePrice(int good) => _averagePrices.TryGetValue(good, out var price) ? price : 0f;
 }

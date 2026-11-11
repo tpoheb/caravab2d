@@ -34,8 +34,12 @@ public class TurnQueue
             yield break;
         }
 
-        foreach (var trader in _traders.OfType<AITrader>()) trader.PrepareTurn();
-        var snapshot = _economy.TakeSnapshot();
+        var aiTraders = _traders.OfType<AITrader>().ToList();
+        foreach (var trader in aiTraders) trader.PrepareTurn();
+        // Зерно хода берётся из UnityEngine.Random на главном потоке. Его состояние входит в сохранение,
+        // поэтому после загрузки боты принимают те же решения.
+        int seed = UnityEngine.Random.Range(0, int.MaxValue);
+        var snapshot = _economy.TakeSnapshot(aiTraders, TurnNumber, seed);
         if (snapshot.Cities.Count == 0)
         {
             Debug.LogWarning("[TurnQueue] В снимке нет городов.");
@@ -67,7 +71,8 @@ public class TurnQueue
             if (tasks[i].IsCanceled) continue;
             var intent = tasks[i].Result;
             if (intent == null) continue;
-            if (intent.SelectedPath != null && !claims.TryClaim(intent.SelectedPath))
+            // За ход на дорогу выезжает не больше одного торговца; кто уже в пути, не блокируется.
+            if (intent.Departs && intent.SelectedPath != null && !claims.TryClaim(intent.SelectedPath))
             {
                 var blocked = intent.SelectedPath;
                 intent.SelectedPath = null;

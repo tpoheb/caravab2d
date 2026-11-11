@@ -55,11 +55,10 @@ public static class TradeTransactionHandler
     }
 
     // Расчёт стоимости не меняет рынок и не расходует одноразовые бонусы.
+    // Кривая цены общая с ИИ (MarketPricing); поверх неё игрок применяет торг и карты.
     private static int CalculateTransactionCost(CityData.CityItem cityItem, int quantity,
                                             bool isBuying, PlayerStats playerStats)
     {
-        float tempPrice = isBuying ? cityItem.currentBuyPrice : cityItem.currentSellPrice;
-        float total = 0f;
         float bargainEffect = (playerStats != null) ? playerStats.Bargain * 0.01f : 0f;
 
         // Модификатор скидки на покупку (Купец купцу друг)
@@ -72,24 +71,11 @@ public static class TradeTransactionHandler
             ? (TradeCardModifiers.Instance?.PendingSalePriceBoost ?? 0f)
             : 0f;
 
-        for (int i = 0; i < quantity; i++)
-        {
-            float price = tempPrice;
-
-            if (isBuying)
-                price = price * (1f - bargainEffect) * (1f - purchaseDiscount);
-            else
-                price = price * (1f + bargainEffect) * (1f + salePriceBoost);
-
-            total += Mathf.Max(1f, Mathf.Round(price));
-
-            if (isBuying)
-                tempPrice = Mathf.Min(cityItem.maxBuyPrice, tempPrice * (1f + cityItem.volatility));
-            else
-                tempPrice = Mathf.Max(cityItem.minSellPrice, tempPrice * (1f - cityItem.volatility));
-        }
-
-        return Mathf.RoundToInt(total);
+        return isBuying
+            ? MarketPricing.QuoteBuy(MarketPricing.BuyCurve(cityItem), quantity,
+                price => price * (1f - bargainEffect) * (1f - purchaseDiscount))
+            : MarketPricing.QuoteSell(MarketPricing.SellCurve(cityItem), quantity,
+                price => price * (1f + bargainEffect) * (1f + salePriceBoost));
     }
 
     private static void ExecuteBuyTransaction(CityData.CityItem cityItem, int quantity,
@@ -100,14 +86,8 @@ public static class TradeTransactionHandler
         cityItem.stock -= quantity;
         playerInventory.AddItem(cityItem.item, quantity, totalCost);
 
-        // После покупки игроком (запас падает) -> ОБЕ цены растут
-        for (int i = 0; i < quantity; i++)
-        {
-            cityItem.currentBuyPrice = Mathf.Min(cityItem.maxBuyPrice, cityItem.currentBuyPrice * (1f + cityItem.volatility));
-            cityItem.currentSellPrice = Mathf.Min(cityItem.maxSellPrice, cityItem.currentSellPrice * (1f + cityItem.volatility));
-        }
-
-        cityItem.UpdateDemand();
+        // После покупки (запас падает) обе цены растут — так же, как после сделки ИИ.
+        MarketPricing.ApplyPurchase(cityItem, quantity);
 
         Debug.Log($"Bought {quantity}. New Buy: {cityItem.currentBuyPrice}, Sell: {cityItem.currentSellPrice}");
     }
@@ -121,13 +101,8 @@ public static class TradeTransactionHandler
         cityItem.stock += quantity;
         playerInventory.RemoveItem(cityItem.item, quantity);
 
-        for (int i = 0; i < quantity; i++)
-        {
-            cityItem.currentBuyPrice  = Mathf.Max(cityItem.minBuyPrice,  cityItem.currentBuyPrice  * (1f - cityItem.volatility));
-            cityItem.currentSellPrice = Mathf.Max(cityItem.minSellPrice, cityItem.currentSellPrice * (1f - cityItem.volatility));
-        }
-
-        cityItem.UpdateDemand();
+        // После продажи (запас растёт) обе цены падают — так же, как после сделки ИИ.
+        MarketPricing.ApplySale(cityItem, quantity);
 
         Debug.Log($"Sold {quantity} for {totalValue}. " +
                   $"New Buy: {cityItem.currentBuyPrice}, Sell: {cityItem.currentSellPrice}");

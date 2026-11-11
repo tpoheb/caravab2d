@@ -98,7 +98,7 @@ public partial class AITurnManager : MonoBehaviour
                 continue;
             }
 
-            trader.Initialize(profile, startCity, worldEconomy, Difficulty, i + 1);
+            trader.Initialize(profile, startCity, Difficulty, i + 1);
             if (startCity != null) go.transform.position = startCity.transform.position;
             _aiTraders.Add(trader);
 
