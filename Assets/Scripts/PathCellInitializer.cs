@@ -31,7 +31,7 @@ public class PathCellInitializer : MonoBehaviour
         if (HasAssignedCells)
         {
             _isInitialized = true;
-            Debug.Log($"PathCellInitializer: Подключено {CellCount} клеток доски к пути '{name}'");
+            GameLog.Info($"PathCellInitializer: Подключено {CellCount} клеток доски к пути '{name}'");
             return;
         }
 
@@ -51,6 +51,6 @@ public class PathCellInitializer : MonoBehaviour
         }
 
         _isInitialized = true;
-        Debug.Log($"PathCellInitializer: Инициализировано {cellIndex} клеток пути '{name}'");
+        GameLog.Info($"PathCellInitializer: Инициализировано {cellIndex} клеток пути '{name}'");
     }
 }

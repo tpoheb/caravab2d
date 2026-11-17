@@ -16,7 +16,7 @@
 Версии задают `ProjectSettings/ProjectVersion.txt` и `Packages/manifest.json`. HDRP 17.4.0 тоже установлен, но игровой код его не использует.
 
 1. Открыть проект через Unity Hub и дождаться импорта.
-2. Открыть `Assets/Scenes/MainMenu.unity`, нажать Play и выбрать «Новая игра» или «Продолжить». Игра загружается в `TabletopCameraStudy`; для отладки можно запускать её напрямую. `MapPrototipe` сохранена как исходная сцена.
+2. Открыть `Assets/Scenes/MainMenu.unity`, нажать Play и выбрать «Новая игра» или «Продолжить». Игра загружается в `TabletopCameraStudy`; для отладки можно запускать её напрямую. Других сцен в проекте нет.
 3. В стартовом городе совершить торговые действия, нанять команду и выбрать маршрут.
 4. Выбор маршрута сразу перемещает игрока на первую клетку.
 5. Нажать «Вытянуть карту», подтвердить подготовку, битву/событие и постфазу. После «Завершить ход» ИИ действуют по очереди, затем начинается следующий личный ход игрока.
@@ -51,7 +51,7 @@
 | [UI_AUDIO.md](UI_AUDIO.md) | Звуки интерфейса, каталог клипов, подключение кнопок и проверки |
 | [TABLETOP_CAMERA_STUDY.md](TABLETOP_CAMERA_STUDY.md) | Отдельный визуальный макет для подбора настольного ракурса |
 | [CITY_SPRITES.md](CITY_SPRITES.md) | 18 спрайтов городов, цвета провинций, отдельные подписи и обновление сцены |
-| [MAP_OVERVIEW.md](MAP_OVERVIEW.md) | Картографическая миникарта по реальным городам, дорогам и клеткам |
+| [MAP_OVERVIEW.md](MAP_OVERVIEW.md) | Миникарта: рисунок мира, значки городов на местах доски, дороги по реальным клеткам |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | FSM, зависимости, ход игрока и ИИ, общий рынок |
 | [SYSTEMS.md](SYSTEMS.md) | Актуальные API и события систем |
 | [ShadowCards_Mechanics.md](ShadowCards_Mechanics.md) | Общая колода, сброс, эффекты и UI |
@@ -94,7 +94,7 @@ Assets/
 
 `Assets/Editor/Tests/PauseMenuChecks.cs`: **Tools → Проверки → Меню паузы**. Проверяет восстановление времени, звука и UI-фокуса, подтверждение выхода, сохранение фазы хода и ожидание ИИ при завершении фонового планирования на паузе. Маркер успеха — `PAUSE_MENU_CHECKS_PASSED`. Обе группы можно запустить в закрытом проекте командой Unity `-batchmode -nographics -projectPath <project> -executeMethod PauseMenuChecks.RunAll -quit -logFile <log>`.
 
-`PauseMenuPlayModeChecks.RunBatch` проверяет Esc, экранные кнопки, блокировку кликов и подтверждённый выход в настоящей сцене `MapPrototipe`. Запуск в отдельном Editor: `-batchmode -projectPath <project> -executeMethod PauseMenuPlayModeChecks.RunBatch -logFile <log>`, без `-quit` и `-nographics`. Проверка сама завершает Editor, записывает `PAUSE_MENU_PLAYMODE_CHECKS_PASSED` и сохраняет снимки меню в `Library/PauseMenuPreview/`.
+`PauseMenuPlayModeChecks.RunBatch` проверяет Esc, экранные кнопки, блокировку кликов и подтверждённый выход в настоящей игровой сцене `TabletopCameraStudy`, запущенной напрямую. Запуск в отдельном Editor: `-batchmode -projectPath <project> -executeMethod PauseMenuPlayModeChecks.RunBatch -logFile <log>`, без `-quit` и `-nographics`. Проверка сама завершает Editor, записывает `PAUSE_MENU_PLAYMODE_CHECKS_PASSED` и сохраняет снимки меню в `Library/PauseMenuPreview/`.
 
 Полный сценарий главного меню, настроек и продолжения партии проверяет `GameMenuPlayModeChecks.RunBatch`. Запуск и формат сохранения описаны в [MENU_AND_SAVES.md](MENU_AND_SAVES.md).
 

@@ -18,7 +18,7 @@ public partial class GameManager
         SetState(GameState.GameOver);
         StopAllCoroutines();
         AITurnManager.Instance?.StopForGameOver();
-        Debug.Log("[GameManager] Игра окончена: у игрока закончились деньги.");
+        GameLog.Info("[GameManager] Игра окончена: у игрока закончились деньги.");
     }
 
     private void LateUpdate()

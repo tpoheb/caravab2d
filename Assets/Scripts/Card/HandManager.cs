@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using System.Collections.Generic;
 
 /// <summary>
@@ -29,6 +30,9 @@ public partial class HandManager : MonoBehaviour
     [Header("UI")]
     [SerializeField] private Transform  handTransform;
     [SerializeField] private GameObject cardPrefab;
+    [Tooltip("Кнопка закрытия руки в городе: дочерний объект handTransform вне раскладки. " +
+             "Создаётся пунктом Tools → UI → Кнопка закрытия руки.")]
+    [SerializeField] private Button     cityCloseButton;
 
     private float _pendingPenaltyReduction;
     private bool _cityHandOpen;
@@ -114,6 +118,16 @@ public partial class HandManager : MonoBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
+        if (cityCloseButton != null)
+        {
+            cityCloseButton.onClick.AddListener(CloseCityHand);
+            UIButtonSound.Attach(cityCloseButton);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (cityCloseButton != null) cityCloseButton.onClick.RemoveListener(CloseCityHand);
     }
 
     private void Start() => RefreshUI();
@@ -129,7 +143,7 @@ public partial class HandManager : MonoBehaviour
             return false;
         }
         currentHand.Add(card);
-        Debug.Log($"[HandManager] Добавлена карта '{card.cardName}'.");
+        GameLog.Info($"[HandManager] Добавлена карта '{card.cardName}'.");
         RefreshUI();
         return true;
     }
@@ -151,7 +165,7 @@ public partial class HandManager : MonoBehaviour
     {
         if (GameManager.IsGameplayBlocked) return;
         if (index < 0 || index >= currentHand.Count) return;
-        Debug.Log($"[HandManager] Сброшена карта '{currentHand[index].cardName}'.");
+        GameLog.Info($"[HandManager] Сброшена карта '{currentHand[index].cardName}'.");
         currentHand.RemoveAt(index);
         RefreshUI();
     }
@@ -207,31 +221,31 @@ public partial class HandManager : MonoBehaviour
             case HandCardData.CardEffectType.AddBonus:
                 ConsumeCard(index);
                 battleManager.AddAttackBonus(card.value);
-                Debug.Log($"[HandManager] AddBonus: +{card.value} к атаке команды.");
+                GameLog.Info($"[HandManager] AddBonus: +{card.value} к атаке команды.");
                 break;
 
             case HandCardData.CardEffectType.CapacityBoost:
                 ConsumeCard(index);
                 effectManager.ApplyTransientCard(ShadowEffectType.Capacity, card.value, duration: 1);
-                Debug.Log($"[HandManager] CapacityBoost: +{card.value} к грузоподъёмности на 1 ход.");
+                GameLog.Info($"[HandManager] CapacityBoost: +{card.value} к грузоподъёмности на 1 ход.");
                 break;
 
             case HandCardData.CardEffectType.GoldBoost:
                 ConsumeCard(index);
                 effectManager.ApplyTransientCard(ShadowEffectType.BonusTrade, card.value, duration: 0);
-                Debug.Log($"[HandManager] GoldBoost: +{card.value}% к следующей сделке.");
+                GameLog.Info($"[HandManager] GoldBoost: +{card.value}% к следующей сделке.");
                 break;
 
             case HandCardData.CardEffectType.EscapeBattle:
                 ConsumeCard(index);
                 battleManager.ForceEndBattle(escaped: true);
-                Debug.Log("[HandManager] EscapeBattle: бой избегнут.");
+                GameLog.Info("[HandManager] EscapeBattle: бой избегнут.");
                 break;
 
             case HandCardData.CardEffectType.CancelCard:
                 ConsumeCard(index);
                 CardManager.Instance.CancelCurrentCard();
-                Debug.Log("[HandManager] CancelCard: текущая карта отменена.");
+                GameLog.Info("[HandManager] CancelCard: текущая карта отменена.");
                 break;
 
             // ── Новые торговые (публикуют событие) ───────────────────────
@@ -239,25 +253,25 @@ public partial class HandManager : MonoBehaviour
             case HandCardData.CardEffectType.SaleBonus:
                 ConsumeCard(index);
                 TradeCardEvents.SaleBonusActivated(card.value);
-                Debug.Log($"[HandManager] SaleBonus: +{card.value} монет к продаже.");
+                GameLog.Info($"[HandManager] SaleBonus: +{card.value} монет к продаже.");
                 break;
 
             case HandCardData.CardEffectType.IgnoreTax:
                 ConsumeCard(index);
                 TradeCardEvents.IgnoreTaxActivated();
-                Debug.Log("[HandManager] IgnoreTax: пошлина будет проигнорирована.");
+                GameLog.Info("[HandManager] IgnoreTax: пошлина будет проигнорирована.");
                 break;
 
             case HandCardData.CardEffectType.SalePriceBoost:
                 ConsumeCard(index);
                 TradeCardEvents.SalePriceBoostActivated(card.value * 0.01f);
-                Debug.Log($"[HandManager] SalePriceBoost: +{card.value}% к цене продажи.");
+                GameLog.Info($"[HandManager] SalePriceBoost: +{card.value}% к цене продажи.");
                 break;
 
             case HandCardData.CardEffectType.PurchaseDiscount:
                 ConsumeCard(index);
                 TradeCardEvents.PurchaseDiscountActivated(card.value * 0.01f);
-                Debug.Log($"[HandManager] PurchaseDiscount: -{card.value}% к цене покупки.");
+                GameLog.Info($"[HandManager] PurchaseDiscount: -{card.value}% к цене покупки.");
                 break;
 
             // ── Новые боевые (Consume-паттерн) ───────────────────────────
@@ -265,14 +279,14 @@ public partial class HandManager : MonoBehaviour
             case HandCardData.CardEffectType.EnemyAttackDebuff:
                 ConsumeCard(index);
                 battleManager.AddEnemyAttackDebuff(card.value);
-                Debug.Log($"[HandManager] EnemyDebuff: -{card.value} к атаке противника.");
+                GameLog.Info($"[HandManager] EnemyDebuff: -{card.value} к атаке противника.");
                 break;
 
             case HandCardData.CardEffectType.BattlePenaltyReduce:
                 _pendingPenaltyReduction += card.value * 0.01f;
                 ConsumeCard(index);
                 battleManager.RefreshPostCombatPreview();
-                Debug.Log($"[HandManager] PenaltyReduce: -{card.value}% штрафа после поражения.");
+                GameLog.Info($"[HandManager] PenaltyReduce: -{card.value}% штрафа после поражения.");
                 break;
 
             default:
@@ -294,6 +308,12 @@ public partial class HandManager : MonoBehaviour
         UIAudioService.Play(_cityHandOpen ? UIAudioCue.Open : UIAudioCue.Close);
     }
 
+    /// <summary>Кнопка закрытия в открытой руке: панель руки перекрывает кнопку вызова в городе.</summary>
+    public void CloseCityHand()
+    {
+        if (_cityHandOpen) ToggleCityHand();
+    }
+
     public void RefreshUI()
     {
         bool inCity = GameManager.Instance != null && GameManager.Instance.State == GameState.InCity;
@@ -303,10 +323,13 @@ public partial class HandManager : MonoBehaviour
         if (handTransform == null) return;
 
         handTransform.gameObject.SetActive(!inCity || _cityHandOpen);
+        // В пути рука видна постоянно, закрывать её нечего.
+        if (cityCloseButton != null) cityCloseButton.gameObject.SetActive(inCity && _cityHandOpen);
         if (cardPrefab == null) return;
 
         foreach (Transform child in handTransform)
         {
+            if (cityCloseButton != null && child == cityCloseButton.transform) continue;
             child.gameObject.SetActive(false);
             Destroy(child.gameObject);
         }
@@ -318,6 +341,8 @@ public partial class HandManager : MonoBehaviour
             var        slot = obj.GetComponent<CardSlotUI>();
             slot?.Setup(currentHand[i], i);
         }
+        // Новые карты добавляются в конец; кнопка остаётся поверх них.
+        if (cityCloseButton != null) cityCloseButton.transform.SetAsLastSibling();
     }
 
     // ── Вспомогательные ───────────────────────────────────────────────────

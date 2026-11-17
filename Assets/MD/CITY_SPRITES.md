@@ -7,7 +7,7 @@
 Точные запросы генерации, названия городов и соответствие файлов находятся в [GenerationPrompts.json](../Resurses/CitySprites/GenerationPrompts.json).
 Запросы дополнительной очистки фона трёх изображений сохранены в [BackgroundCleanupPrompts.json](../Resurses/CitySprites/BackgroundCleanupPrompts.json).
 
-`TabletopCitySpriteSetup` выбирает изображение по числовому префиксу исходного CityData-ассета (1–18), независимо от порядка городов в списке CityManager. `TabletopGameplaySetup.ConfigureCityLabels` подключает спрайты как при обновлении оформления, так и при пересоздании настольного макета. Ширина фигурки сохраняется; пропорции PNG не искажаются. Импорт: Sprite / Single, 100 PPU, pivot `(0.5, 0.08)`, alpha transparency, mipmaps, Clamp, без сжатия, максимальный размер 2048.
+`TabletopCitySpriteSetup` выбирает изображение по числовому префиксу исходного CityData-ассета (1–18), независимо от порядка городов в списке CityManager. `TabletopGameplaySetup.ConfigureCityLabels` подключает спрайты при обновлении оформления. Ширина фигурки сохраняется; пропорции PNG не искажаются. Импорт: Sprite / Single, 100 PPU, pivot `(0.5, 0.08)`, alpha transparency, mipmaps, Clamp, без сжатия, максимальный размер 2048.
 
 Обновление существующей сцены: **Tools → Камера → Обновить спрайты городов** вне Play Mode, после сохранения текущих изменений сцены. Команда сохраняет `TabletopCameraStudy.unity`.
 

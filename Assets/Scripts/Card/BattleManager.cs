@@ -84,7 +84,7 @@ public partial class BattleManager : MonoBehaviour
     {
         ResetState(card);
         if (card == null) return false;
-        Debug.Log($"[BattleManager] Подготовка боя с '{card.enemyName}', атака: {card.requiredAttack}");
+        GameLog.Info($"[BattleManager] Подготовка боя с '{card.enemyName}', атака: {card.requiredAttack}");
         return true;
     }
 
@@ -161,12 +161,12 @@ public partial class BattleManager : MonoBehaviour
             teamSystem.AddMoney(_card.rewardMoney);
             HandManager.Instance?.GiveRandomReward();
             OnBattleWon?.Invoke();
-            Debug.Log($"[BattleManager] Победа! +{_card.rewardMoney} фелсов.");
+            GameLog.Info($"[BattleManager] Победа! +{_card.rewardMoney} фелсов.");
         }
         else
         {
             OnBattleLost?.Invoke();
-            Debug.Log("[BattleManager] Поражение. Штраф будет начислен после посткомбата.");
+            GameLog.Info("[BattleManager] Поражение. Штраф будет начислен после посткомбата.");
         }
     }
 
@@ -180,7 +180,7 @@ public partial class BattleManager : MonoBehaviour
             int penalty = Mathf.RoundToInt(DefeatPenalty * (1f - reduction));
             teamSystem.RemoveMoney(penalty);
             uiManager?.DisplaySettledPenalty(penalty);
-            Debug.Log($"[BattleManager] Штраф после посткомбата: {penalty} фелсов.");
+            GameLog.Info($"[BattleManager] Штраф после посткомбата: {penalty} фелсов.");
         }
         ResetState(null);
     }

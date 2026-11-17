@@ -14,6 +14,9 @@ internal sealed class MapCaravanLayer
         internal string Name;
     }
 
+    private const float LegendRow = 42;
+    // Фишка в городе стоит справа над значком, чтобы не закрывать его.
+    private static readonly Vector2 CityOffset = new Vector2(32, 22);
     private readonly MapTopology _topology;
     private readonly Vector2 _mapSize;
     private readonly List<Entry> _entries = new();
@@ -54,12 +57,13 @@ internal sealed class MapCaravanLayer
         var outline = marker.gameObject.AddComponent<UnityEngine.UI.Outline>();
         outline.effectColor = Color.white;
         outline.effectDistance = new Vector2(2, -2);
-        var caption = MapPanelWidgets.Text("CaravanName", legend, new Vector2(0, -index * 58),
-            new Vector2(285, 55), "", 18, font, TextAlignmentOptions.TopLeft);
+        var caption = MapPanelWidgets.Text("CaravanName", legend, new Vector2(0, -index * LegendRow),
+            new Vector2(MapPanelWidgets.ColumnWidth, LegendRow), "", 17, font, TextAlignmentOptions.TopLeft);
         caption.color = color;
         caption.enableAutoSizing = true;
-        caption.fontSizeMin = 14;
-        caption.fontSizeMax = 18;
+        caption.fontSizeMin = 13;
+        caption.fontSizeMax = 17;
+        caption.lineSpacing = -12;
         _entries.Add(new Entry { Trader = trader, Player = player, Name = name,
             Marker = marker.rectTransform, Caption = caption });
     }
@@ -80,7 +84,7 @@ internal sealed class MapCaravanLayer
             if (onRoad)
                 origin = _topology.PathPosition(route.CurrentPath, route.MapProgress, _mapSize);
             else
-                origin = _positions[city] + new Vector2(0, 27);
+                origin = _positions[city] + CityOffset;
             Vector2 position = origin;
             // Устойчивый порядок: раздвигаем близкие фишки, не меняя их номера и цвета.
             for (int attempt = 0; attempt < 100; attempt++)

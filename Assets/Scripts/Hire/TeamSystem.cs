@@ -23,12 +23,12 @@ public partial class TeamSystem : MonoBehaviour
     {
         if (IsSpecialtyTaken(unitData.specialty))
         {
-            Debug.Log($"[TeamSystem] В команде уже есть {unitData.specialty}!");
+            GameLog.Info($"[TeamSystem] В команде уже есть {unitData.specialty}!");
             return false;
         }
         if (!playerInventory.TrySpendMoney(unitData.hireCost))
         {
-            Debug.Log("[TeamSystem] Недостаточно денег!");
+            GameLog.Info("[TeamSystem] Недостаточно денег!");
             return false;
         }
 
@@ -65,7 +65,7 @@ public partial class TeamSystem : MonoBehaviour
         int index = Random.Range(0, CurrentTeam.Count);
         TeamMember victim = CurrentTeam[index];
 
-        Debug.Log($"[TeamSystem] Зов Мглы: уходит {victim.unitData.unitName}.");
+        GameLog.Info($"[TeamSystem] Зов Мглы: уходит {victim.unitData.unitName}.");
         FireUnit(victim);
         return true;
     }
@@ -85,7 +85,7 @@ public partial class TeamSystem : MonoBehaviour
         if (playerInventory == null || additionalMultiplier <= 0f) return 0;
         int requested = Mathf.Max(0, Mathf.RoundToInt(CalculateTotalSalary() * additionalMultiplier));
         int payment = playerInventory.PayMandatory(requested);
-        Debug.Log($"[TeamSystem] Доплата жалованья в городе: {payment} из {requested} фелсов.");
+        GameLog.Info($"[TeamSystem] Доплата жалованья в городе: {payment} из {requested} фелсов.");
         return payment;
     }
 

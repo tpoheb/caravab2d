@@ -35,7 +35,7 @@ public partial class GuildSystem : MonoBehaviour
 
         if (CurrentGuild == guild)
         {
-            Debug.Log($"[GuildSystem] Игрок уже состоит в гильдии «{guild.guildName}».");
+            GameLog.Info($"[GuildSystem] Игрок уже состоит в гильдии «{guild.guildName}».");
             return false;
         }
 
@@ -48,11 +48,11 @@ public partial class GuildSystem : MonoBehaviour
         // Если уже в другой гильдии — сначала выходим (без возврата денег)
         if (CurrentGuild != null)
         {
-            Debug.Log($"[GuildSystem] Игрок покидает гильдию «{CurrentGuild.guildName}» ради «{guild.guildName}».");
+            GameLog.Info($"[GuildSystem] Игрок покидает гильдию «{CurrentGuild.guildName}» ради «{guild.guildName}».");
         }
 
         CurrentGuild = guild;
-        Debug.Log($"[GuildSystem] Игрок вступил в гильдию «{guild.guildName}». Заплачено: {guild.entryFee}");
+        GameLog.Info($"[GuildSystem] Игрок вступил в гильдию «{guild.guildName}». Заплачено: {guild.entryFee}");
         OnGuildChanged?.Invoke();
         return true;
     }
@@ -64,11 +64,11 @@ public partial class GuildSystem : MonoBehaviour
     {
         if (CurrentGuild == null)
         {
-            Debug.Log("[GuildSystem] Игрок не состоит в гильдии — нечего покидать.");
+            GameLog.Info("[GuildSystem] Игрок не состоит в гильдии — нечего покидать.");
             return;
         }
 
-        Debug.Log($"[GuildSystem] Игрок покинул гильдию «{CurrentGuild.guildName}».");
+        GameLog.Info($"[GuildSystem] Игрок покинул гильдию «{CurrentGuild.guildName}».");
         CurrentGuild = null;
         OnGuildChanged?.Invoke();
     }

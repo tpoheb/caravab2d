@@ -3,27 +3,20 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>Связь города и его информационного маркера. Не управляет движением.</summary>
+/// <summary>Прозрачная область выбора города на миникарте. Не управляет движением.</summary>
 public class CityMapMarker : MonoBehaviour, IPointerClickHandler
 {
     [SerializeField] private City city;
     public City City => city;
     private Action<City> _onSelected;
-    private Image _background;
 
-    public void Initialize(City value, Image background, Action<City> onSelected)
+    public void Initialize(City value, Image hitArea, Action<City> onSelected)
     {
         city = value;
-        _background = background;
         _onSelected = onSelected;
-        background.raycastTarget = true;
-    }
-
-    public void ShowState(bool visited, bool selected)
-    {
-        if (_background == null) return;
-        // Прозрачная область не закрывает рисунок; выделяется только выбранный город.
-        _background.color = selected ? new Color(1f, .87f, .4f, .13f) : Color.clear;
+        // Область невидима и только принимает клики; выделение рисует MapCartographyGraphic.
+        hitArea.color = Color.clear;
+        hitArea.raycastTarget = true;
     }
 
     public void OnPointerClick(PointerEventData eventData)

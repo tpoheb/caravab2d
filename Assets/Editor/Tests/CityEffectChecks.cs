@@ -24,7 +24,6 @@ public static class CityEffectChecks
     public static void Run()
     {
         CheckScene("Assets/Scenes/TabletopCameraStudy.unity");
-        CheckScene("Assets/Scenes/MapPrototipe.unity");
         CheckSceneCities("Assets/Scenes/TabletopCameraStudy.unity");
         CheckScenePlayerStats("Assets/Scenes/TabletopCameraStudy.unity");
         CheckSceneBootstrap("Assets/Scenes/TabletopCameraStudy.unity");

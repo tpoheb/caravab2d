@@ -1,7 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Схема настоящих городов и дорожных клеток. Не изменяет игровую карту.</summary>
+/// <summary>
+/// Схема настоящих городов и дорожных клеток. Не изменяет игровую карту.
+/// Точка города на схеме может быть сдвинута поправкой миникарты; клетки всегда стоят на своих местах доски.
+/// </summary>
 public sealed class MapTopology
 {
     public sealed class Road
@@ -18,14 +21,21 @@ public sealed class MapTopology
     private readonly Dictionary<City, Vector3> _cityPoints = new();
     private readonly Dictionary<PathCellInitializer, Vector3[]> _paths = new();
     private Vector2 _center;
+    private Rect _area;
     public IReadOnlyList<City> Cities => _cities;
     public IReadOnlyList<Road> Roads => _roads;
     public Vector2 WorldSize { get; private set; }
     public bool UsesXZPlane { get; private set; }
+    /// <summary>Схема привязана к рисунку: задана мировая область, которую он покрывает.</summary>
+    public bool HasArea => _area.width > 0 && _area.height > 0;
 
-    public static MapTopology Build(IReadOnlyList<City> cities)
+    /// <param name="worldArea">Область доски под рисунком (XZ или XY). Пустая — схема вписывается по границам.</param>
+    /// <param name="cityOffsets">Сдвиги точек городов в мировых единицах только для схемы
+    /// (<see cref="MapArtworkData.BoardOffsets"/>). Концы дорог следуют за городом, клетки остаются на месте.</param>
+    public static MapTopology Build(IReadOnlyList<City> cities, Rect worldArea = default,
+        IReadOnlyDictionary<City, Vector3> cityOffsets = null)
     {
-        var map = new MapTopology();
+        var map = new MapTopology { _area = worldArea };
         if (cities == null) { map.CalculateBounds(); return map; }
         var indices = new Dictionary<City, int>();
         foreach (var city in cities)
@@ -33,7 +43,9 @@ public sealed class MapTopology
             if (city == null || indices.ContainsKey(city)) continue;
             indices.Add(city, map._cities.Count);
             map._cities.Add(city);
-            map._cityPoints.Add(city, city.transform.position);
+            Vector3 point = city.transform.position;
+            if (cityOffsets != null && cityOffsets.TryGetValue(city, out var shift)) point += shift;
+            map._cityPoints.Add(city, point);
         }
         var pairs = new HashSet<(int, int)>();
         foreach (var city in map._cities)
@@ -87,6 +99,12 @@ public sealed class MapTopology
 
     public Vector2 Project(Vector3 worldPosition, Vector2 mapSize)
     {
+        if (HasArea)
+        {
+            // Рисунок растянут на область целиком, поэтому оси масштабируются по отдельности.
+            Vector2 point = Plane(worldPosition) - _area.center;
+            return new Vector2(point.x / _area.width * mapSize.x, point.y / _area.height * mapSize.y);
+        }
         float padding = Mathf.Min(70, Mathf.Min(mapSize.x, mapSize.y) * .15f);
         float scale = Mathf.Min(Mathf.Max(1, mapSize.x - 2 * padding) / WorldSize.x,
             Mathf.Max(1, mapSize.y - 2 * padding) / WorldSize.y);

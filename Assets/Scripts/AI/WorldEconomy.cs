@@ -52,7 +52,7 @@ public partial class WorldEconomy : MonoBehaviour
         int quantity = MarketPricing.MaxBuyQuantity(curve, Mathf.Min(trader.Gold, spendLimit), Mathf.Min(amount, cityItem.stock));
         if (quantity <= 0)
         {
-            Debug.Log($"[WorldEconomy] {trader.DisplayName}: не хватает золота или запаса для покупки {item.itemName}");
+            GameLog.Info($"[WorldEconomy] {trader.DisplayName}: не хватает золота или запаса для покупки {item.itemName}");
             return;
         }
 
@@ -63,16 +63,7 @@ public partial class WorldEconomy : MonoBehaviour
         MarketPricing.ApplyPurchase(cityItem, quantity);
         trader.AddPurchase(item, quantity, totalCost);
 
-        AIDebugLog.RecordTrade(
-            traderName: trader.DisplayName,
-            kind:       AIDebugLog.TradeType.Buy,
-            itemName:   item.itemName,
-            amount:     quantity,
-            totalCost:  totalCost,
-            cityName:   city.CityName
-        );
-
-        Debug.Log($"[WorldEconomy] {trader.DisplayName} купил {quantity}x {item.itemName} " +
+        GameLog.Info($"[WorldEconomy] {trader.DisplayName} купил {quantity}x {item.itemName} " +
                   $"в {city.CityName} за {totalCost}g");
     }
 
@@ -98,7 +89,7 @@ public partial class WorldEconomy : MonoBehaviour
             Mathf.Min(amount, trader.Inventory.GetAmount(item)));
         if (quantity <= 0)
         {
-            Debug.Log($"[WorldEconomy] {trader.DisplayName}: нет {item.itemName} для продажи " +
+            GameLog.Info($"[WorldEconomy] {trader.DisplayName}: нет {item.itemName} для продажи " +
                       $"или {city.CityName} не может выкупить");
             return;
         }
@@ -111,16 +102,7 @@ public partial class WorldEconomy : MonoBehaviour
         cityItem.stock    += quantity;
         MarketPricing.ApplySale(cityItem, quantity);
 
-        AIDebugLog.RecordTrade(
-            traderName: trader.DisplayName,
-            kind:       AIDebugLog.TradeType.Sell,
-            itemName:   item.itemName,
-            amount:     quantity,
-            totalCost:  totalValue,
-            cityName:   city.CityName
-            );
-
-        Debug.Log($"[WorldEconomy] {trader.DisplayName} продал {quantity}x {item.itemName} " +
+        GameLog.Info($"[WorldEconomy] {trader.DisplayName} продал {quantity}x {item.itemName} " +
                   $"в {city.CityName} за {totalValue}g");
     }
 

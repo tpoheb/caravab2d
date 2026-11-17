@@ -401,6 +401,15 @@ public static class GameMenuPlayModeChecks
         Require(panel.activeSelf && hand.IsCityHandOpen, "Вызов руки должен открывать карты в городе.");
         hand.RefreshUI();
         Require(panel.activeSelf && hand.CardCount == count, "Обновление руки не закрывает её и не расходует карты.");
+        var close = Get<Button>(hand, "cityCloseButton");
+        Require(close != null && close.gameObject.activeInHierarchy && close.transform.parent == panel.transform &&
+            close.transform.GetSiblingIndex() == panel.transform.childCount - 1,
+            "Открытая рука в городе показывает кнопку закрытия поверх карт (Tools → UI → Кнопка закрытия руки).");
+        close.onClick.Invoke();
+        Require(!panel.activeSelf && !hand.IsCityHandOpen && hand.CardCount == count,
+            "Кнопка закрытия скрывает руку, сохраняя карты.");
+        hand.ToggleCityHand();
+        Require(panel.activeSelf && hand.IsCityHandOpen, "После закрытия кнопкой рука снова открывается.");
         pause.Pause();
         hand.ToggleCityHand();
         Require(panel.activeSelf && hand.IsCityHandOpen,

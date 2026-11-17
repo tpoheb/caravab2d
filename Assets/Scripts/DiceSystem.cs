@@ -14,7 +14,7 @@ public class DiceSystem : MonoBehaviour
     public void RollDice()
     {
         LastRollResult = UnityEngine.Random.Range(minValue, maxValue + 1);
-        Debug.Log($"DiceSystem: Бросок кубика атаки — {LastRollResult}");
+        GameLog.Info($"DiceSystem: Бросок кубика атаки — {LastRollResult}");
         OnDiceRolled?.Invoke(LastRollResult);
     }
 }

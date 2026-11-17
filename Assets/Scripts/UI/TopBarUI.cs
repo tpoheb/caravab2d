@@ -152,7 +152,7 @@ public class TopBarUI : MonoBehaviour
         if (bargainText != null)
             bargainText.text = (playerStats.Bargain >= 0 ? "+" : "") + playerStats.Bargain.ToString();
         
-        Debug.Log("[UI] Верхняя панель обновлена актуальными данными.");
+        GameLog.Info("[UI] Верхняя панель обновлена актуальными данными.");
     }
 
     // ------------------------------------------------------------------

@@ -17,7 +17,6 @@ public class TradeUIManager : MonoBehaviour
     [SerializeField] private Button closeTradeButton; // НОВОЕ ПОЛЕ: Кнопка "Закрыть"
     
     // --- Системная ссылка (Требуется для вызова логики Buy/Sell) ---
-    // Используем TradeSystem (рефакторинг TradeItemSystem)
     [Header("System References")]
     [SerializeField] private TradeSystem tradeSystem; 
 
@@ -80,7 +79,7 @@ public class TradeUIManager : MonoBehaviour
         // 2. ИЗДАЕМ СОБЫТИЕ: сообщаем всем, что нужно открыть панель города.
         OnTradeClosedRequest?.Invoke(); 
         
-        Debug.Log("TradeUIManager: Запрос на открытие панели города.");
+        GameLog.Info("TradeUIManager: Запрос на открытие панели города.");
     }
 
     // --- Центральный метод обновления ---
@@ -118,7 +117,7 @@ public class TradeUIManager : MonoBehaviour
 
     public void RefreshItemStocks(PlayerInventory playerInventory)
     {
-        Debug.Log("Refreshing item UIs stocks and prices");
+        GameLog.Info("Refreshing item UIs stocks and prices");
         foreach (var itemUI in _activeItemUIs)
         {
             if (itemUI == null) continue;
@@ -138,7 +137,7 @@ public class TradeUIManager : MonoBehaviour
 
     private void CreateItemUIs(CityData city, PlayerInventory playerInventory)
     {
-        Debug.Log($"[TradeUI] Создаю UI для города {city.cityName}. " +
+        GameLog.Info($"[TradeUI] Создаю UI для города {city.cityName}. " +
                   $"Товаров: {city.items?.Count ?? 0}");
         
         if (city.items == null || city.items.Count == 0)
@@ -149,7 +148,7 @@ public class TradeUIManager : MonoBehaviour
 
         foreach (var cityItem in city.items)
         {
-            Debug.Log($"[TradeUI] Товар: {cityItem?.item?.itemName ?? "NULL"}");
+            GameLog.Info($"[TradeUI] Товар: {cityItem?.item?.itemName ?? "NULL"}");
             if (ValidateCityItem(cityItem))
             {
                 CreateItemUI(cityItem, playerInventory);
@@ -197,12 +196,12 @@ public class TradeUIManager : MonoBehaviour
         ); 
         
         _activeItemUIs.Add(itemUI);
-        // Debug.Log($"Successfully created UI for item: {cityItem.item.name}");
+        // GameLog.Info($"Successfully created UI for item: {cityItem.item.name}");
     }
 
     public void ClearItemUIs()
     {
-        Debug.Log($"Clearing {_activeItemUIs.Count} item UIs");
+        GameLog.Info($"Clearing {_activeItemUIs.Count} item UIs");
         
         // Использование цикла for-backwards для безопасного удаления
         for (int i = _activeItemUIs.Count - 1; i >= 0; i--)

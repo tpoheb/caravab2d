@@ -17,6 +17,8 @@ public static class MapTopologyChecks
         Require(!EditorApplication.isPlayingOrWillChangePlaymode, "Проверяйте топологию вне Play Mode.");
         CheckIrregularRoutes();
         CheckFlatAndSingleCity();
+        CheckWorldArea();
+        CheckCityOffsets();
         CheckTabletopScene();
         Debug.Log("MAP_TOPOLOGY_CHECKS_PASSED");
     }
@@ -101,6 +103,68 @@ public static class MapTopologyChecks
         finally { Object.DestroyImmediate(root); }
     }
 
+    private static void CheckWorldArea()
+    {
+        var root = new GameObject("MapTopologyAreaChecks") { hideFlags = HideFlags.HideAndDontSave };
+        root.SetActive(false);
+        try
+        {
+            var a = CityAt(root.transform, "CityA", new Vector3(-10, 0, -5));
+            var b = CityAt(root.transform, "CityB", new Vector3(30, 0, 15));
+            var cell = CellAt(root.transform, "CellA", new Vector3(10, 0, 5));
+            var path = Path(root.transform, "RoadA_B", a, b, new[] { cell });
+            // Рисунок покрывает x -10…30, z -5…15: углы области совпадают с углами рисунка.
+            var topology = MapTopology.Build(new[] { a, b }, new Rect(-10, -5, 40, 20));
+            Require(topology.HasArea, "Заданная область должна привязывать схему к рисунку.");
+            var size = new Vector2(800, 300);
+            Near(topology.CityPosition(a, size), new Vector2(-400, -150), "Левый нижний угол области — левый нижний угол рисунка.");
+            Near(topology.CityPosition(b, size), new Vector2(400, 150), "Правый верхний угол области — правый верхний угол рисунка.");
+            Near(topology.Project(cell.Position, size), Vector2.zero, "Центр области — центр рисунка.");
+            CheckCellPositions(topology, a, path, size);
+            var fitted = MapTopology.Build(new[] { a, b });
+            Require(!fitted.HasArea, "Без области схема по-прежнему вписывается по границам.");
+        }
+        finally { Object.DestroyImmediate(root); }
+    }
+
+    private static void CheckCityOffsets()
+    {
+        var root = new GameObject("MapTopologyOffsetChecks") { hideFlags = HideFlags.HideAndDontSave };
+        root.SetActive(false);
+        try
+        {
+            var a = CityAt(root.transform, "CityA", new Vector3(-10, 0, -5));
+            var b = CityAt(root.transform, "CityB", new Vector3(30, 0, 15));
+            var cells = new[] { CellAt(root.transform, "CellA", new Vector3(0, 0, 0)),
+                CellAt(root.transform, "CellB", new Vector3(20, 0, 10)) };
+            var forward = Path(root.transform, "RoadA_B", a, b, cells);
+            var reverse = Path(root.transform, "RoadB_A", b, a, cells.Reverse().ToArray());
+            var area = new Rect(-10, -5, 40, 20);
+            var size = new Vector2(800, 300);
+            var shift = new Vector3(4, 0, 2);
+            var plain = MapTopology.Build(new[] { a, b }, area);
+            var shifted = MapTopology.Build(new[] { a, b }, area, new Dictionary<City, Vector3> { { a, shift } });
+            Require(a.transform.position == new Vector3(-10, 0, -5), "Поправка миникарты не должна двигать город на доске.");
+            Near(shifted.CityPosition(a, size), shifted.Project(a.transform.position + shift, size),
+                "Значок города должен сдвигаться на поправку.");
+            Near(shifted.CityPosition(a, size) - plain.CityPosition(a, size), new Vector2(80, 30),
+                "Сдвиг 4×2 единицы доски при области 40×20 — это 80×30 единиц рисунка 800×300.");
+            Near(shifted.CityPosition(b, size), plain.CityPosition(b, size), "Город без поправки остаётся на месте.");
+            // Концы дорог идут за значком, клетки и прогресс шага остаются на клетках доски.
+            CheckCellPositions(shifted, a, forward, size);
+            CheckCellPositions(shifted, b, reverse, size);
+            Near(shifted.PathPosition(reverse, 1, size), shifted.CityPosition(a, size),
+                "Обратный маршрут должен приходить в сдвинутый значок.");
+            var line = shifted.Roads.Single();
+            Require(line.From == a && line.Points[0] == a.transform.position + shift &&
+                line.Points[1] == cells[0].Position && line.Points[line.Points.Count - 1] == b.transform.position,
+                "Линия дороги должна начинаться у сдвинутого значка и идти по клеткам доски.");
+            var empty = MapTopology.Build(new[] { a, b }, area, new Dictionary<City, Vector3>());
+            Near(empty.CityPosition(a, size), plain.CityPosition(a, size), "Пустой список поправок ничего не меняет.");
+        }
+        finally { Object.DestroyImmediate(root); }
+    }
+
     private static void CheckTabletopScene()
     {
         var scene = EditorSceneManager.OpenPreviewScene(TabletopCameraStudySetup.ScenePath);
@@ -134,6 +198,30 @@ public static class MapTopologyChecks
             }
             Require(directions == 36 && uniqueCells.Count == 82 && topology.Roads.Sum(road => road.Steps) == 82,
                 "Схема должна использовать 36 направлений и 82 существующие игровые клетки.");
+            var artwork = AssetDatabase.LoadAssetAtPath<MapArtworkData>(MapArtworkImporter.DataPath);
+            Require(artwork != null && artwork.HasWorldArea, "В WorldMapArtwork должна быть задана область доски под рисунком.");
+            var area = artwork.worldArea;
+            foreach (var position in positions)
+                Require(area.Contains(new Vector2(position.x, position.z)),
+                    "Все города и клетки доски должны попадать на рисунок миникарты.");
+            var sources = cities.Select(city => city.SourceData).ToList();
+            var listed = new HashSet<CityData>();
+            foreach (var entry in artwork.cityOffsets)
+            {
+                Require(entry != null && entry.city != null && listed.Add(entry.city),
+                    "Поправка миникарты должна указывать город и не повторяться.");
+                Require(sources.Contains(entry.city), "Поправка миникарты должна относиться к городу сцены: " + entry.city.name);
+            }
+            var offsets = artwork.BoardOffsets(cities);
+            var onPicture = MapTopology.Build(cities, area, offsets);
+            foreach (var city in cities)
+            {
+                Vector3 point = city.transform.position + (offsets.TryGetValue(city, out var shift) ? shift : Vector3.zero);
+                Require(area.Contains(new Vector2(point.x, point.z)),
+                    "Поправка не должна выводить значок за рисунок миникарты: " + city.CityName);
+                foreach (var path in city.Paths)
+                    CheckCellPositions(onPicture, city, path, MapSize);
+            }
             for (int i = 0; i < transforms.Length; i++)
                 Require(transforms[i].position == positions[i], "Построение миникарты не должно перемещать игровые объекты.");
         }

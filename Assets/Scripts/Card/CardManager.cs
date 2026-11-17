@@ -94,7 +94,7 @@ public partial class CardManager : MonoBehaviour
         {
             _deck.AddRange(_discard);
             _discard.Clear();
-            Debug.Log("[CardManager] Сброс возвращён в общую колоду.");
+            GameLog.Info("[CardManager] Сброс возвращён в общую колоду.");
         }
 
         if (extraConditions != null && !extraConditions())

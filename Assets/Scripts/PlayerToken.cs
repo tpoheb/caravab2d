@@ -49,7 +49,7 @@ public class PlayerToken : MonoBehaviour
             Debug.LogError("PlayerToken: стартовый город не назначен.", this);
             return;
         }
-        Debug.Log($"PlayerToken: Start in city {startCity.CityName}");
+        GameLog.Info($"PlayerToken: Start in city {startCity.CityName}");
         OnArrivedAtCity?.Invoke(startCity);
     }
 
@@ -100,7 +100,7 @@ public class PlayerToken : MonoBehaviour
 
         if (finishCity != null)
         {
-            Debug.Log($"PlayerToken: Arrived at city {finishCity.CityName}");
+            GameLog.Info($"PlayerToken: Arrived at city {finishCity.CityName}");
             OnArrivedAtCity?.Invoke(finishCity);
         }
     }

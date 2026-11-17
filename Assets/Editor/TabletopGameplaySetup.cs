@@ -9,13 +9,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
-/// <summary>Переносит игровые связи на настольную доску, сохраняя её камеру и исходную сцену.</summary>
+/// <summary>
+/// Обслуживание настольной игровой сцены TabletopCameraStudy: подписи городов, английские имена объектов
+/// и проверка игровых связей. Сцена — единственный источник игровой логики; перенос из старой сцены удалён.
+/// </summary>
 public static class TabletopGameplaySetup
 {
-    private const string SourcePath = "Assets/Scenes/MapPrototipe.unity";
-    private static readonly string[] GameplayRoots = {
-        "EventSystem", "City", "Path's", "Player", "AI", "Canvas", "PauseMenu", "ApplicationFlow"
-    };
     private static readonly Dictionary<string, string> _englishNames = new() {
         { "Камера — настольный обзор", "TabletopCamera" }, { "Стол и игровая доска", "TabletopBoard" },
         { "Города — только изображения", TabletopCameraStudySetup.CityVisualsName },
@@ -27,164 +26,11 @@ public static class TabletopGameplaySetup
         { "Торец фишки", "DiscEdge" }, { "Круглая клетка", "CellFace" }
     };
 
-    [MenuItem("Tools/Камера/Подключить игру к настольной доске")]
-    public static void Run()
-    {
-        Require(!EditorApplication.isPlayingOrWillChangePlaymode, "Перенос доступен вне Play Mode.");
-        var target = SceneManager.GetSceneByPath(TabletopCameraStudySetup.ScenePath);
-        if (!target.IsValid()) target = EditorSceneManager.OpenScene(TabletopCameraStudySetup.ScenePath, OpenSceneMode.Additive);
-        Require(!target.isDirty, "Сначала сохраните изменения настольной сцены.");
-        Require(Components<GameManager>(target).Length == 0, "Игровая логика уже подключена к настольной сцене.");
-        Require(!SceneManager.GetSceneByPath(SourcePath).IsValid(), "Закройте исходную сцену перед переносом.");
-
-        var camera = Components<Camera>(target).Single();
-        var rig = camera.GetComponent<TabletopCameraRig>();
-        string cameraSettings = EditorJsonUtility.ToJson(camera);
-        string rigSettings = EditorJsonUtility.ToJson(rig);
-        var source = EditorSceneManager.OpenScene(SourcePath, OpenSceneMode.Additive);
-        try
-        {
-            var roots = source.GetRootGameObjects();
-            var selected = GameplayRoots.Select(name => roots.Single(root => root.name == name)).ToArray();
-            var cityManager = Components<CityManager>(source).Single();
-            var cities = cityManager.AllCities.ToArray();
-            var paths = Components<PathCellInitializer>(source);
-            var sceneIds = cities.Cast<Component>().Concat(paths).ToDictionary(value => value, GameSaveService.SceneId);
-            var sourceCamera = Components<Camera>(source).Single();
-            var replacements = new Dictionary<Object, Object> { { sourceCamera.gameObject, camera.gameObject } };
-            foreach (var component in sourceCamera.GetComponents<Component>())
-            {
-                var replacement = camera.GetComponent(component.GetType());
-                if (replacement != null) replacements[component] = replacement;
-            }
-            RemapCamera(selected, replacements);
-            foreach (var root in selected) SceneManager.MoveGameObjectToScene(root, target);
-
-            var cityArt = Root(target, TabletopCameraStudySetup.CityVisualsName).transform;
-            Require(cities.Length == cityArt.childCount, "Число городов на доске отличается от игровых данных.");
-            for (int i = 0; i < cities.Length; i++)
-            {
-                cities[i].transform.position = cityArt.GetChild(i).position;
-                HideOldGeometry(cities[i].gameObject);
-            }
-            ConnectRoads(target, cities);
-            var player = Components<PlayerToken>(target).Single();
-            player.transform.position = (Read(player, "startCity") as City).transform.position;
-            HideOldGeometry(player.gameObject);
-            CreateTokens(target, player);
-            ConfigureCityLabels(target, cities);
-            var hints = Root(target, TabletopCameraStudySetup.CameraHintsName).GetComponentsInChildren<TMP_Text>(true);
-            hints.First().text = "1000 ДОРОГ · НАСТОЛЬНАЯ КАРТА";
-            foreach (var hint in hints) hint.raycastTarget = false;
-
-            foreach (var entry in sceneIds)
-                Require(GameSaveService.SceneId(entry.Key) == entry.Value, "Изменился идентификатор сохранения: " + entry.Value);
-            Require(EditorJsonUtility.ToJson(camera) == cameraSettings && EditorJsonUtility.ToJson(rig) == rigSettings,
-                "Настройки камеры должны остаться прежними.");
-            rig.FollowTarget = player.transform;
-            Validate(target);
-            Require(EditorSceneManager.SaveScene(target), "Не удалось сохранить настольную сцену.");
-            var buildScenes = EditorBuildSettings.scenes.Where(scene => scene.path != GameMenuSetup.GamePath).ToList();
-            int sourceIndex = buildScenes.FindIndex(scene => scene.path == SourcePath);
-            if (sourceIndex >= 0)
-            {
-                buildScenes[sourceIndex].enabled = false;
-                buildScenes.Insert(sourceIndex, new EditorBuildSettingsScene(GameMenuSetup.GamePath, true));
-            }
-            else buildScenes.Add(new EditorBuildSettingsScene(GameMenuSetup.GamePath, true));
-            EditorBuildSettings.scenes = buildScenes.ToArray();
-            AssetDatabase.SaveAssets();
-            Debug.Log($"TABLETOP_GAMEPLAY_TRANSFER_PASSED: {cities.Length} городов, {paths.Length} направленных маршрутов; камера сохранена.");
-        }
-        finally { EditorSceneManager.CloseScene(source, true); }
-        SceneManager.SetActiveScene(target);
-    }
-
-    private static void ConnectRoads(Scene scene, City[] cities)
-    {
-        var visuals = Root(scene, TabletopCameraStudySetup.RouteVisualsName).transform;
-        var numbers = cities.Select((city, i) => (city, i)).ToDictionary(pair => pair.city, pair => pair.i);
-        foreach (var city in cities)
-        foreach (var path in city.Paths)
-        {
-            int from = numbers[city], to = numbers[path.FinishCity];
-            Require(from != to, "Маршрут не должен возвращаться в тот же город.");
-            var road = BoardRoad(visuals, from, to, out bool reversed);
-            Require(road != null && road.childCount > 1, "На доске отсутствуют клетки маршрута: " + path.name);
-            var properties = new SerializedObject(path);
-            var cells = properties.FindProperty("_routeCells");
-            cells.arraySize = road.childCount;
-            for (int i = 0; i < road.childCount; i++)
-            {
-                int index = reversed ? road.childCount - 1 - i : i;
-                var cell = road.GetChild(index).gameObject;
-                cell.tag = "Cell";
-                var data = cell.GetComponent<Cell>();
-                if (data == null) data = cell.AddComponent<Cell>();
-                data.cellNumber = index;
-                cells.GetArrayElementAtIndex(i).objectReferenceValue = data;
-            }
-            properties.ApplyModifiedPropertiesWithoutUndo();
-            // Старая геометрия клеток больше не нужна: движение идёт по клеткам настольного макета.
-            foreach (Transform cell in path.transform.Cast<Transform>().ToArray())
-                Object.DestroyImmediate(cell.gameObject);
-        }
-    }
-
     private static Transform BoardRoad(Transform visuals, int from, int to, out bool reversed)
     {
         var road = visuals.Find($"Road{from + 1:00}_{to + 1:00}");
         reversed = road == null;
         return road != null ? road : visuals.Find($"Road{to + 1:00}_{from + 1:00}");
-    }
-
-    private static void CreateTokens(Scene scene, PlayerToken player)
-    {
-        var root = new GameObject("TabletopTokens");
-        SceneManager.MoveGameObjectToScene(root, scene);
-        var visuals = root.AddComponent<TabletopTokenVisuals>();
-        var properties = new SerializedObject(visuals);
-        properties.FindProperty("_player").objectReferenceValue = player;
-        properties.FindProperty("_aiTurns").objectReferenceValue = Components<AITurnManager>(scene).Single();
-        properties.FindProperty("_pawnMesh").objectReferenceValue = Resources.GetBuiltinResource<Mesh>("Capsule.fbx");
-        properties.FindProperty("_playerMaterial").objectReferenceValue = PawnMaterial("Караван игрока", new Color(.15f, .65f, .95f));
-        properties.FindProperty("_aiMaterial").objectReferenceValue = PawnMaterial("Караван ИИ", new Color(.9f, .25f, .15f));
-        properties.ApplyModifiedPropertiesWithoutUndo();
-    }
-
-    private static Material PawnMaterial(string name, Color color)
-    {
-        string path = "Assets/Art/CameraStudy/Materials/" + name + ".mat";
-        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (material == null)
-        {
-            material = new Material(Shader.Find("Caravan/CameraStudy/Solid"));
-            AssetDatabase.CreateAsset(material, path);
-        }
-        material.SetColor("_BaseColor", color);
-        EditorUtility.SetDirty(material);
-        return material;
-    }
-
-    private static void HideOldGeometry(GameObject root)
-    {
-        foreach (var renderer in root.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
-        foreach (var collider in root.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
-    }
-
-    private static void RemapCamera(GameObject[] roots, Dictionary<Object, Object> replacements)
-    {
-        foreach (var component in roots.SelectMany(root => root.GetComponentsInChildren<Component>(true)))
-        {
-            Require(component != null, "В исходной сцене отсутствует скрипт.");
-            var serialized = new SerializedObject(component);
-            var property = serialized.GetIterator();
-            while (property.Next(true))
-                if (property.propertyType == SerializedPropertyType.ObjectReference &&
-                    property.objectReferenceValue != null && replacements.TryGetValue(property.objectReferenceValue, out var replacement))
-                    property.objectReferenceValue = replacement;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
     }
 
     [MenuItem("Tools/Камера/Обновить подписи и имена объектов настольной сцены")]
@@ -290,8 +136,8 @@ public static class TabletopGameplaySetup
         Require(Components<GameManager>(scene).Length == 1 && Components<PlayerToken>(scene).Length == 1 &&
             Components<CardManager>(scene).Length == 1 && Components<AITurnManager>(scene).Length == 1,
             "На сцене требуется по одному экземпляру основных игровых систем.");
-        Require(Components<Camera>(scene).Length == 1 && Components<TabletopCameraRig>(scene).Length == 1 &&
-            Components<IsoCameraFollow>(scene).Length == 0, "На сцене должна остаться только настольная камера.");
+        Require(Components<Camera>(scene).Length == 1 && Components<TabletopCameraRig>(scene).Length == 1,
+            "На сцене должна остаться только настольная камера.");
         Require(Components<TabletopCameraRig>(scene).Single().FollowTarget == Components<PlayerToken>(scene).Single().transform,
             "Настольная камера должна быть закреплена на фишке игрока.");
         var cities = Components<CityManager>(scene).Single().AllCities;

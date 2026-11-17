@@ -60,7 +60,7 @@ public partial class AITrader : MonoBehaviour, ITrader
         if (_pathController == null)
         {
             _pathController = gameObject.AddComponent<PathController>();
-            Debug.Log($"[AITrader] {DisplayName}: PathController добавлен автоматически.");
+            GameLog.Info($"[AITrader] {DisplayName}: PathController добавлен автоматически.");
         }
         _pathController.SetTokenObject(gameObject);
     }
@@ -119,7 +119,7 @@ public partial class AITrader : MonoBehaviour, ITrader
     {
         if (intent.SelectedPath == null)
         {
-            Debug.Log($"[AITrader] {DisplayName}: путь не выбран — стоим в {CurrentCity?.CityName}.");
+            GameLog.Info($"[AITrader] {DisplayName}: путь не выбран — стоим в {CurrentCity?.CityName}.");
             yield break;
         }
 
@@ -129,7 +129,7 @@ public partial class AITrader : MonoBehaviour, ITrader
             _pathController.SetPath(intent.SelectedPath);
             _state = TraderState.OnPath;
             _chosenPath = intent.SelectedPath;
-            Debug.Log($"[AITrader] {DisplayName}: выходит из {CurrentCity?.CityName} " +
+            GameLog.Info($"[AITrader] {DisplayName}: выходит из {CurrentCity?.CityName} " +
                       $"по пути '{intent.SelectedPath.name}'.");
         }
 
@@ -161,7 +161,7 @@ public partial class AITrader : MonoBehaviour, ITrader
         if (finish != null)
         {
             CurrentCity = finish;
-            Debug.Log($"[AITrader] {DisplayName} прибыл в {finish.CityName}");
+            GameLog.Info($"[AITrader] {DisplayName} прибыл в {finish.CityName}");
             OnArrivedAtCity?.Invoke(this, finish);
         }
     }
@@ -172,7 +172,7 @@ public partial class AITrader : MonoBehaviour, ITrader
 
     public void NotifyPathBlocked(PathCellInitializer path)
     {
-        Debug.Log($"[AITrader] {DisplayName}: путь '{path?.name}' занят — стоим.");
+        GameLog.Info($"[AITrader] {DisplayName}: путь '{path?.name}' занят — стоим.");
         if (_state == TraderState.InCity) _chosenPath = null;
         OnPathBlocked?.Invoke(this, path);
     }

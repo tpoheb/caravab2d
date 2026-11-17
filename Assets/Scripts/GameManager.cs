@@ -94,7 +94,7 @@ public partial class GameManager : MonoBehaviour
     private void SetState(GameState newState)
     {
         if (IsGameOver) return;
-        Debug.Log($"FSM: {State} -> {newState}");
+        GameLog.Info($"FSM: {State} -> {newState}");
         State = newState;
         HandManager.Instance?.RefreshUI();
         UpdateDrawCardButton();
@@ -233,7 +233,7 @@ public partial class GameManager : MonoBehaviour
 
     private void OnArrivedAtCity(City city)
     {
-        Debug.Log($"[GameManager] Прибыли в {city.CityName}.");
+        GameLog.Info($"[GameManager] Прибыли в {city.CityName}.");
         SetState(GameState.InCity);
     }
 

@@ -34,13 +34,15 @@ This file provides guidance to agents working in this repository. Technical docu
 - One personal player turn contains one road-cell step. After AI completes, player entry from the last cell into a city, free city actions and movement onto the next route's first cell belong to one personal turn. `TurnNumber` advances after AI, before player movement.
 - Scene start-up order: `Awake` prepares only the component's own state, `Start` of other components only sets up UI, and `GameSceneBootstrap` (on `Managers`, execution order 1000) creates bots via `AITurnManager.Initialize`, then begins a new game (direct scene play) or waits for `ApplicationFlow` to call `BeginNewGame()` / `Restore()`. Do not start gameplay from other `Start()` methods.
 - `StartTurn()` is private and initializes the first turn; it is called from `GameManager.BeginNewGame()`. UI uses `OnPathSelected()`, `RequestEndTurn()` and the draw-card button. `RequestEndTurn()` advances one encounter phase; only PostEncounter ends the turn. `CompleteEventPhase()` resolves the event and opens PostEncounter.
-- [DiceSystem.OnDiceRolled](Assets/Scripts/DiceSystem.cs) is an instance `Action<int>` for battle attack only. Dice no longer selects a card type; `DiceEventType.cs` is unused by the current game flow.
+- [DiceSystem.OnDiceRolled](Assets/Scripts/DiceSystem.cs) is an instance `Action<int>` for battle attack only. Dice no longer selects a card type.
 - [PlayerToken](Assets/Scripts/PlayerToken.cs) has instance `OnArrivedAtCity` / `OnStepCompleted` events. GameManager and CityManager use `Subscribe()/Unsubscribe()` in `OnEnable()/OnDisable()`; some other systems, including TradeSystem, retain `Awake()/OnDestroy()` subscriptions.
 - Dependencies are generally Inspector-injected using `[SerializeField] private`; verify required references in the actual component. ScriptableObjects under `Assets/Data/` provide configuration.
+- Scenes: only `MainMenu` and `TabletopCameraStudy` exist and are in the build. TabletopCameraStudy is the single source of the game scene; edit it directly (the old MapPrototipe template, board re-creation and gameplay transfer tools were removed on 2026-11-11).
+- Logging: informational messages in game scripts use `GameLog.Info` (compiled out of release builds); use `Debug.LogWarning` / `Debug.LogError` directly for problems. Editor checks keep `Debug.Log` markers.
 
 ## Cards
 
-- [CardManager](Assets/Scripts/Card/CardManager.cs) owns one CardDeck, one current card and one discard list. Inspector catalogs `allShadowCards` / `allBattleCards` are preserved for scene references and merged at runtime. TabletopCameraStudy and MapPrototipe contain 10 document events and 20 enemy encounters; draws use weights only, without difficulty filtering. Serialized minDifficulty/maxDifficulty fields remain for data compatibility and do not affect draws.
+- [CardManager](Assets/Scripts/Card/CardManager.cs) owns one CardDeck, one current card and one discard list. Inspector catalogs `allShadowCards` / `allBattleCards` are preserved for scene references and merged at runtime. TabletopCameraStudy contains 10 document events and 20 enemy encounters; draws use weights only, without difficulty filtering. Serialized minDifficulty/maxDifficulty fields remain for data compatibility and do not affect draws.
 - [CardDeck.Draw](Assets/Scripts/Card/CardDeck.cs) selects by positive weight among eligible remaining cards and removes the result. `HideEventCard()` discards completed/cancelled cards once. Refill from discard happens before a draw only when the entire deck is empty.
 - CardDeckUI only displays cards and counts from CardManager. CardDisplay is immediate; there is no awaited flip animation or separate gameplay queue in UI.
 - CardDeck uses UnityEngine.Random and belongs on the main thread. The optional `weightSelector` is an extension point; cell/province modifiers are not wired into gameplay yet.
@@ -51,7 +53,7 @@ This file provides guidance to agents working in this repository. Technical docu
 
 ## AI and economy (`Assets/Scripts/AI/`)
 
-- ITrader is implemented by AITrader and PlayerTraderAdapter; the current AITurnManager queue contains AI traders only. GameManager controls the human separately.
+- ITrader is implemented by AITrader (and test fakes); the AITurnManager queue contains AI traders only. GameManager controls the human separately.
 - TurnQueue preserves participant/profile order. Initiative fields remain but do not affect ordering. AI trade and movement execute sequentially; player awaits `AITurnManager.ProcessAITurnAndWait()`.
 - AI moves by road cells, enters cities for free before the next planning phase, and does not resolve event/battle cards.
 - All AI plan against one copied [GameSnapshot](Assets/Scripts/AI/GameSnapshot.cs) via Task.Run. Planning must not mutate the world or call UnityEngine API. Snapshot City/path references are identifiers, not objects to inspect from worker threads.

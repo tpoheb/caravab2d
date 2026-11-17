@@ -36,7 +36,7 @@ public partial class PathController : MonoBehaviour
         CachePathCells();
         ActivateToken();
 
-        Debug.Log("PathController: Path initialized.");
+        GameLog.Info("PathController: Path initialized.");
     }
 
     /// <summary>
@@ -73,7 +73,7 @@ public partial class PathController : MonoBehaviour
         }
 
         tokenObject.transform.position = pathCells[currentCellIndex].Position;
-        Debug.Log($"PathController: Token moved to cell {currentCellIndex}.");
+        GameLog.Info($"PathController: Token moved to cell {currentCellIndex}.");
     }
 
     public void ResetPath()
@@ -84,7 +84,7 @@ public partial class PathController : MonoBehaviour
         if (tokenObject != null)
             tokenObject.SetActive(false);
 
-        Debug.Log("PathController: Путь сброшен, токен деактивирован");
+        GameLog.Info("PathController: Путь сброшен, токен деактивирован");
     }
 
     // --------------------
@@ -126,7 +126,7 @@ public partial class PathController : MonoBehaviour
         }
 
         tokenObject.transform.position = pathCells[currentCellIndex].Position;
-        Debug.Log($"PathController: Token moved to cell {currentCellIndex}.");
+        GameLog.Info($"PathController: Token moved to cell {currentCellIndex}.");
     }
 
     private bool IsPathCompleted()

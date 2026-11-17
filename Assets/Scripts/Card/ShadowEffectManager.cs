@@ -96,12 +96,12 @@ public partial class ShadowEffectManager : MonoBehaviour
 
             case ShadowEffectType.WagePenalty:
                 _wagePenaltyActive = true;
-                Debug.Log("[ShadowEffectManager] WagePenalty: двойное жалованье в следующем городе.");
+                GameLog.Info("[ShadowEffectManager] WagePenalty: двойное жалованье в следующем городе.");
                 break;
 
             case ShadowEffectType.BonusTrade:
                 _bonusTradePercent += card.value;
-                Debug.Log($"[ShadowEffectManager] BonusTrade: +{card.value}% к выгоде в следующем городе.");
+                GameLog.Info($"[ShadowEffectManager] BonusTrade: +{card.value}% к выгоде в следующем городе.");
                 break;
 
             // Временные эффекты идут в стек
@@ -182,7 +182,7 @@ public partial class ShadowEffectManager : MonoBehaviour
             {
                 var expired = _activeEffects[i].Data;
                 RevertEffect(expired);
-                Debug.Log($"[ShadowEffectManager] Эффект '{expired.cardName}' истёк.");
+                GameLog.Info($"[ShadowEffectManager] Эффект '{expired.cardName}' истёк.");
                 _activeEffects.RemoveAt(i);
                 ReleaseRuntimeCard(expired);
             }
@@ -198,7 +198,7 @@ public partial class ShadowEffectManager : MonoBehaviour
         if (!_wagePenaltyActive) return 1f;
 
         _wagePenaltyActive = false;
-        Debug.Log("[ShadowEffectManager] WagePenalty применён: двойное жалованье.");
+        GameLog.Info("[ShadowEffectManager] WagePenalty применён: двойное жалованье.");
         return 2f;
     }
 
@@ -211,7 +211,7 @@ public partial class ShadowEffectManager : MonoBehaviour
         float bonus = _bonusTradePercent;
         _bonusTradePercent = 0f;
         if (bonus > 0f)
-            Debug.Log($"[ShadowEffectManager] BonusTrade применён: +{bonus}%.");
+            GameLog.Info($"[ShadowEffectManager] BonusTrade применён: +{bonus}%.");
         return bonus;
     }
 
@@ -227,7 +227,7 @@ public partial class ShadowEffectManager : MonoBehaviour
         if (amount >= 0) playerInventory.AddMoney(amount);
         else             playerInventory.PayMandatory(-amount);
 
-        Debug.Log($"[ShadowEffectManager] Money: {amount:+0;-0} динаров.");
+        GameLog.Info($"[ShadowEffectManager] Money: {amount:+0;-0} динаров.");
     }
 
     private void ApplyFireCrewMember()
@@ -239,7 +239,7 @@ public partial class ShadowEffectManager : MonoBehaviour
         }
 
         bool fired = teamSystem.FireRandomCrewMember();
-        Debug.Log(fired
+        GameLog.Info(fired
             ? "[ShadowEffectManager] FireCrew: случайный член команды уволен."
             : "[ShadowEffectManager] FireCrew: команда уже пуста.");
     }
@@ -248,7 +248,7 @@ public partial class ShadowEffectManager : MonoBehaviour
     {
         _activeEffects.Add(new ActiveEffect(card));
         ModifyStats(card.effectType, card.value);
-        Debug.Log($"[ShadowEffectManager] '{card.cardName}' применён на {card.duration} ходов.");
+        GameLog.Info($"[ShadowEffectManager] '{card.cardName}' применён на {card.duration} ходов.");
     }
 
     private void ModifyStats(ShadowEffectType type, int value)

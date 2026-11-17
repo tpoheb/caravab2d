@@ -72,7 +72,7 @@ namespace StorySystem
         {
             if (city == null) return;
             GameEvents.PlayerArrivedAtCity(city.CityName);
-            Debug.Log($"[StoryStateAdapter] Прибытие в город: {city.CityName}");
+            GameLog.Info($"[StoryStateAdapter] Прибытие в город: {city.CityName}");
         }
 
         // ──────────────────────────────────────────────

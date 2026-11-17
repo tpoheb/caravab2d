@@ -56,8 +56,10 @@ public sealed class GameMenuSetup : IPreprocessBuildWithReport
         EditorSceneManager.SaveScene(scene, MainMenuPath);
         var scenes = new List<EditorBuildSettingsScene> {
             new EditorBuildSettingsScene(MainMenuPath, true), new EditorBuildSettingsScene(GamePath, true) };
-        scenes.AddRange(EditorBuildSettings.scenes.Where(value => value.path != MainMenuPath && value.path != GamePath)
-            .Select(value => new EditorBuildSettingsScene(value.path, value.path == "Assets/Scenes/SampleScene.unity" ? false : value.enabled)));
+        // Прочие сцены сохраняются, только если они ещё существуют в проекте.
+        scenes.AddRange(EditorBuildSettings.scenes.Where(value => value.path != MainMenuPath && value.path != GamePath &&
+                AssetDatabase.LoadAssetAtPath<SceneAsset>(value.path) != null)
+            .Select(value => new EditorBuildSettingsScene(value.path, value.enabled)));
         EditorBuildSettings.scenes = scenes.ToArray();
         Debug.Log("GAME_MENU_SETUP_PASSED");
     }

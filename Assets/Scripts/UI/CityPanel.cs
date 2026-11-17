@@ -53,7 +53,7 @@ public class CityPanel : MonoBehaviour
         UpdateCityInfoUI(city);
 
         gameObject.SetActive(true);
-        Debug.Log($"[CityPanel] Открыта для: {_currentCity.CityName}");
+        GameLog.Info($"[CityPanel] Открыта для: {_currentCity.CityName}");
     }
 
     private void UpdateCityNameUI(string cityName)

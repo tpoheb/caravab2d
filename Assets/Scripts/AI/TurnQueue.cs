@@ -27,7 +27,6 @@ public class TurnQueue
         if (GameManager.IsGameOverActive) yield break;
         TurnNumber++;
         OnTurnStarted?.Invoke(TurnNumber);
-        AIDebugLog.NewTurn(TurnNumber);
         if (_traders.Count == 0)
         {
             OnTurnResolved?.Invoke(TurnNumber);
@@ -79,11 +78,7 @@ public class TurnQueue
                 if (intent.Trader is AITrader blockedTrader) blockedTrader.NotifyPathBlocked(blocked);
             }
 
-            int goldBefore = intent.Trader.Gold;
             intent.Trader.ExecuteTrade(intent, _economy);
-            AIDebugLog.RecordFinance(intent.Trader.DisplayName, goldBefore, intent.Trader.Gold);
-            AIDebugLog.RecordMove(intent.Trader.DisplayName, intent.SelectedPath?.name,
-                intent.SelectedPath?.FinishCity?.CityName ?? "?");
             yield return intent.Trader.ExecuteMovement(intent);
         }
         while (PauseMenuController.IsPaused && !GameManager.IsGameOverActive) yield return null;

@@ -4,7 +4,7 @@
 
 ## Источники и единица измерения
 
-- Игровая сцена: [TabletopCameraStudy.unity](../Scenes/TabletopCameraStudy.unity), включена в Build Settings. `MapPrototipe` не использована.
+- Игровая сцена: [TabletopCameraStudy.unity](../Scenes/TabletopCameraStudy.unity), включена в Build Settings.
 - Направления взяты из `City.Paths` с учётом overrides экземпляров префабов; пункт назначения — `PathCellInitializer.FinishCity`; длина — число назначенных `_routeCells`.
 - Названия взяты из связанных CityData. Номер отделён от имени только для удобства таблицы; исходные ассеты не переименованы.
 - Один ход расстояния = одна дорожная клетка. Действия в городе не добавляют отдельного хода.

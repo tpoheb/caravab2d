@@ -50,7 +50,7 @@ public partial class PlayerStats : MonoBehaviour
         _teamMultiplierStack = new List<int>();
 
         OnStatsChanged?.Invoke();
-        Debug.Log("[PlayerStats] Характеристики сброшены к начальным значениям.");
+        GameLog.Info("[PlayerStats] Характеристики сброшены к начальным значениям.");
     }
 
     // ── Прямые изменения ──────────────────────────────────────────────────
@@ -84,7 +84,7 @@ public partial class PlayerStats : MonoBehaviour
     {
         _teamMultiplierStack.Add(percent);
         OnStatsChanged?.Invoke();
-        Debug.Log($"[PlayerStats] TeamMultiplier добавлен: {percent:+0;-0}%. " +
+        GameLog.Info($"[PlayerStats] TeamMultiplier добавлен: {percent:+0;-0}%. " +
                   $"Стек: [{string.Join(", ", _teamMultiplierStack)}]");
     }
 
@@ -97,7 +97,7 @@ public partial class PlayerStats : MonoBehaviour
         if (_teamMultiplierStack.Remove(percent))
         {
             OnStatsChanged?.Invoke();
-            Debug.Log($"[PlayerStats] TeamMultiplier снят: {percent:+0;-0}%. " +
+            GameLog.Info($"[PlayerStats] TeamMultiplier снят: {percent:+0;-0}%. " +
                       $"Стек: [{string.Join(", ", _teamMultiplierStack)}]");
         }
         else

@@ -47,7 +47,7 @@ public class BattleUIManager : MonoBehaviour
     /// <summary>Одна существующая кнопка продолжает подготовку, встречу и постфазу.</summary>
     public void ShowPhase(GameState state, bool isBattle, bool canContinue)
     {
-        // В MapPrototipe старая кнопка кубика используется для вытягивания карты.
+        // Старая кнопка кубика используется для вытягивания карты.
         if (state != GameState.DrawingCard) ShowDiceButton(false);
         string label;
         string phase;

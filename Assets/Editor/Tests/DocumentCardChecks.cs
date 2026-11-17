@@ -17,7 +17,6 @@ public static class DocumentCardChecks
         CheckAssets();
         CheckCardLayout();
         CheckScene("Assets/Scenes/TabletopCameraStudy.unity");
-        CheckScene("Assets/Scenes/MapPrototipe.unity");
         using (var fixture = new Fixture())
         {
             CheckDuration(fixture);

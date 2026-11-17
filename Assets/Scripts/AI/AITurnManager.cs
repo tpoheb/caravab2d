@@ -102,7 +102,7 @@ public partial class AITurnManager : MonoBehaviour
             if (startCity != null) go.transform.position = startCity.transform.position;
             _aiTraders.Add(trader);
 
-            Debug.Log($"[AITurnManager] Создан ИИ: {profile.displayName} в городе {startCity?.CityName ?? "NULL"}");
+            GameLog.Info($"[AITurnManager] Создан ИИ: {profile.displayName} в городе {startCity?.CityName ?? "NULL"}");
         }
     }
 
@@ -111,8 +111,8 @@ public partial class AITurnManager : MonoBehaviour
         var traders = new List<ITrader>(_aiTraders);
         _turnQueue  = new TurnQueue(traders, worldEconomy);
 
-        _turnQueue.OnTurnStarted  += t => Debug.Log($"[TurnQueue] Ход {t} начался");
-        _turnQueue.OnTurnResolved += t => Debug.Log($"[TurnQueue] Ход {t} завершён");
+        _turnQueue.OnTurnStarted  += t => GameLog.Info($"[TurnQueue] Ход {t} начался");
+        _turnQueue.OnTurnResolved += t => GameLog.Info($"[TurnQueue] Ход {t} завершён");
     }
 
     // ------------------------------------------------------------------

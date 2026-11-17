@@ -89,7 +89,7 @@ public static class TradeTransactionHandler
         // После покупки (запас падает) обе цены растут — так же, как после сделки ИИ.
         MarketPricing.ApplyPurchase(cityItem, quantity);
 
-        Debug.Log($"Bought {quantity}. New Buy: {cityItem.currentBuyPrice}, Sell: {cityItem.currentSellPrice}");
+        GameLog.Info($"Bought {quantity}. New Buy: {cityItem.currentBuyPrice}, Sell: {cityItem.currentSellPrice}");
     }
 
     private static void ExecuteSellTransaction(CityData.CityItem cityItem, int quantity,
@@ -104,7 +104,7 @@ public static class TradeTransactionHandler
         // После продажи (запас растёт) обе цены падают — так же, как после сделки ИИ.
         MarketPricing.ApplySale(cityItem, quantity);
 
-        Debug.Log($"Sold {quantity} for {totalValue}. " +
+        GameLog.Info($"Sold {quantity} for {totalValue}. " +
                   $"New Buy: {cityItem.currentBuyPrice}, Sell: {cityItem.currentSellPrice}");
     }
 

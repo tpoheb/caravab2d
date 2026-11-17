@@ -62,7 +62,7 @@ public class TradeSystem : MonoBehaviour
 
         _currentCity = city;
         tradeUIManager.OpenTradePanel(_currentCity.RuntimeData, playerInventory); 
-        Debug.Log($"Открытие торговли с городом: {_currentCity.CityName}");
+        GameLog.Info($"Открытие торговли с городом: {_currentCity.CityName}");
     }
 
     /// <summary>Цена одной единицы с учётом торга и активных карточных бонусов.</summary>
@@ -138,7 +138,7 @@ public class TradeSystem : MonoBehaviour
         }
         
         // Опционально: можно добавить лог для проверки, что цены обновляются
-        // Debug.Log("TradeSystem: Экономика сделала шаг, цены обновлены.");
+        // GameLog.Info("TradeSystem: Экономика сделала шаг, цены обновлены.");
     }
 
     private void ValidateReferences()

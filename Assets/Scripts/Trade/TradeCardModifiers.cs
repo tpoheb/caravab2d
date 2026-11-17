@@ -60,25 +60,25 @@ public partial class TradeCardModifiers : MonoBehaviour
     private void AddSaleBonus(int bonus)
     {
         _pendingSaleBonus += bonus;
-        Debug.Log($"[TradeCardModifiers] SaleBonus накоплен: +{bonus} (итого {_pendingSaleBonus})");
+        GameLog.Info($"[TradeCardModifiers] SaleBonus накоплен: +{bonus} (итого {_pendingSaleBonus})");
     }
 
     private void SetIgnoreTax()
     {
         _ignoreTaxActive = true;
-        Debug.Log("[TradeCardModifiers] IgnoreTax активирован.");
+        GameLog.Info("[TradeCardModifiers] IgnoreTax активирован.");
     }
 
     private void AddSalePriceBoost(float percent)
     {
         _pendingSalePriceBoost += percent;
-        Debug.Log($"[TradeCardModifiers] SalePriceBoost накоплен: +{percent:P0} (итого {_pendingSalePriceBoost:P0})");
+        GameLog.Info($"[TradeCardModifiers] SalePriceBoost накоплен: +{percent:P0} (итого {_pendingSalePriceBoost:P0})");
     }
 
     private void AddPurchaseDiscount(float percent)
     {
         _pendingPurchaseDiscount += percent;
-        Debug.Log($"[TradeCardModifiers] PurchaseDiscount накоплен: -{percent:P0} (итого {_pendingPurchaseDiscount:P0})");
+        GameLog.Info($"[TradeCardModifiers] PurchaseDiscount накоплен: -{percent:P0} (итого {_pendingPurchaseDiscount:P0})");
     }
 
     // ── Consume-методы (вызываются из TradeTransactionHandler) ───────────
@@ -88,7 +88,7 @@ public partial class TradeCardModifiers : MonoBehaviour
     {
         int v = _pendingSaleBonus;
         _pendingSaleBonus = 0;
-        if (v != 0) Debug.Log($"[TradeCardModifiers] ConsumeSaleBonus: применено +{v}");
+        if (v != 0) GameLog.Info($"[TradeCardModifiers] ConsumeSaleBonus: применено +{v}");
         return v;
     }
 
@@ -97,7 +97,7 @@ public partial class TradeCardModifiers : MonoBehaviour
     {
         if (!_ignoreTaxActive) return false;
         _ignoreTaxActive = false;
-        Debug.Log("[TradeCardModifiers] ConsumeIgnoreTax: пошлина проигнорирована.");
+        GameLog.Info("[TradeCardModifiers] ConsumeIgnoreTax: пошлина проигнорирована.");
         return true;
     }
 
@@ -106,7 +106,7 @@ public partial class TradeCardModifiers : MonoBehaviour
     {
         float v = _pendingSalePriceBoost;
         _pendingSalePriceBoost = 0f;
-        if (v > 0f) Debug.Log($"[TradeCardModifiers] ConsumeSalePriceBoost: применено +{v:P0}");
+        if (v > 0f) GameLog.Info($"[TradeCardModifiers] ConsumeSalePriceBoost: применено +{v:P0}");
         return v;
     }
 
@@ -115,7 +115,7 @@ public partial class TradeCardModifiers : MonoBehaviour
     {
         float v = _pendingPurchaseDiscount;
         _pendingPurchaseDiscount = 0f;
-        if (v > 0f) Debug.Log($"[TradeCardModifiers] ConsumePurchaseDiscount: применено -{v:P0}");
+        if (v > 0f) GameLog.Info($"[TradeCardModifiers] ConsumePurchaseDiscount: применено -{v:P0}");
         return v;
     }
 }

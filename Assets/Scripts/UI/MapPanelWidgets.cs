@@ -6,6 +6,8 @@ using UnityEngine.UI;
 internal static class MapPanelWidgets
 {
     internal static readonly Color Ink = new Color(.19f, .15f, .10f);
+    /// <summary>Ширина правой колонки сведений окна карты.</summary>
+    internal const float ColumnWidth = 370;
     internal static RectTransform Rect(string name, Transform parent, Vector2 position, Vector2 size)
     {
         var rt = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();

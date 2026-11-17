@@ -76,7 +76,7 @@ public partial class CityManager : MonoBehaviour
             }
         }
 
-        Debug.Log("CityManager: Все данные городов успешно скопированы для PlayMode (Runtime).");
+        GameLog.Info("CityManager: Все данные городов успешно скопированы для PlayMode (Runtime).");
     }
     // --------------------
     // ПОДПИСКИ
@@ -110,7 +110,7 @@ public partial class CityManager : MonoBehaviour
         lastArrivedCity = city;
         _visitedCities.Add(city);
         ApplyDeferredCityEffects();
-        Debug.Log($"CityManager: Игрок прибыл в город {city.CityName}");
+        GameLog.Info($"CityManager: Игрок прибыл в город {city.CityName}");
         OpenCityPanel(city);
     }
 
@@ -134,7 +134,7 @@ public partial class CityManager : MonoBehaviour
             Debug.LogWarning("CityManager: Нечего переоткрывать — город не сохранён");
             return;
         }
-        Debug.Log($"CityManager: Возврат к панели города {lastArrivedCity.CityName}");
+        GameLog.Info($"CityManager: Возврат к панели города {lastArrivedCity.CityName}");
         OpenCityPanel(lastArrivedCity);
     }
 

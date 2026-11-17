@@ -87,14 +87,14 @@ public sealed class GameEncounterController
     {
         _pendingBattle = false;
         SetState(GameState.PostEncounter);
-        Debug.Log("[GameManager] Бой пропущен через EscapeBattle.");
+        GameLog.Info("[GameManager] Бой пропущен через EscapeBattle.");
     }
 
     public void OnCardCancelled()
     {
         _pendingBattle = false;
         SetState(GameState.PostEncounter);
-        Debug.Log("[GameManager] Карта отменена или колода пуста.");
+        GameLog.Info("[GameManager] Карта отменена или колода пуста.");
     }
 
     public void AdvancePhase()

@@ -96,7 +96,7 @@ public partial class GameJournal : MonoBehaviour
 
     private void HandleQuestEntry(string title, string body)
     {
-        Debug.Log($"[GameJournal] HandleQuestEntry: title='{title}', body='{body}'");
+        GameLog.Info($"[GameJournal] HandleQuestEntry: title='{title}', body='{body}'");
 
         string message = string.IsNullOrEmpty(body) ? title : $"{title}: {body}";
         var entry = new JournalEntryData(message, CurrentTurn());
