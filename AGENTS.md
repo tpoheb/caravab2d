@@ -74,6 +74,13 @@ This file provides guidance to agents working in this repository. Technical docu
 - TradeDataImporter currently reads comma CSV via `Tools/Trade/Import Trade Data`, updates existing Item.weight, and clears/rebuilds the item list of each city present in the file. Older TSV-only documentation is obsolete.
 - BattleCardData.crewLoss / rewardHandCardID exist but are not used by the current BattleManager. CityManager consumes OnEnterCity / ConsumeBonusTrade only on actual arrival: one additional crew salary (limited to available money), and a percentage boost for the next successful sale. Reopening/restoring the city panel does not reapply effects. TradeTransactionHandler consumes modifiers only after validation, including the full fixed sale bonus in city-funds validation and its returned total.
 
+## Online (`Assets/Scripts/Online/`, see `Assets/MD/ONLINE.md`)
+
+- Stage 1 of 4 is implemented: a private room joined by code (up to 4 players), hosted by the player who created it, plus a shared start that loads `TabletopCameraStudy` on every machine. Gameplay is not synchronized yet: each participant plays a local game.
+- Use `com.unity.services.multiplayer` through `MultiplayerService.Instance` / `ISession` (`OnlineRoom`); Netcode for GameObjects is the gameplay stack. `NetworkManager` is created in code (`OnlineNetwork`); scenes contain no network objects.
+- While `OnlineRoom.IsInMatch`, saving is disabled (`GameSaveService`) and leaving the game only leaves the room (`ApplicationFlow.Online.cs`). The host leaving closes the room for everyone.
+- Online checks need two running instances and a project linked to Unity Cloud; there is no automated check. Multiplayer Play Mode 2.0 (Window → Play Mode → Scenarios) runs additional Editor instances as separate processes that share the project's `Library` (per-instance settings in `Library/VP/`); each process gets its own sign-in profile through `OnlineServices`.
+
 ## UI assets
 
 - Use existing sprites from `Assets/Resurses/` for new and updated interface elements. Menu buttons use `Assets/Resurses/Button.png` with sliced borders; preserve their proportions when resizing.

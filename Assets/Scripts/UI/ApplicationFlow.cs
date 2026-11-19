@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 /// <summary>Главное меню, асинхронная загрузка, настройки и переходы из партии.</summary>
 [DefaultExecutionOrder(-200)]
-public sealed class ApplicationFlow : MonoBehaviour
+public sealed partial class ApplicationFlow : MonoBehaviour
 {
     public const string GameSceneName = "TabletopCameraStudy";
     public static ApplicationFlow Instance { get; private set; }
@@ -57,7 +57,7 @@ public sealed class ApplicationFlow : MonoBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this; DontDestroyOnLoad(gameObject);
-        GameSettings.Load(); BuildUI();
+        GameSettings.Load(); BuildUI(); SubscribeOnline();
     }
     private void Start()
     {
@@ -80,18 +80,19 @@ public sealed class ApplicationFlow : MonoBehaviour
         if (_settings.Root.activeSelf) _settings.Close();
         else if (_dialog.activeSelf) CancelDialog();
         else if (_newGameSetup.activeSelf) ShowMainMenu();
+        else if (_online.Root.activeSelf) _online.Back();
     }
     private void OnDestroy()
     {
         if (Instance != this) return;
-        Instance = null;
+        Instance = null; UnsubscribeOnline();
         if (_progressSprite != null) Destroy(_progressSprite);
     }
 
     public void ShowMainMenu()
     {
         IsBusy = false; IsRestoring = false; IsLoadingSession = false; _settingsFromGame = false;
-        _newGameSetup.SetActive(false);
+        _newGameSetup.SetActive(false); _online.Root.SetActive(false);
         Time.timeScale = 1; AudioListener.pause = false;
         _canvasRoot.SetActive(true); _main.SetActive(true); _loading.SetActive(false); _dialog.SetActive(false);
         _settings.Root.SetActive(false); _art.gameObject.SetActive(true);
@@ -110,11 +111,13 @@ public sealed class ApplicationFlow : MonoBehaviour
         }
         else _saveText.text = error == null ? "Ваше путешествие начинается здесь" : "Сохранение недоступно. Можно начать новую игру.";
         if (_lastSaveError != null) _saveText.text = _lastSaveError;
+        else if (_notice != null) _saveText.text = _notice;
         else if (finished) _saveText.text = "Путешествие завершено. Начните новую игру.";
     }
     public void RequestNewGame()
     {
         if (IsBusy || _dialog.activeSelf) return;
+        _notice = null;
         _main.SetActive(false); _newGameSetup.SetActive(true);
         UIAudioService.Play(UIAudioCue.Open);
         RefreshNewGameSetup(); Select(_botCountButton);
@@ -131,7 +134,7 @@ public sealed class ApplicationFlow : MonoBehaviour
     {
         if (!IsBusy && GameSaveService.TryRead(out var data, out _) &&
             data.phase != GameState.GameOver && data.money > 0)
-            StartCoroutine(LoadGame(true));
+        { _notice = null; StartCoroutine(LoadGame(true)); }
     }
 
     private IEnumerator LoadGame(bool resume)
@@ -224,7 +227,11 @@ public sealed class ApplicationFlow : MonoBehaviour
         });
     }
     public void LeaveGame(bool quit)
-    { if (!IsBusy) StartCoroutine(SaveAndLeave(quit)); }
+    {
+        if (IsBusy) return;
+        // Сетевая партия не сохраняется: выход только покидает комнату.
+        StartCoroutine(OnlineRoom.IsInMatch ? LeaveOnlineMatch(quit) : SaveAndLeave(quit));
+    }
     private IEnumerator SaveAndLeave(bool quit)
     {
         BeginLoading("Сохраняем путешествие…");
@@ -257,7 +264,7 @@ public sealed class ApplicationFlow : MonoBehaviour
     }
     private void BeginLoading(string text)
     {
-        _newGameSetup.SetActive(false);
+        _newGameSetup.SetActive(false); _online.Root.SetActive(false);
         IsBusy = true; _canvasRoot.SetActive(true); _main.SetActive(false); _dialog.SetActive(false);
         _settings.Root.SetActive(false); _art.gameObject.SetActive(true); _loading.SetActive(true);
         _loadingText.text = text; _progress.fillAmount = 0;
@@ -293,12 +300,13 @@ public sealed class ApplicationFlow : MonoBehaviour
         _main = MenuUIBuilder.Rect("Главное меню", _canvasRoot.transform, Vector2.zero, Vector2.zero).gameObject;
         MenuUIBuilder.Stretch((RectTransform)_main.transform);
         Title(_main.transform);
-        var panel = _ui.Panel("Дорога зовёт", _main.transform, new Vector2(0, -105), new Vector2(490, 465));
-        _continue = _ui.Button(panel, "Продолжить", new Vector2(0, 135), new Vector2(410, 66), ContinueGame);
-        _newGame = _ui.Button(panel, "Новая игра", new Vector2(0, 52), new Vector2(410, 66), RequestNewGame);
-        _ui.Button(panel, "Настройки", new Vector2(0, -31), new Vector2(410, 66), OpenSettings);
-        _ui.Button(panel, "Выйти", new Vector2(0, -114), new Vector2(410, 66), QuitFromMenu);
-        _saveText = _ui.Label(panel, "", new Vector2(0, -193), new Vector2(450, 65), 18, gold: true);
+        var panel = _ui.Panel("Дорога зовёт", _main.transform, new Vector2(0, -122), new Vector2(490, 548));
+        _continue = _ui.Button(panel, "Продолжить", new Vector2(0, 176), new Vector2(410, 66), ContinueGame);
+        _newGame = _ui.Button(panel, "Новая игра", new Vector2(0, 93), new Vector2(410, 66), RequestNewGame);
+        _ui.Button(panel, "Сетевая игра", new Vector2(0, 10), new Vector2(410, 66), OpenOnline).name = "OnlineGameButton";
+        _ui.Button(panel, "Настройки", new Vector2(0, -73), new Vector2(410, 66), OpenSettings);
+        _ui.Button(panel, "Выйти", new Vector2(0, -156), new Vector2(410, 66), QuitFromMenu);
+        _saveText = _ui.Label(panel, "", new Vector2(0, -232), new Vector2(450, 60), 18, gold: true);
         _ui.Label(_main.transform, "КАРАВАНЫ · ТОРГОВЛЯ · ПРИКЛЮЧЕНИЯ", new Vector2(0, -470), new Vector2(1400, 45), 21, gold: true);
         _loading = MenuUIBuilder.Rect("Загрузка", _canvasRoot.transform, Vector2.zero, Vector2.zero).gameObject;
         MenuUIBuilder.Stretch((RectTransform)_loading.transform); Title(_loading.transform);
@@ -311,6 +319,7 @@ public sealed class ApplicationFlow : MonoBehaviour
         MenuUIBuilder.Stretch(_progress.rectTransform); _progress.type = Image.Type.Filled; _progress.fillMethod = Image.FillMethod.Horizontal; _progress.fillAmount = 0;
         _ui.Label(loadingPanel, "Каждая дорога — новая история.", new Vector2(0, -55), new Vector2(900, 45), 20, gold: true);
         BuildNewGameSetup();
+        _online = new OnlineMenu(_canvasRoot.transform, _ui, ShowMainMenu);
         _settings = new SettingsMenu(_canvasRoot.transform, _ui);
         _dialog = MenuUIBuilder.Rect("Подтверждение", _canvasRoot.transform, Vector2.zero, Vector2.zero).gameObject;
         MenuUIBuilder.Stretch((RectTransform)_dialog.transform);

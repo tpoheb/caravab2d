@@ -12,6 +12,8 @@
 | URP | 17.4.0 |
 | Input System | 1.19.0 |
 | Unity Test Framework | 1.6.0 |
+| Multiplayer Services | 2.1.3 |
+| Netcode for GameObjects | 2.13.3 |
 
 Версии задают `ProjectSettings/ProjectVersion.txt` и `Packages/manifest.json`. HDRP 17.4.0 тоже установлен, но игровой код его не использует.
 
@@ -48,6 +50,7 @@
 |---|---|
 | [DEBUG_AUTO_TESTS.md](DEBUG_AUTO_TESTS.md) | Общий запуск автотестов, JSON-отчёт и batchmode |
 | [MENU_AND_SAVES.md](MENU_AND_SAVES.md) | Главное меню, загрузка, настройки и автосохранение |
+| [ONLINE.md](ONLINE.md) | Сетевая игра: стадии, комната по коду, требования и ручная проверка |
 | [UI_AUDIO.md](UI_AUDIO.md) | Звуки интерфейса, каталог клипов, подключение кнопок и проверки |
 | [TABLETOP_CAMERA_STUDY.md](TABLETOP_CAMERA_STUDY.md) | Отдельный визуальный макет для подбора настольного ракурса |
 | [CITY_SPRITES.md](CITY_SPRITES.md) | 18 спрайтов городов, цвета провинций, отдельные подписи и обновление сцены |

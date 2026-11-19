@@ -58,6 +58,32 @@ public sealed class MenuUIBuilder
         Stretch(textLabel.rectTransform, 8);
         return button;
     }
+    /// <summary>Однострочное поле ввода в рамке меню; подсказка видна, пока поле пустое.</summary>
+    public TMP_InputField Input(Transform parent, string name, string placeholder, Vector2 position, Vector2 size, int characterLimit)
+    {
+        var frame = Image(name, parent, position, size, Gold);
+        // Поле настраивается на неактивном объекте: OnEnable должен увидеть готовые ссылки на текст.
+        frame.gameObject.SetActive(false);
+        var body = Image("Field", frame.transform, Vector2.zero, size, new Color(0.06f, 0.045f, 0.03f, 1f));
+        Stretch(body.rectTransform, 2);
+        var area = Rect("TextArea", frame.transform, Vector2.zero, size);
+        Stretch(area, 14); area.gameObject.AddComponent<RectMask2D>();
+        var hint = Label(area, placeholder, Vector2.zero, size, 24, TextAlignmentOptions.Left);
+        hint.name = "Placeholder"; hint.fontStyle = FontStyles.Italic;
+        hint.color = new Color(Cream.r, Cream.g, Cream.b, 0.4f); Stretch(hint.rectTransform);
+        var text = Label(area, "", Vector2.zero, size, 26, TextAlignmentOptions.Left);
+        text.name = "Text"; text.overflowMode = TextOverflowModes.Overflow;
+        text.textWrappingMode = TextWrappingModes.NoWrap; Stretch(text.rectTransform);
+        var input = frame.gameObject.AddComponent<TMP_InputField>();
+        input.targetGraphic = body; input.textViewport = area; input.textComponent = text; input.placeholder = hint;
+        input.characterLimit = characterLimit; input.lineType = TMP_InputField.LineType.SingleLine;
+        if (_font != null) input.fontAsset = _font;
+        var colors = input.colors;
+        colors.highlightedColor = colors.selectedColor = new Color(1.25f, 1.2f, 1.1f);
+        input.colors = colors;
+        frame.gameObject.SetActive(true);
+        return input;
+    }
     public Slider Slider(Transform parent, string name, Vector2 position, float value, UnityAction<float> changed)
     {
         var root = Rect(name, parent, position, new Vector2(350, 46));

@@ -29,6 +29,7 @@ public partial class PauseMenuController : MonoBehaviour
     private bool _previousAudioPause;
     private bool _returnToMenu;
     private TMP_Text _confirmationTitle;
+    private TMP_Text _confirmationNote;
     private Button _confirmButton;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -122,7 +123,7 @@ public partial class PauseMenuController : MonoBehaviour
         if (!_paused) return;
         _returnToMenu = false;
         _confirmationTitle.text = "Выйти из игры?";
-        _confirmButton.GetComponentInChildren<TMP_Text>().text = "Сохранить и выйти";
+        SetExitTexts(OnlineRoom.IsInMatch ? "Выйти" : "Сохранить и выйти");
         OpenExitConfirmation();
     }
 
@@ -131,8 +132,16 @@ public partial class PauseMenuController : MonoBehaviour
         if (!_paused) return;
         _returnToMenu = true;
         _confirmationTitle.text = "Вернуться в главное меню?";
-        _confirmButton.GetComponentInChildren<TMP_Text>().text = "Сохранить и вернуться";
+        SetExitTexts(OnlineRoom.IsInMatch ? "Вернуться в меню" : "Сохранить и вернуться");
         OpenExitConfirmation();
+    }
+
+    // Сетевая партия не сохраняется; выход хозяина закрывает комнату для всех.
+    private void SetExitTexts(string confirm)
+    {
+        _confirmButton.GetComponentInChildren<TMP_Text>().text = confirm;
+        _confirmationNote.text = !OnlineRoom.IsInMatch ? "Путешествие будет сохранено." :
+            OnlineRoom.IsHost ? "Партия не сохраняется и закончится для всех." : "Сетевая партия не сохраняется.";
     }
 
     private void OpenExitConfirmation()
@@ -218,7 +227,7 @@ public partial class PauseMenuController : MonoBehaviour
         _quitPanel = CreatePanel("Подтверждение выхода", overlay);
         CreateLabel(_quitPanel.transform, "ЗАВЕРШЕНИЕ ПУТЕШЕСТВИЯ", new Vector2(0f, 145f), 18f, Gold);
         _confirmationTitle = CreateLabel(_quitPanel.transform, "Выйти из игры?", new Vector2(0f, 92f), 30f, Cream);
-        CreateLabel(_quitPanel.transform, "Путешествие будет сохранено.", new Vector2(0f, 40f), 20f, Cream);
+        _confirmationNote = CreateLabel(_quitPanel.transform, "Путешествие будет сохранено.", new Vector2(0f, 40f), 20f, Cream);
         _cancelQuitButton = CreateButton(_quitPanel.transform, "Остаться", "Остаться",
             new Vector2(0f, -25f), new Vector2(390f, 64f), CancelQuit);
         _confirmButton = CreateButton(_quitPanel.transform, "Подтвердить выход", "Сохранить и выйти",
