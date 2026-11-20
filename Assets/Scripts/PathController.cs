@@ -12,8 +12,10 @@ public partial class PathController : MonoBehaviour
     // --- PROPERTIES ---
 
     // Клетки лежат между городами: последняя клетка ещё не означает прибытие.
-    public float MapProgress => currentPath == null ? 0f :
-        Mathf.Clamp01((currentCellIndex + 1f) / (currentPath.CellCount + 1f));
+    public float MapProgress => ProgressOf(currentPath, currentCellIndex);
+    /// <summary>Доля пути для клетки маршрута; так же считаются сохранённые маршруты неактивных игроков.</summary>
+    public static float ProgressOf(PathCellInitializer path, int cell) => path == null ? 0f :
+        Mathf.Clamp01((cell + 1f) / (path.CellCount + 1f));
     public bool HasActivePath => currentPath != null;
     public PathCellInitializer CurrentPath => currentPath;
     public bool IsReadyToArrive => HasActivePath &&

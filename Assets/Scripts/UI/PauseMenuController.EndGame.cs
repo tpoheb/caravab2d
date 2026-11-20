@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -6,6 +7,9 @@ using UnityEngine.UI;
 public partial class PauseMenuController
 {
     private GameObject _gameOverPanel;
+    /// <summary>Шрифт и спрайт кнопок игровой сцены для интерфейса, построенного кодом (SeatHandoverUI).</summary>
+    public TMPro.TMP_FontAsset UiFont => _font;
+    public Sprite UiButtonSprite => _buttonSprite;
 
     public void ShowGameOver()
     {
@@ -36,8 +40,27 @@ public partial class PauseMenuController
         var backdrop = _overlay.GetComponent<Button>();
         backdrop.onClick.RemoveAllListeners();
         backdrop.onClick.AddListener(() => Select(_gameOverPanel.GetComponentInChildren<Button>().gameObject));
+        ShowStandings();
         _gameOverPanel.SetActive(true);
         EventSystem.current?.SetSelectedGameObject(_gameOverPanel.GetComponentInChildren<UnityEngine.UI.Button>().gameObject);
+    }
+
+    /// <summary>Партия на нескольких игроков заканчивается для всех: разорившийся и места по деньгам.</summary>
+    private void ShowStandings()
+    {
+        var game = GameManager.Instance;
+        if (game == null || !game.IsMultiSeat) return;
+        var panel = (RectTransform)_gameOverPanel.transform;
+        panel.sizeDelta = new Vector2(620, 540);
+        var reason = panel.Find("GameOverReason").GetComponent<TMPro.TMP_Text>();
+        var rect = reason.rectTransform;
+        rect.anchoredPosition = new Vector2(0, 20); rect.sizeDelta = new Vector2(550, 280);
+        reason.richText = false;
+        var standings = game.Standings();
+        reason.text = $"У каравана «{game.ActiveSeatName}» закончились деньги.\nИтоги:\n" + string.Join("\n",
+            standings.Select((entry, index) => $"{index + 1}. {entry.name} — {entry.money} монет"));
+        ((RectTransform)panel.Find("GameOverTitle")).anchoredPosition = new Vector2(0, 205);
+        ((RectTransform)panel.Find("MainMenuButton")).anchoredPosition = new Vector2(0, -205);
     }
 
     private void ReturnFromGameOver()

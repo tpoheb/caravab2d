@@ -30,6 +30,8 @@ public static class GameMenuPlayModeChecks
     private static int _loggedStage = -1;
     private static string _routeDestination;
     private static int _arrivalTurn;
+    private static int _startMoney;
+    private static Item _seatItem;
     private static readonly List<string> RuntimeErrors = new List<string>();
     private static Keyboard _keyboard;
     private static InputSettings _originalInput, _checkInput;
@@ -88,7 +90,7 @@ public static class GameMenuPlayModeChecks
             {
                 if (!EditorApplication.isPlayingOrWillChangePlaymode)
                 {
-                    SessionState.SetBool(Running, false); PlayerPrefs.DeleteKey(Preferences);
+                    SessionState.SetBool(Running, false); PlayerPrefs.DeleteKey(Preferences); PlayerPrefs.DeleteKey(Preferences + ".SeatNames");
                     EditorApplication.update -= Tick;
                     File.WriteAllText("Library/GameMenuPreview/check-result.txt", _exitCode == 0 ? "GAME_MENU_PLAY_MODE_CHECKS_PASSED" : "GAME_MENU_PLAY_MODE_CHECKS_FAILED");
                     if (Application.isBatchMode) EditorApplication.Exit(_exitCode);
@@ -292,6 +294,81 @@ public static class GameMenuPlayModeChecks
                     PauseMenuController.Instance.Pause(); PauseMenuController.Instance.RequestMainMenu(); PauseMenuController.Instance.ConfirmQuit();
                     break;
                 case 16:
+                    // Игроки за одним компьютером: двое, без ботов, с именами.
+                    if (flow.IsBusy) return;
+                    flow.RequestNewGame();
+                    Set(flow, "_selectedSeatCount", 2); Set(flow, "_selectedBotCount", 0);
+                    var nameInputs = Get<TMP_InputField[]>(flow, "_seatNameInputs");
+                    nameInputs[0].text = "Аня"; nameInputs[1].text = "Борис";
+                    Invoke(flow, "RefreshNewGameSetup");
+                    Require(nameInputs[1].gameObject.activeSelf && !nameInputs[2].gameObject.activeSelf,
+                        "Поля имён показываются по числу игроков.");
+                    Capture(flow, "HotSeatSetup.png");
+                    flow.ConfirmNewGame();
+                    if (Get<GameObject>(flow, "_dialog").activeSelf) Get<Button>(flow, "_dialogAccept").onClick.Invoke();
+                    break;
+                case 17:
+                {
+                    if (flow.IsBusy) return;
+                    var game = GameManager.Instance;
+                    Require(game.IsMultiSeat && game.SeatCount == 2 && game.ActiveSeat == 0 && game.SeatName(1) == "Борис" &&
+                        game.State == GameState.InCity, "Новая партия на двоих начинается ходом первого игрока в стартовом городе.");
+                    RequireHandover("Аня");
+                    var inventory = GameSaveService.Find<PlayerInventory>();
+                    _startMoney = inventory.Money;
+                    _seatItem = GameSaveService.Find<CityManager>().AllCities.SelectMany(city => city.RuntimeData.items).First(entry => entry.item != null).item;
+                    inventory.AddItem(_seatItem, 3, 50); inventory.AddMoney(321);
+                    SelectRoute(SeatRoute()); DrawType<ShadowCardData>();
+                    ClickPhase(); ClickPhase(); ClickPhase();
+                    break;
+                }
+                case 18:
+                {
+                    var game = GameManager.Instance;
+                    if (game.ActiveSeat != 1 || !game.CanSave) return;
+                    RequireHandover("Борис");
+                    var inventory = GameSaveService.Find<PlayerInventory>();
+                    Require(game.State == GameState.InCity && game.TurnNumber == 1,
+                        "Первый ход второго игрока — прибытие в стартовый город в том же круге.");
+                    Require(inventory.Money == _startMoney && inventory.GetItemStock(_seatItem) == 0,
+                        "Второй игрок начинает с исходным кошельком и пустым грузом.");
+                    var stored = game.StoredSeat(0);
+                    Require(stored.goods.Any(good => good.id == flow.Catalog.Id(_seatItem) && good.quantity == 3) && stored.playerVisible,
+                        "Состояние первого игрока сохранено на его клетке дороги.");
+                    Require(GameSaveService.TryRead(out var seated, out _) && seated.seats.Count == 2 && seated.activeSeat == 1 &&
+                        seated.seats[0].name == "Аня" && seated.seats[1].name == "Борис", "Автосохранение хранит обоих игроков и активное место.");
+                    SelectRoute(SeatRoute()); DrawType<ShadowCardData>();
+                    ClickPhase(); ClickPhase(); ClickPhase();
+                    break;
+                }
+                case 19:
+                {
+                    var game = GameManager.Instance;
+                    if (game.ActiveSeat != 0 || game.TurnNumber != 2 || !game.CanSave) return;
+                    RequireHandover("Аня");
+                    Require(GameSaveService.Find<PlayerInventory>().GetItemStock(_seatItem) == 3 && game.StoredSeat(1).started,
+                        "После хода ботов первый игрок получает свой груз обратно, второй остаётся на своей дороге.");
+                    Debug.Log("GAME_HOT_SEAT_ROUND_PASSED");
+                    PauseMenuController.Instance.Pause(); PauseMenuController.Instance.RequestMainMenu(); PauseMenuController.Instance.ConfirmQuit();
+                    break;
+                }
+                case 20:
+                    if (flow.IsBusy) return;
+                    Require(Get<Button>(flow, "_continue").interactable, "Партия на двоих доступна для продолжения.");
+                    flow.ContinueGame();
+                    break;
+                case 21:
+                {
+                    if (flow.IsBusy) return;
+                    var game = GameManager.Instance;
+                    Require(game.IsMultiSeat && game.ActiveSeat == 0 && game.SeatName(1) == "Борис" && game.StoredSeat(1).started &&
+                        GameSaveService.Find<PlayerInventory>().GetItemStock(_seatItem) == 3,
+                        "Продолжение восстанавливает обоих игроков и активное место.");
+                    Debug.Log("GAME_HOT_SEAT_RESTORE_PASSED");
+                    PauseMenuController.Instance.Pause(); PauseMenuController.Instance.RequestMainMenu(); PauseMenuController.Instance.ConfirmQuit();
+                    break;
+                }
+                case 22:
                     if (flow.IsBusy) return;
                     File.WriteAllText(CheckPath, "{broken save}"); flow.ShowMainMenu();
                     Require(!Get<Button>(flow, "_continue").interactable, "Повреждённое сохранение не разрешает продолжение.");
@@ -481,5 +558,20 @@ public static class GameMenuPlayModeChecks
         SessionState.SetBool(Stopping, true); SessionState.SetInt(ExitCode, code); EditorApplication.isPlaying = false;
     }
     private static T Get<T>(object target, string field) => (T)target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(target);
+    private static void Set(object target, string field, object value) => target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);
+    private static void Invoke(object target, string method) => target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, null);
+
+    /// <summary>Экран передачи хода показывает имя игрока и блокирует действия до «Начать ход».</summary>
+    private static void RequireHandover(string name)
+    {
+        var ui = SeatHandoverUI.Instance;
+        Require(SeatHandoverUI.IsShowing && GameManager.IsGameplayBlocked && Get<TMP_Text>(ui, "_name").text == name,
+            "Экран передачи хода показывает игрока: " + name);
+        Get<Button>(ui, "_start").onClick.Invoke();
+        Require(!SeatHandoverUI.IsShowing && !GameManager.IsGameplayBlocked, "«Начать ход» закрывает экран передачи.");
+    }
+
+    private static PathCellInitializer SeatRoute() => GameSaveService.Find<CityManager>().PlayerCurrentCity.Paths
+        .Where(path => path != null && path.FinishCity != null && path.CellCount >= 2).OrderBy(path => path.CellCount).First();
     private static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

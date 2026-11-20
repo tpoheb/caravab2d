@@ -13,13 +13,25 @@ public sealed class TabletopTokenVisuals : MonoBehaviour
     [Tooltip("Высота поверхности клетки над точкой её размещения.")]
     [SerializeField, Min(0), InspectorName("Высота поверхности клетки")] private float _surfaceHeight = .11f;
     private readonly HashSet<AITrader> _configured = new();
+    // Игроки за одним компьютером: фишки неактивных мест и их материалы в цветах миникарты.
+    private readonly List<Transform> _seatPawns = new();
+    private readonly List<Material> _seatMaterials = new();
+    private GameManager _seatSource;
 
     private void Start() => AddPawn(_player.gameObject, _playerMaterial);
 
+    private void OnDestroy()
+    {
+        if (_seatSource != null) _seatSource.SeatChanged -= RefreshSeats;
+        foreach (var material in _seatMaterials) if (material != null) Destroy(material);
+    }
+
     private void LateUpdate()
     {
+        BindSeats();
         // Применяем привязку и после перезагрузки скриптов, и при настройке высоты в Play Mode.
         AlignPawn(_player.transform.Find("CaravanPawn"));
+        foreach (var pawn in _seatPawns) if (pawn != null) AlignPawn(pawn.Find("CaravanPawn"));
         foreach (var trader in _aiTurns.AiTraders)
         {
             if (trader == null) continue;
@@ -50,6 +62,53 @@ public sealed class TabletopTokenVisuals : MonoBehaviour
         pawnRenderer.sharedMaterial = material;
         pawnRenderer.enabled = true;
         AlignPawn(pawn);
+    }
+
+    private void BindSeats()
+    {
+        var game = GameManager.Instance;
+        if (game == _seatSource) return;
+        if (_seatSource != null) _seatSource.SeatChanged -= RefreshSeats;
+        _seatSource = game;
+        if (game == null) return;
+        game.SeatChanged += RefreshSeats;
+        RefreshSeats();
+    }
+
+    /// <summary>
+    /// PlayerToken показывает активное место в его цвете; остальные места стоят там, где закончили ход.
+    /// Как и фишка активного игрока, фишка места в городе скрыта.
+    /// </summary>
+    private void RefreshSeats()
+    {
+        var game = _seatSource;
+        if (game == null) return;
+        var live = _player.transform.Find("CaravanPawn");
+        if (live != null) live.GetComponent<MeshRenderer>().sharedMaterial = SeatMaterial(game.ActiveSeat);
+        for (int seat = 0; seat < GameManager.MaxSeats; seat++)
+        {
+            var state = seat == game.ActiveSeat ? null : game.StoredSeat(seat);
+            bool show = state != null && state.started && state.playerVisible;
+            while (_seatPawns.Count <= seat) _seatPawns.Add(null);
+            if (_seatPawns[seat] == null)
+            {
+                if (!show) continue;
+                var root = new GameObject("SeatPawn" + (seat + 1));
+                AddPawn(root, SeatMaterial(seat));
+                _seatPawns[seat] = root.transform;
+            }
+            _seatPawns[seat].gameObject.SetActive(show);
+            if (show) _seatPawns[seat].position = state.playerPosition;
+        }
+    }
+
+    private Material SeatMaterial(int seat)
+    {
+        if (seat == 0 || _playerMaterial == null) return _playerMaterial;
+        while (_seatMaterials.Count <= seat) _seatMaterials.Add(null);
+        if (_seatMaterials[seat] == null)
+            _seatMaterials[seat] = new Material(_playerMaterial) { name = "SeatPawn" + (seat + 1), color = MapCaravanLayer.CaravanColor(seat) };
+        return _seatMaterials[seat];
     }
 
     private void AlignPawn(Transform pawn)

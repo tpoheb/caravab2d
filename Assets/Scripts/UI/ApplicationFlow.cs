@@ -45,10 +45,16 @@ public sealed partial class ApplicationFlow : MonoBehaviour
     public BotDifficulty RequestedDifficulty { get; private set; } = BotDifficulty.Normal;
     public TraderProfile[] RequestedProfiles { get; private set; }
     private GameObject _newGameSetup;
-    private Button _botCountButton, _botDifficultyButton, _startGame;
-    private TMP_Text _botDescription;
+    private Button _botCountButton, _botDifficultyButton, _startGame, _seatCountButton;
+    private TMP_Text _botDescription, _seatHint;
     private int _selectedBotCount = 1;
     private BotDifficulty _selectedDifficulty = BotDifficulty.Normal;
+    // Игроки за одним компьютером: имена запоминаются между партиями. Проверки редактора пишут в свой ключ.
+    private static string SeatNamesKey => (GameSettings.OverrideKey ?? "Caravan") + ".SeatNames";
+    private int _selectedSeatCount = 1;
+    private TMP_InputField[] _seatNameInputs;
+    /// <summary>Имена игроков новой партии за этим компьютером; null — один игрок.</summary>
+    public string[] RequestedSeatNames { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => Instance = null;
@@ -148,6 +154,7 @@ public sealed partial class ApplicationFlow : MonoBehaviour
             RequestedBotCount = resume ? saved.traders.Count : _selectedBotCount;
             RequestedDifficulty = resume ? saved.botDifficulty : _selectedDifficulty;
             RequestedProfiles = resume ? saved.traders.Select(trader => _catalog.Get<TraderProfile>(trader.profile)).ToArray() : null;
+            RequestedSeatNames = resume ? null : SelectedSeatNames();
             if (resume && (RequestedProfiles.Any(profile => profile == null) ||
                 !Enum.IsDefined(typeof(BotDifficulty), RequestedDifficulty)))
                 throw new InvalidOperationException("Не удалось восстановить настройки ботов.");
@@ -174,7 +181,7 @@ public sealed partial class ApplicationFlow : MonoBehaviour
                 AITurnManager.Instance.AiTraders.Count != RequestedBotCount)
                 throw new InvalidOperationException("Не удалось создать выбранное количество ботов.");
             if (resume) bootstrap.Restore(saved, _catalog);
-            else bootstrap.BeginNewGame();
+            else bootstrap.BeginNewGame(RequestedSeatNames);
         }
         catch (Exception exception)
         {
@@ -335,24 +342,39 @@ public sealed partial class ApplicationFlow : MonoBehaviour
     {
         _newGameSetup = MenuUIBuilder.Rect("NewGameSetup", _canvasRoot.transform, Vector2.zero, Vector2.zero).gameObject;
         MenuUIBuilder.Stretch((RectTransform)_newGameSetup.transform);
-        var panel = _ui.Panel("NewGamePanel", _newGameSetup.transform, Vector2.zero, new Vector2(760, 650));
-        _ui.Label(panel, "Новое путешествие", new Vector2(0, 250), new Vector2(690, 60), 38, gold: true).name = "SetupTitle";
-        _botCountButton = _ui.Button(panel, "", new Vector2(0, 140), new Vector2(580, 66), () =>
+        var panel = _ui.Panel("NewGamePanel", _newGameSetup.transform, Vector2.zero, new Vector2(760, 880));
+        _ui.Label(panel, "Новое путешествие", new Vector2(0, 375), new Vector2(690, 60), 38, gold: true).name = "SetupTitle";
+        _seatCountButton = _ui.Button(panel, "", new Vector2(0, 290), new Vector2(580, 62), () =>
+        { _selectedSeatCount = _selectedSeatCount % GameManager.MaxSeats + 1; RefreshNewGameSetup(); });
+        _seatCountButton.name = "SeatCountButton";
+        _seatHint = _ui.Label(panel, "Вы играете один. Чтобы играть по очереди за одним компьютером, добавьте игроков.",
+            new Vector2(0, 172), new Vector2(660, 80), 21);
+        _seatHint.name = "SeatHint";
+        string[] savedNames = PlayerPrefs.GetString(SeatNamesKey, "").Split('\n');
+        _seatNameInputs = new TMP_InputField[GameManager.MaxSeats];
+        for (int seat = 0; seat < GameManager.MaxSeats; seat++)
+        {
+            var position = new Vector2(seat % 2 == 0 ? -150 : 150, seat < 2 ? 210 : 136);
+            var input = _ui.Input(panel, "SeatNameInput" + (seat + 1), GameManager.DefaultSeatName(seat), position, new Vector2(280, 58), 20);
+            input.text = seat < savedNames.Length ? savedNames[seat] : "";
+            _seatNameInputs[seat] = input;
+        }
+        _botCountButton = _ui.Button(panel, "", new Vector2(0, 45), new Vector2(580, 62), () =>
         { _selectedBotCount = (_selectedBotCount + 1) % (MaxBots + 1); RefreshNewGameSetup(); });
         _botCountButton.name = "BotCountButton";
-        _botDifficultyButton = _ui.Button(panel, "", new Vector2(0, 50), new Vector2(580, 66), () =>
+        _botDifficultyButton = _ui.Button(panel, "", new Vector2(0, -35), new Vector2(580, 62), () =>
         {
             _selectedDifficulty = _selectedDifficulty == BotDifficulty.Easy ? BotDifficulty.Normal :
                 _selectedDifficulty == BotDifficulty.Normal ? BotDifficulty.Hard : BotDifficulty.Easy;
             RefreshNewGameSetup();
         });
         _botDifficultyButton.name = "BotDifficultyButton";
-        _botDescription = _ui.Label(panel, "", new Vector2(0, -65), new Vector2(660, 130), 23);
+        _botDescription = _ui.Label(panel, "", new Vector2(0, -140), new Vector2(660, 120), 23);
         _botDescription.name = "BotDescription";
-        _ui.Label(panel, "Нажмите на параметр, чтобы изменить его", new Vector2(0, -155), new Vector2(680, 40), 19, gold: true).name = "SetupHint";
-        var back = _ui.Button(panel, "Назад", new Vector2(-175, -245), new Vector2(300, 66), ShowMainMenu);
+        _ui.Label(panel, "Нажмите на параметр, чтобы изменить его", new Vector2(0, -228), new Vector2(680, 40), 19, gold: true).name = "SetupHint";
+        var back = _ui.Button(panel, "Назад", new Vector2(-175, -345), new Vector2(300, 66), ShowMainMenu);
         back.name = "BackButton";
-        _startGame = _ui.Button(panel, "Начать", new Vector2(175, -245), new Vector2(300, 66), ConfirmNewGame);
+        _startGame = _ui.Button(panel, "Начать", new Vector2(175, -345), new Vector2(300, 66), ConfirmNewGame);
         _startGame.name = "StartGameButton";
         // Новые элементы используют английские имена, независимо от текста локализации.
         int index = 0;
@@ -360,8 +382,24 @@ public sealed partial class ApplicationFlow : MonoBehaviour
             if (child != _newGameSetup.transform && child.name.Any(character => character > 127)) child.name = $"SetupElement_{index++}";
         _newGameSetup.SetActive(false);
     }
+    /// <summary>Имена выбранных игроков (пустое поле — «Игрок N») и запоминание их для следующей партии.</summary>
+    private string[] SelectedSeatNames()
+    {
+        PlayerPrefs.SetString(SeatNamesKey, string.Join("\n", _seatNameInputs.Select(input => input.text.Replace("\n", " ").Trim())));
+        PlayerPrefs.Save();
+        if (_selectedSeatCount <= 1) return null;
+        return Enumerable.Range(0, _selectedSeatCount).Select(seat =>
+        {
+            string name = _seatNameInputs[seat].text.Trim();
+            return name.Length == 0 ? GameManager.DefaultSeatName(seat) : name;
+        }).ToArray();
+    }
     private void RefreshNewGameSetup()
     {
+        _seatCountButton.GetComponentInChildren<TMP_Text>().text = $"Игроков за этим компьютером: {_selectedSeatCount}";
+        for (int seat = 0; seat < _seatNameInputs.Length; seat++)
+            _seatNameInputs[seat].gameObject.SetActive(_selectedSeatCount > 1 && seat < _selectedSeatCount);
+        _seatHint.gameObject.SetActive(_selectedSeatCount <= 1);
         _botCountButton.GetComponentInChildren<TMP_Text>().text = $"Количество ботов: {_selectedBotCount}";
         string level = _selectedDifficulty == BotDifficulty.Easy ? "Лёгкая" :
             _selectedDifficulty == BotDifficulty.Hard ? "Сложная" : "Обычная";

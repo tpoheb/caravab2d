@@ -101,18 +101,24 @@ public static class GameSaveService
 
     public static void Validate(CaravanSaveData data, SaveGameCatalog catalog)
     {
-        if (!IsStablePhase(data.phase) || data.turn < 1 || data.money < 0 || data.capacity < 0)
+        if (!IsStablePhase(data.phase) || data.turn < 1)
             throw new InvalidDataException("Некорректное состояние партии.");
         if (catalog.Get<PlayerStatsConfig>(data.statsAsset) == null) throw new InvalidDataException("Нет характеристик игрока.");
-        Resolve<City>(data.city); ValidateRoute(data.playerRoute);
-        if (data.visitedCities != null)
-            foreach (var id in data.visitedCities)
-                if (Resolve<City>(id) == null) throw new InvalidDataException("Некорректный посещённый город.");
-        foreach (var item in data.goods)
-        { RequireAsset<Item>(catalog, item.id); if (item.quantity <= 0 || !Finite(item.averagePrice)) throw new InvalidDataException("Некорректный груз."); }
-        foreach (var id in data.crew) RequireAsset<UnitData>(catalog, id);
-        catalog.Get<GuildData>(data.guild);
-        foreach (var id in data.hand) RequireAsset<HandCardData>(catalog, id);
+        ValidatePlayer(data, catalog);
+        // Места игроков за одним компьютером: активное хранится в полях верхнего уровня, остальные — в своих SeatSave.
+        if (data.seats != null && data.seats.Count > 0)
+        {
+            if (data.seats.Count > GameManager.MaxSeats || data.activeSeat < 0 || data.activeSeat >= data.seats.Count ||
+                data.seats.Any(seat => seat == null || string.IsNullOrWhiteSpace(seat.name)) || !data.seats[data.activeSeat].started)
+                throw new InvalidDataException("Некорректный состав игроков.");
+            for (int index = 0; index < data.seats.Count; index++)
+            {
+                if (index == data.activeSeat || !data.seats[index].started) continue;
+                var seat = new CaravanSaveData();
+                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(data.seats[index]), seat);
+                ValidatePlayer(seat, catalog);
+            }
+        }
         foreach (var id in data.deck.Concat(data.discard)) RequireAsset<ICard>(catalog, id);
         if (!string.IsNullOrEmpty(data.previewCard) &&
             (!data.deck.Contains(data.previewCard) || !string.IsNullOrEmpty(data.currentCard)))
@@ -147,6 +153,21 @@ public static class GameSaveService
         }
         if (AITurnManager.Instance != null && !AITurnManager.Instance.MatchesSave(data, catalog))
             throw new InvalidDataException("Состав караванов ИИ изменился.");
+    }
+
+    /// <summary>Личное состояние одного игрока: деньги, груз, команда, рука, маршрут и история.</summary>
+    private static void ValidatePlayer(CaravanSaveData data, SaveGameCatalog catalog)
+    {
+        if (data.money < 0 || data.capacity < 0) throw new InvalidDataException("Некорректное состояние партии.");
+        Resolve<City>(data.city); ValidateRoute(data.playerRoute);
+        if (data.visitedCities != null)
+            foreach (var id in data.visitedCities)
+                if (Resolve<City>(id) == null) throw new InvalidDataException("Некорректный посещённый город.");
+        foreach (var item in data.goods)
+        { RequireAsset<Item>(catalog, item.id); if (item.quantity <= 0 || !Finite(item.averagePrice)) throw new InvalidDataException("Некорректный груз."); }
+        foreach (var id in data.crew) RequireAsset<UnitData>(catalog, id);
+        catalog.Get<GuildData>(data.guild);
+        foreach (var id in data.hand) RequireAsset<HandCardData>(catalog, id);
         if (Find<StorySystem.StoryManager>() != null && !Find<StorySystem.StoryManager>().MatchesSave(data.story))
             throw new InvalidDataException("История сохранения несовместима с этой версией.");
     }

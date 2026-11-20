@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -52,8 +53,11 @@ public partial class GameManager : MonoBehaviour
         GetUIManager().ShowEndTurnButton(false);
     }
 
-    /// <summary>Новая партия: первый личный ход и прибытие в стартовый город. Вызывает GameSceneBootstrap.</summary>
-    public void BeginNewGame()
+    /// <summary>
+    /// Новая партия: первый личный ход и прибытие в стартовый город. Вызывает GameSceneBootstrap.
+    /// Несколько имён — партия на нескольких игроков за одним компьютером; ей нужен каталог сохранений.
+    /// </summary>
+    public void BeginNewGame(IReadOnlyList<string> seatNames = null, SaveGameCatalog catalog = null)
     {
         if (_gameStarted)
         {
@@ -61,10 +65,12 @@ public partial class GameManager : MonoBehaviour
             return;
         }
         // Характеристики партии к этому моменту уже инициализировал PlayerStats в Awake.
+        InitializeSeats(seatNames, catalog);
         _gameStarted = true;
         StartTurn();
         playerToken.EnterStartCity();
         CheckBankruptcy();
+        SeatTurnStarted?.Invoke(_activeSeat);
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -164,25 +170,9 @@ public partial class GameManager : MonoBehaviour
         ui.ClearEncounterText();
         ui.ShowDiceButton(false);
 
+        // Дальше ходит следующий игрок круга или боты (GameManager.Seats).
         SetState(GameState.WaitingForAI);
-        StartCoroutine(WaitForAIAndBeginPlayerTurn());
-    }
-
-    private System.Collections.IEnumerator WaitForAIAndBeginPlayerTurn()
-    {
-        if (IsGameOver) yield break;
-        if (AITurnManager.Instance != null)
-            yield return AITurnManager.Instance.ProcessAITurnAndWait();
-
-        while (PauseMenuController.IsPaused && !IsGameOver) yield return null;
-        if (IsGameOver) yield break;
-
-        // Начинается следующий личный ход. Вход в город не завершает его:
-        // после городских действий OnPathSelected приведёт на первую клетку.
-        TurnNumber++;
-        SetState(GameState.Moving);
-        ContinueMovement();
-        GameSaveService.TryAutosave();
+        StartCoroutine(AdvanceTurnOrder());
     }
 
     // ─────────────────────────────────────────────────────────────────────

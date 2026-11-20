@@ -70,12 +70,12 @@ public sealed class GameSceneBootstrap : MonoBehaviour
         if (driver == null || !driver.IsLoadingSession) BeginNewGame();
     }
 
-    /// <summary>Новая партия: первый ход и прибытие в стартовый город.</summary>
-    public void BeginNewGame()
+    /// <summary>Новая партия: первый ход и прибытие в стартовый город. Несколько имён — игроки за одним компьютером.</summary>
+    public void BeginNewGame(System.Collections.Generic.IReadOnlyList<string> seatNames = null)
     {
         RequireNotStarted();
         IsSessionStarted = true;
-        gameManager.BeginNewGame();
+        gameManager.BeginNewGame(seatNames, ApplicationFlow.Instance != null ? ApplicationFlow.Instance.Catalog : null);
     }
 
     /// <summary>Проверяет и восстанавливает сохранение; стартовое прибытие новой партии не выполняется.</summary>

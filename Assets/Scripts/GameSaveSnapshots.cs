@@ -19,6 +19,25 @@ public partial class GameManager
             pendingBattle = Encounter.PendingBattle, statsAsset = catalog.Id(playerStats.Config),
             randomState = UnityEngine.Random.state
         };
+        CapturePlayer(data, catalog);
+        foreach (var city in GameSaveService.Find<CityManager>().AllCities)
+        {
+            var market = new MarketSave { city = GameSaveService.SceneId(city), gold = city.RuntimeData.cityGold };
+            foreach (var item in city.RuntimeData.items)
+                market.items.Add(new MarketItemSave { id = catalog.Id(item.item), stock = item.stock,
+                    buy = item.currentBuyPrice, sell = item.currentSellPrice });
+            data.markets.Add(market);
+        }
+        cardManager.CaptureSave(data, catalog);
+        battleManager.CaptureSave(data, catalog);
+        AITurnManager.Instance?.CaptureSave(data, catalog);
+        CaptureSeats(data);
+        return data;
+    }
+
+    /// <summary>Личное состояние активного игрока: поля верхнего уровня сохранения (они же поля SeatSave).</summary>
+    private void CapturePlayer(CaravanSaveData data, SaveGameCatalog catalog)
+    {
         playerInventory.CaptureSave(data, catalog);
         playerStats.CaptureSave(data);
         var team = GameSaveService.Find<TeamSystem>();
@@ -28,36 +47,21 @@ public partial class GameManager
         var cities = GameSaveService.Find<CityManager>();
         data.city = GameSaveService.SceneId(cities.PlayerCurrentCity);
         data.visitedCities = cities.VisitedCities.Select(GameSaveService.SceneId).OrderBy(id => id).ToList();
-        foreach (var city in cities.AllCities)
-        {
-            var market = new MarketSave { city = GameSaveService.SceneId(city), gold = city.RuntimeData.cityGold };
-            foreach (var item in city.RuntimeData.items)
-                market.items.Add(new MarketItemSave { id = catalog.Id(item.item), stock = item.stock,
-                    buy = item.currentBuyPrice, sell = item.currentSellPrice });
-            data.markets.Add(market);
-        }
         data.playerRoute = playerToken.GetComponent<PathController>().CaptureRoute();
         data.playerPosition = playerToken.transform.position;
         data.playerVisible = playerToken.gameObject.activeSelf;
-        cardManager.CaptureSave(data, catalog);
-        battleManager.CaptureSave(data, catalog);
         handManager.CaptureSave(data, catalog);
         shadowEffectManager.CaptureSave(data);
         GameSaveService.Find<TradeCardModifiers>()?.CaptureSave(data);
-        AITurnManager.Instance?.CaptureSave(data, catalog);
         GameSaveService.Find<StorySystem.StoryStateAdapter>()?.CaptureSave(data.story);
         GameSaveService.Find<StorySystem.StoryManager>()?.CaptureSave(data.story);
         if (GameJournal.Instance != null) data.journal = GameJournal.Instance.GetQuestEntries();
-        return data;
     }
 
     public void RestoreSave(CaravanSaveData data, SaveGameCatalog catalog)
     {
-        // Все ссылки проверены сервисом до первой мутации мира.
-        playerStats.RestoreSave(data);
-        GameSaveService.Find<TeamSystem>().RestoreCrew(data.crew, catalog);
-        GameSaveService.Find<GuildSystem>()?.RestoreGuild(catalog.Get<GuildData>(data.guild));
-        playerInventory.RestoreSave(data, catalog);
+        // Все ссылки проверены сервисом до первой мутации мира. Рынки и колода общие и восстанавливаются
+        // до личного состояния: открытая панель города читает рынок, рука — текущую карту.
         foreach (var market in data.markets)
         {
             var city = GameSaveService.Resolve<City>(market.city);
@@ -69,24 +73,10 @@ public partial class GameManager
                 item.UpdateDemand();
             }
         }
-        var controller = playerToken.GetComponent<PathController>();
-        controller.RestoreRoute(data.playerRoute);
-        // Координаты карты могут измениться между сценами; маршрут уже поставил фишку на актуальную клетку.
-        if (!controller.HasActivePath)
-            playerToken.transform.position = GameSaveService.Resolve<City>(data.city)?.transform.position ?? data.playerPosition;
-        playerToken.gameObject.SetActive(data.playerVisible);
-        GameSaveService.Find<CityManager>().RestoreVisits(
-            (data.visitedCities ?? new List<string>()).Select(GameSaveService.Resolve<City>),
-            GameSaveService.Resolve<City>(data.city));
-        GameSaveService.Find<CityManager>().RestoreCity(GameSaveService.Resolve<City>(data.city), data.phase == GameState.InCity);
         cardManager.RestoreSave(data, catalog);
-        handManager.RestoreSave(data, catalog);
-        shadowEffectManager.RestoreSave(data);
-        GameSaveService.Find<TradeCardModifiers>()?.RestoreSave(data);
+        RestorePlayer(data, catalog, data.phase == GameState.InCity);
         AITurnManager.Instance?.RestoreSave(data, catalog);
-        GameSaveService.Find<StorySystem.StoryStateAdapter>()?.RestoreSave(data.story);
-        GameSaveService.Find<StorySystem.StoryManager>()?.RestoreSave(data.story);
-        GameJournal.Instance?.RestoreEntries(data.journal);
+        RestoreSeats(data, catalog);
         TurnNumber = data.turn;
         Encounter.RestoreState(data.pendingBattle);
         battleManager.RestoreSave(data, catalog);
@@ -94,6 +84,34 @@ public partial class GameManager
         UnityEngine.Random.state = data.randomState;
         // Восстановленная партия считается начатой: дальше работают проверка банкротства и автосохранение.
         _gameStarted = true;
+    }
+
+    /// <summary>
+    /// Личное состояние в компоненты игрока: при загрузке сохранения и при смене активного места.
+    /// Эффекты прибытия в город не применяются повторно: восстановление не вызывает прибытие.
+    /// </summary>
+    private void RestorePlayer(CaravanSaveData data, SaveGameCatalog catalog, bool openCity)
+    {
+        playerStats.RestoreSave(data);
+        GameSaveService.Find<TeamSystem>().RestoreCrew(data.crew, catalog);
+        GameSaveService.Find<GuildSystem>()?.RestoreGuild(catalog.Get<GuildData>(data.guild));
+        playerInventory.RestoreSave(data, catalog);
+        var controller = playerToken.GetComponent<PathController>();
+        controller.RestoreRoute(data.playerRoute);
+        // Координаты карты могут измениться между сценами; маршрут уже поставил фишку на актуальную клетку.
+        if (!controller.HasActivePath)
+            playerToken.transform.position = GameSaveService.Resolve<City>(data.city)?.transform.position ?? data.playerPosition;
+        playerToken.gameObject.SetActive(data.playerVisible);
+        var cities = GameSaveService.Find<CityManager>();
+        cities.RestoreVisits((data.visitedCities ?? new List<string>()).Select(GameSaveService.Resolve<City>),
+            GameSaveService.Resolve<City>(data.city));
+        cities.RestoreCity(GameSaveService.Resolve<City>(data.city), openCity);
+        handManager.RestoreSave(data, catalog);
+        shadowEffectManager.RestoreSave(data);
+        GameSaveService.Find<TradeCardModifiers>()?.RestoreSave(data);
+        GameSaveService.Find<StorySystem.StoryStateAdapter>()?.RestoreSave(data.story);
+        GameSaveService.Find<StorySystem.StoryManager>()?.RestoreSave(data.story);
+        GameJournal.Instance?.RestoreEntries(data.journal);
     }
 }
 

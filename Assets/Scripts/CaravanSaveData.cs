@@ -44,6 +44,40 @@ using UnityEngine;
     public UnityEngine.Random.State randomState;
     public StorySave story = new StorySave();
     public List<JournalEntryData> journal = new List<JournalEntryData>();
+    // Места игроков за одним компьютером. Личные поля выше — состояние активного места;
+    // неактивные места хранят своё состояние в SeatSave. Сохранение без мест — партия на одного игрока.
+    public List<SeatSave> seats = new List<SeatSave>();
+    public int activeSeat;
+}
+/// <summary>
+/// Место игрока: имя и личное состояние каравана. Имена полей состояния совпадают с полями CaravanSaveData,
+/// поэтому копирование между ними выполняет JsonUtility (GameManager.Seats). Новое личное поле сохранения
+/// нужно добавить и сюда, иначе оно перейдёт к следующему игроку.
+/// </summary>
+[Serializable] public sealed class SeatSave
+{
+    public string name;
+    // Первый ход места начинается прибытием в стартовый город.
+    public bool started;
+    public string city;
+    public List<string> visitedCities = new List<string>();
+    public RouteSave playerRoute = new RouteSave();
+    public Vector3 playerPosition;
+    public bool playerVisible;
+    public int money;
+    public List<GoodsSave> goods = new List<GoodsSave>();
+    public List<string> crew = new List<string>();
+    public string guild;
+    public int attack, bargain, capacity;
+    public List<int> multipliers = new List<int>();
+    public List<string> hand = new List<string>();
+    public float penaltyReduction;
+    public List<EffectSave> effects = new List<EffectSave>();
+    public bool wagePenalty, ignoreTax;
+    public float bonusTrade, saleBoost, purchaseDiscount;
+    public int saleBonus;
+    public StorySave story = new StorySave();
+    public List<JournalEntryData> journal = new List<JournalEntryData>();
 }
 [Serializable] public sealed class RouteSave { public string path; public int cell = -1; }
 [Serializable] public sealed class GoodsSave { public string id; public int quantity; public float averagePrice; }

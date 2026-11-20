@@ -53,7 +53,7 @@ This file provides guidance to agents working in this repository. Technical docu
 
 ## AI and economy (`Assets/Scripts/AI/`)
 
-- ITrader is implemented by AITrader (and test fakes); the AITurnManager queue contains AI traders only. GameManager controls the human separately.
+- ITrader is implemented by AITrader (and test fakes); the AITurnManager queue contains AI traders only. GameManager controls the human seats separately and runs AI after the last seat of a round.
 - TurnQueue preserves participant/profile order. Initiative fields remain but do not affect ordering. AI trade and movement execute sequentially; player awaits `AITurnManager.ProcessAITurnAndWait()`.
 - AI moves by road cells, enters cities for free before the next planning phase, and does not resolve event/battle cards.
 - All AI plan against one copied [GameSnapshot](Assets/Scripts/AI/GameSnapshot.cs) via Task.Run. Planning must not mutate the world or call UnityEngine API. Snapshot City/path references are identifiers, not objects to inspect from worker threads.
@@ -77,6 +77,7 @@ This file provides guidance to agents working in this repository. Technical docu
 ## Online (`Assets/Scripts/Online/`, see `Assets/MD/ONLINE.md`)
 
 - Stage 1 of 4 is implemented: a private room joined by code (up to 4 players), hosted by the player who created it, plus a shared start that loads `TabletopCameraStudy` on every machine. Gameplay is not synchronized yet: each participant plays a local game.
+- Stage 2 is implemented: up to 4 seats on one machine (`GameManager.Seats.cs`). Scene player components always hold the active seat; other seats live in `SeatSave` and are swapped at turn boundaries with `CapturePlayer` / `RestorePlayer` (the save/load methods). A round is seat 1 … seat N, then AI; `TurnNumber` is the round. Any per-player save field must also be added to `SeatSave`, otherwise it leaks to the next player. One seat's bankruptcy ends the game for all.
 - Use `com.unity.services.multiplayer` through `MultiplayerService.Instance` / `ISession` (`OnlineRoom`); Netcode for GameObjects is the gameplay stack. `NetworkManager` is created in code (`OnlineNetwork`); scenes contain no network objects.
 - While `OnlineRoom.IsInMatch`, saving is disabled (`GameSaveService`) and leaving the game only leaves the room (`ApplicationFlow.Online.cs`). The host leaving closes the room for everyone.
 - Online checks need two running instances and a project linked to Unity Cloud; there is no automated check. Multiplayer Play Mode 2.0 (Window → Play Mode → Scenarios) runs additional Editor instances as separate processes that share the project's `Library` (per-instance settings in `Library/VP/`); each process gets its own sign-in profile through `OnlineServices`.

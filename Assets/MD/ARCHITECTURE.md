@@ -46,10 +46,15 @@ GameManager.RequestEndTurn
   → PostEncounter: BattleManager.SettleBattle (штраф после карт посткомбата)
   → ShadowEffectManager.ProcessTurn
   → CardManager.HideEventCard → сброс
-  → AITurnManager.ProcessAITurnAndWait
-    → TurnQueue.ProcessTurnCoroutine
-  → следующий личный ход игрока
+  → GameManager.AdvanceTurnOrder (GameManager.Seats)
+    → есть следующий игрок круга: смена места → его личный ход
+    → иначе AITurnManager.ProcessAITurnAndWait → TurnQueue.ProcessTurnCoroutine
+      → TurnNumber++ → личный ход первого игрока
 ```
+
+### Игроки за одним компьютером
+
+Компоненты игрока в сцене (кошелёк, характеристики, команда, гильдия, рука, эффекты, торговые модификаторы, сюжет, журнал, фишка и её маршрут) всегда содержат состояние **активного места**. Состояние остальных игроков хранится в `SeatSave` — с теми же именами полей, что у личных полей `CaravanSaveData`. На стыке личных ходов `GameManager.SwitchToSeat` записывает уходящее место через `CapturePlayer` и загружает входящее через `RestorePlayer` — это те же методы, что при сохранении и загрузке партии. Рынки, колода, бой и боты общие. Первый ход каждого места начинается прибытием в стартовый город (`PlayerToken.EnterStartCity`). При подмене прибытие не вызывается, поэтому городские эффекты не срабатывают повторно; проверка банкротства на это время отключена. Банкротство активного игрока заканчивает партию для всех; экран итогов показывает места по деньгам. Экран передачи хода (`SeatHandoverUI`) блокирует игровые действия через `GameManager.IsGameplayBlocked` до нажатия «Начать ход».
 
 ## FSM игрока
 
@@ -64,9 +69,9 @@ GameManager.RequestEndTurn
 | `InBattle` | Показан боевой бросок; доступны метки «во время битвы» |
 | `PostEncounter` | Исход известен; доступны метки «после битвы/события» |
 | `EndingTurn` | Ход закрывается; повторный `RequestEndTurn()` отклоняется |
-| `WaitingForAI` | Ожидание последовательных ходов ИИ |
+| `WaitingForAI` | Ожидание последовательных ходов ИИ или смены игрока за одним компьютером |
 
-Начальный `StartTurn()` — приватный метод, его вызывает `GameManager.BeginNewGame()` по команде `GameSceneBootstrap`: устанавливает первый номер хода и `InCity`. В дальнейшем `TurnNumber` увеличивается в `WaitForAIAndBeginPlayerTurn()` после ИИ, перед движением игрока. `TurnQueue.TurnNumber` — отдельный счётчик циклов ИИ.
+Начальный `StartTurn()` — приватный метод, его вызывает `GameManager.BeginNewGame()` по команде `GameSceneBootstrap`: устанавливает первый номер хода и `InCity`. В дальнейшем `TurnNumber` (номер круга) увеличивается в `AdvanceTurnOrder()` после ИИ, перед движением первого игрока. `TurnQueue.TurnNumber` — отдельный счётчик циклов ИИ.
 
 ```text
 InCity → Moving → DrawingCard → PreparingEncounter
