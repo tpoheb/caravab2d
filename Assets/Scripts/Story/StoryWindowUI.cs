@@ -43,7 +43,8 @@ namespace StorySystem
 
         private void Awake()
         {
-            closeButton.onClick.AddListener(Close);
+            // Закрытие окна продвигает очередь сюжета — это команда игрока, а не локальное действие.
+            closeButton.onClick.AddListener(() => PlayerCommands.CloseStory(this));
             Hide();
         }
 

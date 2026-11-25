@@ -17,7 +17,7 @@ public partial class GameManager
         {
             savedAt = DateTime.UtcNow.ToString("O"), turn = TurnNumber, phase = State,
             pendingBattle = Encounter.PendingBattle, statsAsset = catalog.Id(playerStats.Config),
-            randomState = UnityEngine.Random.state
+            randomState = GameRandom.State
         };
         CapturePlayer(data, catalog);
         foreach (var city in GameSaveService.Find<CityManager>().AllCities)
@@ -81,7 +81,7 @@ public partial class GameManager
         Encounter.RestoreState(data.pendingBattle);
         battleManager.RestoreSave(data, catalog);
         SetState(data.phase);
-        UnityEngine.Random.state = data.randomState;
+        GameRandom.State = data.randomState;
         // Восстановленная партия считается начатой: дальше работают проверка банкротства и автосохранение.
         _gameStarted = true;
     }

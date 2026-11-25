@@ -482,14 +482,14 @@ public static class CardSystemChecks
             Require(!game.TrySelectPath(newPath) && controller.CurrentPath == oldPath && game.State == GameState.DrawingCard,
                 "Выбор пути вне города отклоняется: панель города должна остаться открытой.");
             trace.Clear();
-            Drain((IEnumerator)Invoke(game, "WaitForAIAndBeginPlayerTurn"));
+            Drain((IEnumerator)Invoke(game, "AdvanceTurnOrder"));
             Require(string.Join(",", trace) ==
                 "first.trade,first.move.start,first.move.end,second.trade,second.move.start,second.move.end,player.step",
                 "Игрок должен двигаться после всех AI, каждый AI должен завершить движение до следующего.");
             Require(game.TurnNumber == 2 && game.State == GameState.DrawingCard,
                 "Следующий личный ход должен привести на последнюю клетку старого пути.");
             trace.Clear();
-            Drain((IEnumerator)Invoke(game, "WaitForAIAndBeginPlayerTurn"));
+            Drain((IEnumerator)Invoke(game, "AdvanceTurnOrder"));
             Require(trace[trace.Count - 1] == "player.city" && trace.Count == 7 &&
                 game.State == GameState.InCity && game.TurnNumber == 3,
                 "Вход в город должен происходить после AI в начале третьего личного хода.");

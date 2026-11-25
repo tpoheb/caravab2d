@@ -69,7 +69,20 @@ public class TradeSystem : MonoBehaviour
     public int GetUnitPrice(CityData.CityItem cityItem, bool isBuying)
         => TradeTransactionHandler.GetTransactionPrice(cityItem, 1, isBuying, playerStats);
 
-    // --- Методы, вызываемые UI-кнопками ---
+    /// <summary>
+    /// Рынок для команды сделки без открытия панели: у наблюдателей сетевой партии торговое окно не открывалось,
+    /// поэтому команда задаёт город ходящего игрока явно.
+    /// </summary>
+    public void SetMarketCity(City city)
+    {
+        if (city != null && city.RuntimeData != null) _currentCity = city;
+    }
+
+    /// <summary>Строка рынка текущего города для товара (команда сделки передаёт только товар).</summary>
+    public CityData.CityItem FindCityItem(Item item) =>
+        item == null ? null : _currentCity?.RuntimeData?.items.Find(entry => entry.item == item);
+
+    // --- Методы, вызываемые командами сделок (PlayerCommands) ---
     public void BuyItem(CityData.CityItem cityItem, int quantity)
     {
         if (GameManager.IsGameplayBlocked) return;

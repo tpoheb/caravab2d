@@ -82,7 +82,7 @@ cityName,itemName,weight,stock,buyPrice,sellPrice,minBuyPrice,maxBuyPrice,volati
 
 `RequestEndTurn()` вызывает `AdvancePhase()`: подготовка → битва/событие → постфаза. Только подтверждение постфазы устанавливает `EndingTurn`, списывает штраф, тикает эффекты, сбрасывает карту и запускает `WaitingForAI`.
 
-`WaitForAIAndBeginPlayerTurn()` ожидает всю очередь ИИ. После неё увеличивает личный номер хода и продолжает движение либо вводит игрока в город. `CompleteEventPhase()` подтверждает событие и открывает постфазу.
+`AdvanceTurnOrder()` (`GameManager.Seats.cs`) передаёт ход следующему игроку круга, а после последнего ожидает всю очередь ИИ, увеличивает номер круга и продолжает движение первого игрока либо вводит его в город. `CompleteEventPhase()` подтверждает событие и открывает постфазу.
 
 ### PlayerToken и PathController
 

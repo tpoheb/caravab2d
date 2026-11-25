@@ -29,7 +29,7 @@ public sealed class CardDeck
     {
         for (int i = _cards.Count - 1; i > 0; i--)
         {
-            int j = UnityEngine.Random.Range(0, i + 1);
+            int j = GameRandom.Range(0, i + 1);
             (_cards[i], _cards[j]) = (_cards[j], _cards[i]);
         }
     }
@@ -59,7 +59,7 @@ public sealed class CardDeck
         if (totalWeight == 0) return null;
 
         // Random.value может вернуть 1: ограничиваем последним допустимым весом.
-        long roll = Math.Min((long)((double)UnityEngine.Random.value * totalWeight), totalWeight - 1);
+        long roll = Math.Min((long)((double)GameRandom.Value * totalWeight), totalWeight - 1);
         foreach (var candidate in candidates)
         {
             if (roll < candidate.Weight)

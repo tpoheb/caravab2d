@@ -60,6 +60,7 @@ public class CardSlotUI : MonoBehaviour
         if (useButton != null) useButton.interactable = HandManager.Instance != null && HandManager.Instance.CanUseCard(index);
     }
 
-    public void OnUseClick()     => HandManager.Instance?.UseCard(slotIndex);
-    public void OnDiscardClick() => HandManager.Instance.DiscardCard(slotIndex);
+    // Розыгрыш и сброс карты — команды игрока (в сетевой партии выполняются на всех компьютерах).
+    public void OnUseClick()     { if (HandManager.Instance != null) PlayerCommands.UseHandCard(HandManager.Instance, slotIndex); }
+    public void OnDiscardClick() { if (HandManager.Instance != null) PlayerCommands.DiscardHandCard(HandManager.Instance, slotIndex); }
 }

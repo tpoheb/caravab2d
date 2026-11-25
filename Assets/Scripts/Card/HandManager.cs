@@ -179,7 +179,7 @@ public partial class HandManager : MonoBehaviour
         }
         var available = rewardPool.FindAll(card => card != null &&
             string.IsNullOrEmpty(card.unavailableReason) && card.effectType != HandCardData.CardEffectType.Unsupported);
-        if (available.Count > 0) AddCard(available[Random.Range(0, available.Count)]);
+        if (available.Count > 0) AddCard(available[GameRandom.Range(0, available.Count)]);
     }
 
     // ── Диспетчер эффектов ────────────────────────────────────────────────

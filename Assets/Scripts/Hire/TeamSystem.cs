@@ -62,7 +62,7 @@ public partial class TeamSystem : MonoBehaviour
         if (CurrentTeam.Count == 0)
             return false;
 
-        int index = Random.Range(0, CurrentTeam.Count);
+        int index = GameRandom.Range(0, CurrentTeam.Count);
         TeamMember victim = CurrentTeam[index];
 
         GameLog.Info($"[TeamSystem] Зов Мглы: уходит {victim.unitData.unitName}.");

@@ -118,7 +118,10 @@ public partial class GameManager : MonoBehaviour
         SetState(GameState.InCity);
     }
 
-    private void OnDrawCardButtonPressed()
+    private void OnDrawCardButtonPressed() => PlayerCommands.DrawCard(this);
+
+    /// <summary>Вытянуть карту по команде игрока; в сетевой партии выполняется на всех компьютерах.</summary>
+    public void DrawCard()
     {
         if (GameManager.IsGameplayBlocked) return;
         if (State != GameState.DrawingCard)

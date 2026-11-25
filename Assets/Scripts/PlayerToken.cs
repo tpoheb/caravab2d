@@ -105,9 +105,10 @@ public class PlayerToken : MonoBehaviour
         }
     }
 
+    // Кнопка фазы отдаёт команду; GameManager.RequestEndTurn выполняется по ней (в сети — на всех машинах).
     private void NotifyEndTurnRequest()
     {
-        GameManager.Instance?.RequestEndTurn();
+        if (GameManager.Instance != null) PlayerCommands.AdvancePhase(GameManager.Instance);
     }
 
     private void ValidateReferences()

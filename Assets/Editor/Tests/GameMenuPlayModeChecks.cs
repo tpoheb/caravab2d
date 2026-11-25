@@ -32,6 +32,10 @@ public static class GameMenuPlayModeChecks
     private static int _arrivalTurn;
     private static int _startMoney;
     private static Item _seatItem;
+    private static CaravanSaveData _replayStart;
+    private static string _replayEnd;
+    private static readonly List<PlayerCommand> _recorded = new List<PlayerCommand>();
+    private static void Record(PlayerCommand command) => _recorded.Add(command);
     private static readonly List<string> RuntimeErrors = new List<string>();
     private static Keyboard _keyboard;
     private static InputSettings _originalInput, _checkInput;
@@ -318,7 +322,10 @@ public static class GameMenuPlayModeChecks
                     _startMoney = inventory.Money;
                     _seatItem = GameSaveService.Find<CityManager>().AllCities.SelectMany(city => city.RuntimeData.items).First(entry => entry.item != null).item;
                     inventory.AddItem(_seatItem, 3, 50); inventory.AddMoney(321);
-                    SelectRoute(SeatRoute()); DrawType<ShadowCardData>();
+                    // Повтор партии: снимок начала круга и все команды игроков до начала следующего круга.
+                    _replayStart = game.CaptureSave(flow.Catalog);
+                    _recorded.Clear(); PlayerCommands.Executed += Record;
+                    SelectRoute(SeatRoute()); DrawAny();
                     ClickPhase(); ClickPhase(); ClickPhase();
                     break;
                 }
@@ -337,7 +344,7 @@ public static class GameMenuPlayModeChecks
                         "Состояние первого игрока сохранено на его клетке дороги.");
                     Require(GameSaveService.TryRead(out var seated, out _) && seated.seats.Count == 2 && seated.activeSeat == 1 &&
                         seated.seats[0].name == "Аня" && seated.seats[1].name == "Борис", "Автосохранение хранит обоих игроков и активное место.");
-                    SelectRoute(SeatRoute()); DrawType<ShadowCardData>();
+                    SelectRoute(SeatRoute()); DrawAny();
                     ClickPhase(); ClickPhase(); ClickPhase();
                     break;
                 }
@@ -349,15 +356,45 @@ public static class GameMenuPlayModeChecks
                     Require(GameSaveService.Find<PlayerInventory>().GetItemStock(_seatItem) == 3 && game.StoredSeat(1).started,
                         "После хода ботов первый игрок получает свой груз обратно, второй остаётся на своей дороге.");
                     Debug.Log("GAME_HOT_SEAT_ROUND_PASSED");
-                    PauseMenuController.Instance.Pause(); PauseMenuController.Instance.RequestMainMenu(); PauseMenuController.Instance.ConfirmQuit();
+                    // Повтор: та же партия из снимка начала круга и записанных команд — основа сетевой партии.
+                    PlayerCommands.Executed -= Record;
+                    _replayEnd = GameSaveService.ComparableJson(game.CaptureSave(flow.Catalog));
+                    Require(_recorded.Count >= 8, "Записаны команды обоих игроков: " + _recorded.Count);
+                    game.RestoreSave(_replayStart, flow.Catalog);
+                    PlayerCommands.ResetQueue(0);
+                    for (int index = 0; index < _recorded.Count; index++)
+                    {
+                        // Как по сети: только идентификаторы, без прямых ссылок, с номерами хозяина.
+                        var command = JsonUtility.FromJson<PlayerCommand>(JsonUtility.ToJson(_recorded[index]));
+                        command.sequence = index + 1;
+                        PlayerCommands.Enqueue(command);
+                    }
                     break;
                 }
                 case 20:
+                {
+                    var game = GameManager.Instance;
+                    if (SeatHandoverUI.IsShowing) SeatHandoverUI.Instance.StartTurn();
+                    PlayerCommands.Pump();
+                    if (PlayerCommands.PendingCount > 0 || game.TurnNumber != 2 || game.ActiveSeat != 0 || !game.CanSave ||
+                        AITurnManager.Instance.IsProcessing) return;
+                    if (SeatHandoverUI.IsShowing) SeatHandoverUI.Instance.StartTurn();
+                    string replayed = GameSaveService.ComparableJson(game.CaptureSave(flow.Catalog));
+                    File.WriteAllText("Library/GameMenuPreview/replay-expected.json", _replayEnd);
+                    File.WriteAllText("Library/GameMenuPreview/replay-result.json", replayed);
+                    Require(replayed == _replayEnd,
+                        "Повтор команд из снимка должен дать ту же партию (Library/GameMenuPreview/replay-*.json).");
+                    PlayerCommands.ResetQueue(0);
+                    Debug.Log("GAME_HOT_SEAT_REPLAY_PASSED");
+                    PauseMenuController.Instance.Pause(); PauseMenuController.Instance.RequestMainMenu(); PauseMenuController.Instance.ConfirmQuit();
+                    break;
+                }
+                case 21:
                     if (flow.IsBusy) return;
                     Require(Get<Button>(flow, "_continue").interactable, "Партия на двоих доступна для продолжения.");
                     flow.ContinueGame();
                     break;
-                case 21:
+                case 22:
                 {
                     if (flow.IsBusy) return;
                     var game = GameManager.Instance;
@@ -368,7 +405,7 @@ public static class GameMenuPlayModeChecks
                     PauseMenuController.Instance.Pause(); PauseMenuController.Instance.RequestMainMenu(); PauseMenuController.Instance.ConfirmQuit();
                     break;
                 }
-                case 22:
+                case 23:
                     if (flow.IsBusy) return;
                     File.WriteAllText(CheckPath, "{broken save}"); flow.ShowMainMenu();
                     Require(!Get<Button>(flow, "_continue").interactable, "Повреждённое сохранение не разрешает продолжение.");
@@ -569,6 +606,15 @@ public static class GameMenuPlayModeChecks
             "Экран передачи хода показывает игрока: " + name);
         Get<Button>(ui, "_start").onClick.Invoke();
         Require(!SeatHandoverUI.IsShowing && !GameManager.IsGameplayBlocked, "«Начать ход» закрывает экран передачи.");
+    }
+
+    // Любая карта колоды: повтор партии не может воспроизвести подмену случайности через InitState.
+    private static void DrawAny()
+    {
+        var draw = Get<Button>(GameManager.Instance, "drawCardButton");
+        Require(draw.gameObject.activeInHierarchy && draw.interactable, "Кнопка вытягивания карты должна быть доступна.");
+        draw.onClick.Invoke();
+        Require(CardManager.Instance.CurrentCard != null, "Карта раскрыта.");
     }
 
     private static PathCellInitializer SeatRoute() => GameSaveService.Find<CityManager>().PlayerCurrentCity.Paths

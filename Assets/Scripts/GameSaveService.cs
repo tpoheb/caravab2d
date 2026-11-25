@@ -77,6 +77,20 @@ public static class GameSaveService
         return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(payload)));
     }
 
+    /// <summary>
+    /// JSON снимка для сравнения партий (сверка сетевой партии, проверка повтора команд): без времени сохранения
+    /// и без координат скрытых фишек — загрузка ставит скрытую фишку в город, живая игра оставляет её на клетке.
+    /// </summary>
+    public static string ComparableJson(CaravanSaveData data)
+    {
+        var copy = JsonUtility.FromJson<CaravanSaveData>(JsonUtility.ToJson(data));
+        copy.savedAt = null;
+        if (!copy.playerVisible) copy.playerPosition = Vector3.zero;
+        foreach (var seat in copy.seats) if (!seat.playerVisible) seat.playerPosition = Vector3.zero;
+        foreach (var trader in copy.traders) if (!trader.visible) trader.position = Vector3.zero;
+        return JsonUtility.ToJson(copy);
+    }
+
     public static T Find<T>() where T : Component => UnityEngine.Object.FindObjectsByType<T>(
         FindObjectsInactive.Include).FirstOrDefault(value =>
             GameManager.Instance != null && value.gameObject.scene == GameManager.Instance.gameObject.scene);

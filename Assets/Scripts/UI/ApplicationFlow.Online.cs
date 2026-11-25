@@ -27,12 +27,14 @@ public sealed partial class ApplicationFlow
     {
         OnlineRoom.MatchLoadStarted += OnOnlineMatchLoadStarted;
         OnlineRoom.Closed += OnOnlineRoomClosed;
+        OnlineMatch.Ended += OnOnlineMatchEnded;
     }
 
     private void UnsubscribeOnline()
     {
         OnlineRoom.MatchLoadStarted -= OnOnlineMatchLoadStarted;
         OnlineRoom.Closed -= OnOnlineRoomClosed;
+        OnlineMatch.Ended -= OnOnlineMatchEnded;
         _online?.Dispose();
     }
 
@@ -42,17 +44,25 @@ public sealed partial class ApplicationFlow
         StartCoroutine(LoadOnlineMatch(operation));
     }
 
-    /// <summary>Стадия 1: каждый участник начинает в загруженной сцене свою локальную партию с ботами хозяина.</summary>
+    /// <summary>
+    /// Стадия 3: хозяин начинает партию с местами по составу комнаты и рассылает её снимок; клиенты загружают
+    /// снимок как сохранение. Дальше все компьютеры ведут одну партию по командам хозяина (OnlineMatch).
+    /// </summary>
     private IEnumerator LoadOnlineMatch(AsyncOperation operation)
     {
         var settings = OnlineRoom.Settings;
         RequestedBotCount = settings.Bots;
         RequestedDifficulty = settings.Difficulty;
         RequestedProfiles = null;
+        RequestedSeatNames = null;
         // До первой строки ожидания: GameSceneBootstrap.Start должен увидеть, что партию запускает меню.
         IsRestoring = true; IsLoadingSession = true;
         BeginLoading("Караваны собираются в путь…");
         _events.SetActive(false);
+        // Сетевые пакеты тоже пользуются UnityEngine.Random: игровая случайность ведётся отдельно.
+        GameRandom.SetIsolated(true);
+        bool host = OnlineRoom.IsHost;
+        var match = OnlineMatch.Begin(host);
 
         float deadline = Time.realtimeSinceStartup + 60;
         while (OnlineRoom.IsInMatch && Time.realtimeSinceStartup < deadline &&
@@ -65,23 +75,34 @@ public sealed partial class ApplicationFlow
         string error = null;
         try
         {
-            if (!OnlineRoom.IsInMatch) throw new InvalidOperationException("Связь с комнатой потеряна.");
-            var bootstrap = GameSceneBootstrap.Instance;
-            if (bootstrap == null) throw new InvalidOperationException("Сцена игры не готова.");
-            if (bootstrap.InitializationError != null) throw new InvalidOperationException(bootstrap.InitializationError);
-            if (!bootstrap.IsInitialized) throw new InvalidOperationException("Сцена игры не готова.");
-            if (AITurnManager.Instance == null || !AITurnManager.Instance.IsReady ||
-                AITurnManager.Instance.AiTraders.Count != RequestedBotCount)
-                throw new InvalidOperationException("Не удалось создать выбранное количество ботов.");
-            bootstrap.BeginNewGame();
+            var bootstrap = RequireOnlineScene();
+            if (host)
+            {
+                bootstrap.BeginNewGame(match.PrepareHostSeats(OnlineRoom.Members()));
+                match.HostStarted(GameManager.Instance, GameManager.Instance.CaptureSave(_catalog));
+            }
+            else match.SendReady();
         }
-        catch (Exception exception)
+        catch (Exception exception) { error = "Не удалось начать сетевую партию: " + exception.Message; }
+
+        if (error == null && !host)
         {
-            error = "Не удалось начать сетевую партию: " + exception.Message;
-            Debug.LogWarning(error);
+            _loadingText.text = "Получаем партию от хозяина…";
+            deadline = Time.realtimeSinceStartup + 30;
+            while (OnlineRoom.IsInMatch && match != null && match.StartSnapshot == null && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            try
+            {
+                if (!OnlineRoom.IsInMatch || match == null) throw new InvalidOperationException("Связь с комнатой потеряна.");
+                if (match.StartSnapshot == null) throw new InvalidOperationException("Хозяин не прислал партию.");
+                RequireOnlineScene().Restore(match.StartSnapshot, _catalog);
+                match.ClientStarted(GameManager.Instance);
+            }
+            catch (Exception exception) { error = "Не удалось загрузить сетевую партию: " + exception.Message; }
         }
+
         IsLoadingSession = false;
-        if (error != null) { yield return ReturnFromOnline(error); yield break; }
+        if (error != null) { Debug.LogWarning(error); yield return ReturnFromOnline(error); yield break; }
 
         IsRestoring = false;
         _progress.fillAmount = 1; _loadingText.text = "Караван готов";
@@ -89,10 +110,30 @@ public sealed partial class ApplicationFlow
         IsBusy = false; _canvasRoot.SetActive(false);
     }
 
+    private GameSceneBootstrap RequireOnlineScene()
+    {
+        if (!OnlineRoom.IsInMatch) throw new InvalidOperationException("Связь с комнатой потеряна.");
+        var bootstrap = GameSceneBootstrap.Instance;
+        if (bootstrap == null) throw new InvalidOperationException("Сцена игры не готова.");
+        if (bootstrap.InitializationError != null) throw new InvalidOperationException(bootstrap.InitializationError);
+        if (!bootstrap.IsInitialized) throw new InvalidOperationException("Сцена игры не готова.");
+        if (AITurnManager.Instance == null || !AITurnManager.Instance.IsReady ||
+            AITurnManager.Instance.AiTraders.Count != RequestedBotCount)
+            throw new InvalidOperationException("Не удалось создать выбранное количество ботов.");
+        return bootstrap;
+    }
+
     private void OnOnlineRoomClosed(string reason)
     {
         // Загрузку прерывает LoadOnlineMatch, выход игрока уже идёт, а в меню причину покажет панель комнаты.
         if (IsBusy || IsLoadingSession || SceneManager.GetActiveScene().name != GameSceneName) return;
+        StartCoroutine(ReturnFromOnline("Сетевая партия прервана. " + reason));
+    }
+
+    /// <summary>Хозяин закончил партию для всех (отключение игрока или выход хозяина).</summary>
+    private void OnOnlineMatchEnded(string reason)
+    {
+        if (IsBusy || IsLoadingSession) return;
         StartCoroutine(ReturnFromOnline("Сетевая партия прервана. " + reason));
     }
 
@@ -120,8 +161,12 @@ public sealed partial class ApplicationFlow
 
     private static IEnumerator LeaveOnlineRoom()
     {
+        // Хозяин успевает сообщить остальным причину до закрытия комнаты.
+        OnlineMatch.Instance?.NotifyLeaving();
         var leaving = OnlineRoom.LeaveAsync();
         float deadline = Time.realtimeSinceStartup + 10;
         while (!leaving.IsCompleted && Time.realtimeSinceStartup < deadline) yield return null;
+        OnlineMatch.End();
+        GameRandom.SetIsolated(false);
     }
 }

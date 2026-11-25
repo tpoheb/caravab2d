@@ -62,8 +62,9 @@ public class ItemUI : MonoBehaviour
         
         // Привязываем кнопки к методам TradeSystem, используя лямбда-выражения
         // (предполагаем покупку/продажу 1 единицы за раз)
-        buyButton.onClick.AddListener(() => tradeSystem.BuyItem(cityItem, 1));
-        sellButton.onClick.AddListener(() => tradeSystem.SellItem(cityItem, 1));
+        // Сделки идут командами игрока: в сетевой партии их выполняют все компьютеры по порядку хозяина.
+        buyButton.onClick.AddListener(() => PlayerCommands.Buy(tradeSystem, cityItem, 1));
+        sellButton.onClick.AddListener(() => PlayerCommands.Sell(tradeSystem, cityItem, 1));
         
         RefreshData(currentPlayerStock, averagePrice);
         

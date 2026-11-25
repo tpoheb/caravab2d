@@ -73,7 +73,7 @@ public static class PauseMenuChecks
             Require(!game.CanAdvancePhase, "На паузе нельзя подтвердить событие.");
             game.AdvancePhase();
             Require(game.State == GameState.ResolvingEvent, "Пауза не должна менять фазу встречи.");
-            var playerTurn = (IEnumerator)Invoke(game, "WaitForAIAndBeginPlayerTurn");
+            var playerTurn = (IEnumerator)Invoke(game, "AdvanceTurnOrder");
             Require(playerTurn.MoveNext() && game.TurnNumber == 0,
                 "Ожидание ИИ не должно начинать следующий личный ход на паузе.");
             (playerTurn as IDisposable)?.Dispose();

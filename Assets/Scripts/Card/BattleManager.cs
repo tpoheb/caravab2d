@@ -98,7 +98,7 @@ public partial class BattleManager : MonoBehaviour
     public void RequestNewRoll()
     {
         if (!IsActive || !HasDiceRoll) return;
-        ExecuteBattle(UnityEngine.Random.Range(1, 7));
+        ExecuteBattle(GameRandom.Range(1, 7));
     }
 
     public void AddAttackBonus(int value)

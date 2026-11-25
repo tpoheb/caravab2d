@@ -101,7 +101,7 @@ public static class EndGameChecks
         var queue = new TurnQueue(new List<ITrader>(), null);
         Require(!queue.ProcessTurnCoroutine().MoveNext() && queue.TurnNumber == 0,
             "После поражения очередь ИИ не должна начинать ход.");
-        var nextTurn = (IEnumerator)Invoke(game, "WaitForAIAndBeginPlayerTurn");
+        var nextTurn = (IEnumerator)Invoke(game, "AdvanceTurnOrder");
         Require(!nextTurn.MoveNext() && game.TurnNumber == 1, "После поражения личный ход не увеличивается.");
     }
 

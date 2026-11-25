@@ -126,6 +126,13 @@ public class CityPanel : MonoBehaviour
             Debug.LogError("[CityPanel] GameManager.Instance не найден!");
             return;
         }
+        PlayerCommands.SelectPath(this, path);
+    }
+
+    /// <summary>Выход из города по команде игрока; в сетевой партии выполняется на всех компьютерах.</summary>
+    public void ApplyPathSelection(PathCellInitializer path)
+    {
+        if (path == null || GameManager.Instance == null) return;
         // Отклонённый выбор (пауза, другая фаза) оставляет панель открытой: иначе игрок застрянет в городе.
         if (!GameManager.Instance.TrySelectPath(path)) return;
 

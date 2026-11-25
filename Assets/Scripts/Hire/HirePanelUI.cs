@@ -95,17 +95,10 @@ public class HirePanelUI : MonoBehaviour
 
     // ─────────────────────────────────────────────────────────────────────
 
-    private void OnHireClicked(UnitData unit)
-    {
-        teamSystem.TryHireUnit(unit);
-        RefreshContent();
-    }
+    // Наём и увольнение — команды игрока; панель обновляет PlayerCommands после выполнения.
+    private void OnHireClicked(UnitData unit) => PlayerCommands.Hire(teamSystem, unit, RefreshContent);
 
-    private void OnFireClicked(TeamMember member)
-    {
-        teamSystem.FireUnit(member);
-        RefreshContent();
-    }
+    private void OnFireClicked(TeamMember member) => PlayerCommands.Fire(teamSystem, member, RefreshContent);
 
     private void SpawnCard(UnitData data, Transform parent,
                            System.Action onAction, bool interactable, bool showCost)

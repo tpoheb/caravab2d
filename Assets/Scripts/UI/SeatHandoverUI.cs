@@ -14,7 +14,7 @@ public sealed class SeatHandoverUI : MonoBehaviour
     public static bool IsShowing => Instance != null && Instance._overlay != null && Instance._overlay.activeSelf;
 
     private GameManager _game;
-    private GameObject _overlay, _banner;
+    private GameObject _overlay, _banner, _blocker;
     private TMP_Text _name, _details, _bannerText;
     private Button _start;
 
@@ -60,10 +60,22 @@ public sealed class SeatHandoverUI : MonoBehaviour
         EventSystem.current?.SetSelectedGameObject(null);
     }
 
+    // Сетевая партия: передавать мышь не нужно; чужой ход только наблюдается — кнопки закрыты прозрачным слоем.
+    private void Update()
+    {
+        bool block = OnlineRoom.IsInMatch && OnlineMatch.IsActive && !OnlineMatch.IsLocalTurn && _game != null && !_game.IsGameOver;
+        if (_blocker != null && _blocker.activeSelf != block) _blocker.SetActive(block);
+    }
+
     private void OnSeatTurnStarted(int seat)
     {
         RefreshBanner();
         if (_game == null || !_game.IsMultiSeat || _game.IsGameOver) return;
+        if (OnlineRoom.IsInMatch)
+        {
+            if (seat == OnlineMatch.LocalSeat) UIAudioService.Play(UIAudioCue.Open);
+            return;
+        }
         _name.text = _game.SeatName(seat);
         _details.text = $"Круг {_game.TurnNumber} · {_game.SeatMoney(seat)} монет";
         _overlay.SetActive(true);
@@ -77,7 +89,9 @@ public sealed class SeatHandoverUI : MonoBehaviour
         if (_banner == null) return;
         bool show = _game != null && _game.IsMultiSeat;
         _banner.SetActive(show);
-        if (show) _bannerText.text = $"Ходит: {_game.ActiveSeatName} · круг {_game.TurnNumber}";
+        if (!show) return;
+        bool mine = OnlineRoom.IsInMatch && _game.ActiveSeat == OnlineMatch.LocalSeat;
+        _bannerText.text = mine ? $"Ваш ход · круг {_game.TurnNumber}" : $"Ходит: {_game.ActiveSeatName} · круг {_game.TurnNumber}";
     }
 
     private void Build()
@@ -92,6 +106,13 @@ public sealed class SeatHandoverUI : MonoBehaviour
         var scaler = canvasObject.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080); scaler.matchWidthOrHeight = .5f;
+
+        // Чужой ход сетевой партии: прозрачный слой перехватывает нажатия на игровой интерфейс (пауза — по Esc).
+        var blocker = MenuUIBuilder.Rect("TurnBlocker", canvasObject.transform, Vector2.zero, Vector2.zero);
+        MenuUIBuilder.Stretch(blocker);
+        blocker.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
+        _blocker = blocker.gameObject;
+        _blocker.SetActive(false);
 
         // Плашка под верхней панелью: кто ходит сейчас.
         var banner = ui.Panel("SeatBanner", canvasObject.transform, Vector2.zero, new Vector2(460, 46));

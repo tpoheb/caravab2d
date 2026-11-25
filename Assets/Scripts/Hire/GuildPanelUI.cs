@@ -111,21 +111,17 @@ public class GuildPanelUI : MonoBehaviour
 
     // ─────────────────────────────────────────────────────────────────────
 
+    // Вступление и выход — команды игрока; панель обновляет PlayerCommands после выполнения.
     private void OnJoinClicked(GuildData guild)
     {
         if (_guildSystem == null || guild == null) return;
-
-        bool success = _guildSystem.TryJoinGuild(guild);
-        if (success)
-            RefreshContent();
+        PlayerCommands.JoinGuild(_guildSystem, guild, RefreshContent);
     }
 
     private void OnLeaveClicked()
     {
         if (_guildSystem == null) return;
-
-        _guildSystem.LeaveGuild();
-        RefreshContent();
+        PlayerCommands.LeaveGuild(_guildSystem, RefreshContent);
     }
 
     private void SpawnCard(GuildData data, Transform parent,

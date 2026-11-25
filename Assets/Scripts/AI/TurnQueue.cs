@@ -37,7 +37,7 @@ public class TurnQueue
         foreach (var trader in aiTraders) trader.PrepareTurn();
         // Зерно хода берётся из UnityEngine.Random на главном потоке. Его состояние входит в сохранение,
         // поэтому после загрузки боты принимают те же решения.
-        int seed = UnityEngine.Random.Range(0, int.MaxValue);
+        int seed = GameRandom.Range(0, int.MaxValue);
         var snapshot = _economy.TakeSnapshot(aiTraders, TurnNumber, seed);
         if (snapshot.Cities.Count == 0)
         {
