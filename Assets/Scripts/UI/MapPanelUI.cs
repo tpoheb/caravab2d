@@ -23,7 +23,7 @@ public class MapPanelUI : MonoBehaviour
     private static readonly Vector2 DesignSize = new Vector2(1717, 928);
     private const float MapLeft = -758, MapTop = 250, MapWidth = 1110, MapMaxHeight = 612;
     private const float ColumnLeft = 382, ColumnTop = 239;
-    private const float TownWidth = 60, CapitalScale = 1.25f, TownPivotY = .4f;
+    private const float TownWidth = 40, CapitalScale = 1.25f, TownPivotY = .4f;
     private const float LabelFontSize = 17, ChipSize = 14;
     private static readonly Vector2 TitlePosition = new Vector2(0, 364);
     private static readonly Vector2 LegendStart = new Vector2(-608, 272);
@@ -135,8 +135,24 @@ public class MapPanelUI : MonoBehaviour
         BuildProvinceLegend();
         BuildColumn();
         StyleCloseButton();
+#if UNITY_EDITOR
+        // Только в Editor: перетаскивание города правой кнопкой записывает поправку в WorldMapArtwork.
+        if (_artwork != null) _root.gameObject.AddComponent<MapCityDragEditor>().Initialize(this, _artwork);
+#endif
         _initialized = true;
     }
+
+#if UNITY_EDITOR
+    /// <summary>Размер рисунка в единицах разметки окна; не меняется при перестройке.</summary>
+    internal Vector2 MapAreaSize => _map != null ? _map.sizeDelta : Vector2.zero;
+
+    /// <summary>Положение значка города на рисунке с учётом текущей поправки.</summary>
+    internal bool TryGetCityPosition(City city, out Vector2 position)
+    {
+        position = default;
+        return city != null && _positions.TryGetValue(city, out position);
+    }
+#endif
 
     private void BuildMapArea()
     {

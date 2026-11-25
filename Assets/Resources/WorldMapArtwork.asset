@@ -24,7 +24,7 @@ MonoBehaviour:
   cityOffsets:
   - name: "\u0410\u043B\u044C-\u041C\u0430\u0440\u043A\u0430\u0437\u0438\u044F"
     city: {fileID: 11400000, guid: 6d99bf3e8b4747b428750926189faa18, type: 2}
-    offset: {x: 0, y: 0}
+    offset: {x: -16, y: 35}
   - name: "\u041E\u0430\u0437\u0438\u0441"
     city: {fileID: 11400000, guid: 900fc1f29824ef143b23e94486588de7, type: 2}
     offset: {x: 0, y: 0}
@@ -42,37 +42,38 @@ MonoBehaviour:
     offset: {x: 0, y: 0}
   - name: "\u041A\u043E\u0440\u0430\u043B\u043B\u043E\u0432\u044B\u0439 \u0440\u0438\u0444"
     city: {fileID: 11400000, guid: 0cbd664fdcfa9594c88313c4894ad338, type: 2}
-    offset: {x: 0, y: 0}
+    offset: {x: 2, y: 132}
   - name: "\u0422\u043E\u0440\u0433\u043E\u0432\u044B\u0439 \u043F\u043E\u0440\u0442"
     city: {fileID: 11400000, guid: 4d7fcf3a35463644fb75a036e24885bd, type: 2}
-    offset: {x: 0, y: 0}
+    offset: {x: -31, y: 177}
   - name: "\u041C\u0435\u0434\u043D\u044B\u0435 \u043A\u043E\u043F\u0438"
     city: {fileID: 11400000, guid: 14e745e031720514da8189de8f4d84bc, type: 2}
-    offset: {x: 0, y: 0}
+    offset: {x: 68, y: 11}
   - name: "\u0421\u0435\u0440\u0435\u0431\u0440\u044F\u043D\u044B\u0439 \u043F\u0438\u043A"
     city: {fileID: 11400000, guid: 8248af0904c744449b15ffff16fe3832, type: 2}
-    offset: {x: 0, y: 0}
+    offset: {x: 90, y: -53}
   - name: "\u041A\u0443\u0437\u043D\u044F \u0417\u0432\u0435\u0437\u0434\u043E\u043F\u0430\u0434\u0430"
     city: {fileID: 11400000, guid: e72e2eec3e7ed514993e63bd5366dd01, type: 2}
-    offset: {x: 0, y: 0}
+    offset: {x: 133, y: -103}
   - name: "\u041B\u0435\u0434\u044F\u043D\u0430\u044F \u0432\u0435\u0440\u0448\u0438\u043D\u0430"
     city: {fileID: 11400000, guid: 71ab74c1182d70c439d644d79bc0f203, type: 2}
-    offset: {x: 0, y: 0}
-  - name: "\u0421\u0430\u043C\u043E\u0446\u0432\u0435\u0442\u043D\u043E\u0435"
+    offset: {x: 58, y: -66}
+  - name: "\u0421\u0430\u043C\u043E\u0446\u0432\u0435\u0442\u043D\u043E\u0435 \u0443\u0449\u0435\u043B\u044C\u0435"
     city: {fileID: 11400000, guid: c06fe662bf6ea494494bd9c99fb2cff7, type: 2}
-    offset: {x: 0, y: 0}
+    offset: {x: 44, y: -138}
   - name: "\u0416\u0438\u0442\u043D\u0438\u0446\u0430"
     city: {fileID: 11400000, guid: b02e2424f0f9c9a41b32f242aa62888b, type: 2}
-    offset: {x: 0, y: 0}
-  - name: "\u0422\u0440\u043E\u0441\u0442\u043D\u0438\u043A\u043E\u0432\u044B\u0435"
+    offset: {x: 66, y: 52}
+  - name: "\u0422\u0440\u043E\u0441\u0442\u043D\u0438\u043A\u043E\u0432\u044B\u0435
+      \u0437\u0430\u0440\u043E\u0441\u043B\u0438"
     city: {fileID: 11400000, guid: 4e6192eb463a50f4da1793205bdb16d3, type: 2}
     offset: {x: 0, y: 0}
   - name: "\u0413\u043B\u0438\u043D\u044F\u043D\u044B\u0439 \u0431\u0435\u0440\u0435\u0433"
     city: {fileID: 11400000, guid: 800a8426795e2e044a0c2982d73577a5, type: 2}
-    offset: {x: 0, y: 0}
+    offset: {x: 79, y: -38}
   - name: "\u0422\u0430\u0439\u043D\u0430\u044F \u0437\u0430\u0432\u043E\u0434\u044C"
     city: {fileID: 11400000, guid: bfcdbab7ab5b3084d9c38b1d25ed915f, type: 2}
-    offset: {x: 0, y: 0}
+    offset: {x: -18, y: 207}
   - name: "\u041A\u0440\u0430\u0441\u0438\u043B\u044C\u043D\u0438"
     city: {fileID: 11400000, guid: 6bb8b9955ca3a44429e591dfe6a86c1a, type: 2}
-    offset: {x: 0, y: 0}
+    offset: {x: -77, y: 198}

@@ -16,8 +16,8 @@ internal sealed class MapCaravanLayer
     }
 
     private const float LegendRow = 42;
-    // Фишка в городе стоит справа над значком, чтобы не закрывать его.
-    private static readonly Vector2 CityOffset = new Vector2(32, 22);
+    // Фишка в городе стоит справа над значком (ширина 40), чтобы не закрывать его.
+    private static readonly Vector2 CityOffset = new Vector2(21, 15);
     private readonly MapTopology _topology;
     private readonly Vector2 _mapSize;
     private readonly List<Entry> _entries = new();

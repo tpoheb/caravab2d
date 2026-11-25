@@ -51,6 +51,23 @@ public sealed class MapArtworkData : ScriptableObject
     }
 
     /// <summary>
+    /// Записывает сдвиг значка города в пикселях рисунка: меняет строку города или добавляет недостающую.
+    /// Открытая миникарта в Editor перестраивается сразу.
+    /// </summary>
+    public void SetPictureOffset(CityData city, Vector2 offset)
+    {
+        if (city == null) return;
+        cityOffsets ??= new List<CityOffset>();
+        var entry = cityOffsets.Find(item => item != null && item.city == city);
+        if (entry == null) cityOffsets.Add(entry = new CityOffset { city = city });
+        entry.name = DisplayName(city.cityName);
+        entry.offset = offset;
+#if UNITY_EDITOR
+        Revision++;
+#endif
+    }
+
+    /// <summary>
     /// Ненулевые поправки городов в мировых единицах доски (плоскость XZ) для <see cref="MapTopology.Build"/>.
     /// Пиксели переводятся через размер рисунка и worldArea, на которую он растянут.
     /// </summary>

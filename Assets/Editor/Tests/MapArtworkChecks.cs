@@ -63,6 +63,7 @@ public static class MapArtworkChecks
                 "Пиксели рисунка переводятся в единицы доски через worldArea; нулевая поправка не записывается.");
             Require(data.PictureOffset(sources[0]) == pixels && data.PictureOffset(null) == Vector2.zero,
                 "Поправка ищется по ассету CityData.");
+            CheckOffsetEditing(data, sources);
             data.background = null;
             Require(data.BoardOffsets(new[] { shifted }).Count == 0, "Без рисунка поправки не применяются.");
         }
@@ -71,6 +72,32 @@ public static class MapArtworkChecks
             UnityEngine.Object.DestroyImmediate(root);
             UnityEngine.Object.DestroyImmediate(data);
         }
+    }
+
+    /// <summary>Перетаскивание города на миникарте: запись поправки и перевод сдвига указателя в пиксели рисунка.</summary>
+    private static void CheckOffsetEditing(MapArtworkData data, CityData[] sources)
+    {
+        int revision = data.Revision;
+        data.SetPictureOffset(sources[0], new Vector2(10, 20));
+        Require(data.cityOffsets.Count == 2 && data.PictureOffset(sources[0]) == new Vector2(10, 20) &&
+            data.Revision > revision, "SetPictureOffset меняет строку города и перестраивает открытую карту.");
+        data.cityOffsets.RemoveAt(1);
+        data.SetPictureOffset(sources[1], new Vector2(-5, 7));
+        Require(data.cityOffsets.Count == 2 && data.PictureOffset(sources[1]) == new Vector2(-5, 7) &&
+            data.cityOffsets[1].name == MapArtworkData.DisplayName(sources[1].cityName),
+            "SetPictureOffset добавляет недостающую строку с названием города.");
+        data.SetPictureOffset(null, Vector2.one);
+        Require(data.cityOffsets.Count == 2, "Поправка без города не записывается.");
+
+        // Рисунок 1500×750 на карте 1000×500: 1.5 пикселя рисунка на единицу разметки.
+        var map = new Vector2(1000, 500);
+        var picture = new Vector2(1500, 750);
+        Require(MapCityDragEditor.DraggedOffset(new Vector2(10, -4), Vector2.zero, new Vector2(100, 40), map, picture) ==
+            new Vector2(160, 56), "Сдвиг указателя переводится в пиксели рисунка и прибавляется к поправке.");
+        Require(MapCityDragEditor.DraggedOffset(Vector2.zero, Vector2.zero, new Vector2(.2f, -.3f), map, picture) ==
+            Vector2.zero, "Поправка округляется до целых пикселей.");
+        Require(MapCityDragEditor.DraggedOffset(new Vector2(10, 0), new Vector2(480, 0), new Vector2(100, -900), map, picture) ==
+            new Vector2(34, -369), "Город не выводится за край рисунка.");
     }
 
     private static City CityWith(GameObject root, string name, CityData source)
