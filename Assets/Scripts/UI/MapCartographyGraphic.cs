@@ -3,8 +3,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Дороги миникарты и выделение выбранного города. Если у городов есть значки,
-/// линии обрываются у значка, а выбранный город обводится эллипсом под значком;
+/// Дороги миникарты и выделение выбранного города. Дорога — плавная кривая из <see cref="MapTopology"/>
+/// со свечением: мягкий ореол, тонкая тёмная окантовка и светлая сердцевина. Если у городов есть значки,
+/// линии гаснут у значка, а выбранный город обводится эллипсом под значком;
 /// без значков рисуются прежние условные знаки городов.
 /// </summary>
 public sealed class MapCartographyGraphic : MaskableGraphic
@@ -12,10 +13,44 @@ public sealed class MapCartographyGraphic : MaskableGraphic
     internal static readonly Color Ink = new Color(.27f, .21f, .14f);
     internal static readonly Color Parchment = new Color(.96f, .91f, .77f);
     private static readonly Color Selection = new Color(.76f, .49f, .13f);
-    private static readonly Color ActiveRoute = new Color(.07f, .48f, .47f);
-    private static readonly Vector2 SelectionRadii = new Vector2(40, 27);
+    // Под значком города шириной 40 (MapPanelUI.TownWidth).
+    private static readonly Vector2 SelectionRadii = new Vector2(27, 18);
+
+    /// <summary>Вид линии дороги: цвета ореола, окантовки и сердцевины, ширина ореола.</summary>
+    private readonly struct RoadStyle
+    {
+        internal readonly Color Glow, Rim, Core;
+        internal readonly float GlowWidth;
+
+        internal RoadStyle(Color glow, Color rim, Color core, float glowWidth)
+        {
+            Glow = glow;
+            Rim = rim;
+            Core = core;
+            GlowWidth = glowWidth;
+        }
+    }
+
+    // Рисунок мира светлый: светлая сердцевина читается благодаря тёмной окантовке, ореол даёт лёгкое свечение.
+    private static readonly RoadStyle PlainRoad = new RoadStyle(
+        new Color(1f, .62f, .16f, .34f), new Color(.27f, .21f, .14f, .55f), new Color(1f, .94f, .72f), 14);
+    private static readonly RoadStyle SelectedRoad = new RoadStyle(
+        new Color(1f, .55f, .1f, .55f), new Color(.36f, .2f, .05f, .7f), new Color(1f, .9f, .6f), 18);
+    private static readonly RoadStyle RouteRoad = new RoadStyle(
+        new Color(.15f, .85f, .8f, .5f), new Color(.03f, .3f, .3f, .75f), new Color(.85f, 1f, .97f), 18);
+    private const float CoreWidth = 2.6f, RimWidth = 1.2f, EndFade = 10;
+    // Профиль ореола поперёк линии (доли половины ширины): яркий центр, плавное угасание к краям.
+    private static readonly float[] GlowOffsets = { -1, -.45f, 0, .45f, 1 };
+    private static readonly float[] GlowAlphas = { 0, .45f, 1, .45f, 0 };
+    // Окантовка и сердцевина: сплошная полоса с узкой мягкой кромкой против лесенки.
+    private static readonly float[] EdgeAlphas = { 0, 1, 1, 0 };
+    private static readonly float[] RimOffsets = BandOffsets(CoreWidth * .5f + RimWidth, 1);
+    private static readonly float[] CoreOffsets = BandOffsets(CoreWidth * .5f, .8f);
+
     private readonly HashSet<City> _visited = new();
     private readonly List<Vector2> _points = new();
+    private readonly List<float> _fades = new();
+    private readonly List<int> _roadOrder = new();
     private MapTopology _topology;
     private City _selected;
     private PathCellInitializer _activePath;
@@ -75,27 +110,25 @@ public sealed class MapCartographyGraphic : MaskableGraphic
             Ellipse(mesh, center, SelectionRadii, new Color(Selection.r, Selection.g, Selection.b, .28f));
             EllipseRing(mesh, center, SelectionRadii, 3, Selection);
         }
-        for (int i = 0; i < _topology.Roads.Count; i++)
-        {
-            var road = _topology.Roads[i];
-            bool active = IsActiveRoad(road);
-            bool adjacent = road.From == _selected || road.To == _selected;
-            _points.Clear();
-            for (int j = 0; j < road.Points.Count; j++)
-                _points.Add(_topology.Project(road.Points[j], size) + rect.center);
-            Trim(_points, _cityClearance);
-            _points.Reverse();
-            Trim(_points, _cityClearance);
-            float distance = 0;
-            for (int j = 1; j < _points.Count; j++)
+        // Сначала все ореолы, затем линии: ореол соседней дороги не ложится на сердцевину.
+        // Дороги выбранного города и текущий маршрут рисуются последними, поверх остальных.
+        _roadOrder.Clear();
+        for (int i = 0; i < _topology.Roads.Count; i++) _roadOrder.Add(i);
+        _roadOrder.Sort((a, b) => Emphasis(_topology.Roads[a]).CompareTo(Emphasis(_topology.Roads[b])));
+        for (int pass = 0; pass < 2; pass++)
+            foreach (int index in _roadOrder)
             {
-                Vector2 a = _points[j - 1], b = _points[j];
-                if (active || adjacent) Line(mesh, a, b, active ? 8 : 7,
-                    active ? new Color(ActiveRoute.r, ActiveRoute.g, ActiveRoute.b, .3f)
-                        : new Color(Selection.r, Selection.g, Selection.b, .3f));
-                DashedLine(mesh, a, b, active ? ActiveRoute : Ink, active ? 3 : 2.4f, ref distance);
+                var road = _topology.Roads[index];
+                if (!PrepareRoad(road, size, rect.center)) continue;
+                var style = Emphasis(road) switch { 2 => RouteRoad, 1 => SelectedRoad, _ => PlainRoad };
+                if (pass == 0)
+                {
+                    Strip(mesh, _points, _fades, GlowOffsets, GlowAlphas, style.GlowWidth * .5f, style.Glow);
+                    continue;
+                }
+                Strip(mesh, _points, _fades, RimOffsets, EdgeAlphas, 1, style.Rim);
+                Strip(mesh, _points, _fades, CoreOffsets, EdgeAlphas, 1, style.Core);
             }
-        }
         if (!_drawCitySymbols) return;
         for (int i = 0; i < _topology.Cities.Count; i++)
         {
@@ -110,6 +143,66 @@ public sealed class MapCartographyGraphic : MaskableGraphic
             Ring(mesh, position, 7.6f, 1.7f, province);
             Disc(mesh, position, _visited.Contains(city) ? 4.3f : 1.6f, province);
         }
+    }
+
+    /// <summary>0 — обычная дорога, 1 — дорога выбранного города, 2 — текущий маршрут игрока.</summary>
+    private int Emphasis(MapTopology.Road road) =>
+        IsActiveRoad(road) ? 2 : road.From == _selected || road.To == _selected ? 1 : 0;
+
+    /// <summary>
+    /// Точки кривой дороги на рисунке, обрезанные у значков, и множитель прозрачности:
+    /// у концов линия плавно гаснет на длине <see cref="EndFade"/>.
+    /// </summary>
+    private bool PrepareRoad(MapTopology.Road road, Vector2 size, Vector2 center)
+    {
+        _points.Clear();
+        _fades.Clear();
+        if (road.Curve == null) return false;
+        for (int j = 0; j < road.Curve.Count; j++)
+            _points.Add(_topology.Project(road.Curve[j], size) + center);
+        Trim(_points, _cityClearance);
+        _points.Reverse();
+        Trim(_points, _cityClearance);
+        if (_points.Count < 2) return false;
+        float total = 0;
+        _fades.Add(0);
+        for (int j = 1; j < _points.Count; j++)
+        {
+            total += Vector2.Distance(_points[j - 1], _points[j]);
+            _fades.Add(total);
+        }
+        for (int j = 0; j < _fades.Count; j++)
+            _fades[j] = Mathf.Clamp01(Mathf.Min(_fades[j], total - _fades[j]) / EndFade);
+        return true;
+    }
+
+    /// <summary>Кромки сплошной полосы полуширины <paramref name="half"/> с мягким краем <paramref name="soft"/>.</summary>
+    private static float[] BandOffsets(float half, float soft) => new[] { -half - soft, -half, half, half + soft };
+
+    /// <summary>
+    /// Сплошная полоса вдоль ломаной без щелей и наложений на изгибах. Поперечный профиль задают
+    /// смещения кромок от оси (умножаются на <paramref name="scale"/>) и прозрачность каждой кромки.
+    /// </summary>
+    private static void Strip(VertexHelper mesh, List<Vector2> points, List<float> fades,
+        float[] offsets, float[] alphas, float scale, Color color)
+    {
+        int rows = offsets.Length, start = mesh.currentVertCount;
+        for (int i = 0; i < points.Count; i++)
+        {
+            Vector2 before = points[Mathf.Max(0, i - 1)], after = points[Mathf.Min(points.Count - 1, i + 1)];
+            Vector2 tangent = (after - before).normalized;
+            Vector2 normal = new Vector2(-tangent.y, tangent.x);
+            for (int k = 0; k < rows; k++)
+                mesh.AddVert(points[i] + normal * (offsets[k] * scale),
+                    new Color(color.r, color.g, color.b, color.a * alphas[k] * fades[i]), Vector2.zero);
+        }
+        for (int i = 1; i < points.Count; i++)
+            for (int k = 1; k < rows; k++)
+            {
+                int a = start + (i - 1) * rows + k - 1, b = a + 1, c = start + i * rows + k, d = c - 1;
+                mesh.AddTriangle(a, b, c);
+                mesh.AddTriangle(a, c, d);
+            }
     }
 
     private bool IsActiveRoad(MapTopology.Road road)
@@ -135,34 +228,6 @@ public sealed class MapCartographyGraphic : MaskableGraphic
             length -= segment;
             points.RemoveAt(0);
         }
-    }
-
-    private static void DashedLine(VertexHelper mesh, Vector2 a, Vector2 b, Color color, float width, ref float distance)
-    {
-        const float period = 12, dash = 7;
-        float length = Vector2.Distance(a, b);
-        if (length < .001f) return;
-        Vector2 direction = (b - a) / length;
-        float offset = 0;
-        while (offset < length)
-        {
-            float phase = Mathf.Repeat(distance + offset, period);
-            bool visible = phase < dash;
-            float run = (visible ? dash : period) - phase;
-            if (run < .001f) { offset += .001f; continue; }
-            float end = Mathf.Min(length, offset + run);
-            if (visible) Line(mesh, a + direction * offset, a + direction * end, width, color);
-            offset = end;
-        }
-        distance += length;
-    }
-
-    internal static void Line(VertexHelper mesh, Vector2 a, Vector2 b, float width, Color color)
-    {
-        Vector2 delta = b - a;
-        if (delta.sqrMagnitude < .000001f) return;
-        Vector2 normal = new Vector2(-delta.y, delta.x).normalized * (width * .5f);
-        Quad(mesh, a - normal, a + normal, b + normal, b - normal, color);
     }
 
     internal static void Disc(VertexHelper mesh, Vector2 center, float radius, Color color) =>
