@@ -148,7 +148,8 @@ public bool AdvanceToken();
 | `ITrader.ExecuteMovement(intent)` | Корутина одного шага |
 | `PathClaims.TryClaim(path)` | Выезд на дорогу: за ход выезжает один торговец, первый в очереди; едущие не блокируются |
 | `WorldEconomy.GetCityData(city)` | Текущий `City.RuntimeData`, без подмены исходным ассетом |
-| `WorldEconomy.TakeSnapshot(traders, turn, seed)` | Копии ценовых кривых, запасов и путей городов из `CityManager.AllCities` и состояние ботов (`TraderSnapshot`) |
+| `WorldEconomy.TakeSnapshot(traders, turn, seed)` | Копии ценовых кривых, запасов, казны и путей городов из `CityManager.AllCities` и состояние ботов (`TraderSnapshot`) |
+| `AiStrategy.Evaluate()` | Местные продажи, выбор дороги и объёма закупки с учётом казны назначения и груза в пути |
 | `WorldEconomy.Buy()` / `Sell()` | AI-сделки на общем runtime-рынке по кривой `MarketPricing`, с частичным исполнением |
 | `MarketPricing` (`Scripts/Trade/`) | Общая ценовая кривая игрока и ИИ: стоимость партии, наибольшая доступная партия, сдвиг цен после сделки |
 

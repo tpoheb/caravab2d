@@ -405,10 +405,12 @@ public sealed partial class ApplicationFlow : MonoBehaviour
             _selectedDifficulty == BotDifficulty.Hard ? "Сложная" : "Обычная";
         _botDifficultyButton.GetComponentInChildren<TMP_Text>().text = "Сложность: " + level;
         _botDifficultyButton.interactable = _selectedBotCount > 0;
+        int budget = AiStrategy.BudgetPercent(_selectedDifficulty);
         _botDescription.text = _selectedBotCount == 0 ? "Путешествие без торговцев-соперников." :
-            _selectedDifficulty == BotDifficulty.Easy ? "Небольшие закупки: до 8% денег.\nСлучайный выбор товара и дороги." :
-            _selectedDifficulty == BotDifficulty.Hard ? "Закупки до 30% денег. Выбор товара и соседнего города по ожидаемой прибыли за ход пути." :
-            "Закупки до 15% денег.\nСлучайный выбор товара и дороги.";
+            $"Бот тратит на закупки до {budget}% своих денег.\nОн учитывает казну города назначения\n" +
+            (_selectedDifficulty == BotDifficulty.Hard
+                ? "и ищет наибольшую прибыль за ход."
+                : "и выбирает выгодный путь наугад.");
     }
     private void Title(Transform parent)
     {
