@@ -46,10 +46,25 @@ public partial class TeamSystem : MonoBehaviour
         return false;
     }
 
+    /// <summary>Сколько единиц веса надо освободить перед добровольным увольнением.</summary>
+    public int ExcessWeightAfterFiring(TeamMember member)
+    {
+        int bonus = member.unitData.capacityBonus;
+        if (bonus <= 0) return 0;
+        int capacity = Mathf.Max(0, playerStats.Capacity - bonus);
+        return Mathf.Max(0, playerInventory.GetCurrentWeight() - capacity);
+    }
+
     public void FireUnit(TeamMember member)
     {
+        if (member == null || ExcessWeightAfterFiring(member) > 0) return;
+        RemoveMember(member);
+    }
+
+    private void RemoveMember(TeamMember member)
+    {
+        if (!CurrentTeam.Remove(member)) return;
         member.RemoveBonuses(playerStats);
-        CurrentTeam.Remove(member);
     }
 
     /// <summary>
@@ -66,7 +81,8 @@ public partial class TeamSystem : MonoBehaviour
         TeamMember victim = CurrentTeam[index];
 
         GameLog.Info($"[TeamSystem] Зов Мглы: уходит {victim.unitData.unitName}.");
-        FireUnit(victim);
+        // Вынужденный уход не отменяется из-за веса. Караван сохраняет груз до ближайшего рынка.
+        RemoveMember(victim);
         return true;
     }
 

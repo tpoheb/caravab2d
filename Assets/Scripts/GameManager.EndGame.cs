@@ -18,12 +18,13 @@ public partial class GameManager
         // Фиксируем поражение сразу; текущая операция завершает свои расчёты в этом кадре.
         SetState(GameState.GameOver);
         StopAllCoroutines();
-        AITurnManager.Instance?.StopForGameOver();
+        AITurnManager.Instance?.StopProcessing();
         GameLog.Info("[GameManager] Игра окончена: у игрока закончились деньги.");
     }
 
     private void LateUpdate()
     {
+        if (_leavingOnlineSession) return;
         CheckBankruptcy();
         if (!IsGameOver || _gameOverPresented) return;
         _gameOverPresented = true;

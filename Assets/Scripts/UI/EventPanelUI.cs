@@ -20,6 +20,10 @@ using TMPro;
 /// </summary>
 public class EventPanelUI : MonoBehaviour
 {
+    // Тёмные чернила остаются различимыми на светлом пергаменте.
+    private const string Positive = "#164326";
+    private const string Negative = "#781B13";
+
     // ── Инспектор ─────────────────────────────────────────────────────────
 
     [Header("Панель")]
@@ -114,15 +118,15 @@ public class EventPanelUI : MonoBehaviour
         SetText(descriptionText, card.description);
 
         // Тип — фиксированная метка
-        SetText(effectTypeText, "<color=red>БИТВА</color>");
+        SetText(effectTypeText, $"<color={Negative}>БИТВА</color>");
 
         // Требуемая атака
         SetText(valueText, $"Требуется атака: {card.requiredAttack}");
 
         // Награда и штраф
         SetText(durationText,
-            $"<color=green>Победа: +{card.rewardMoney} фелсов</color>  " +
-            $"<color=red>Поражение: {card.penaltyMoney} фелсов</color>");
+            $"<color={Positive}>Победа: +{card.rewardMoney} фелсов</color>\n" +
+            $"<color={Negative}>Поражение: {card.penaltyMoney} фелсов</color>");
 
         // Итог — заполнится после броска кубика
         SetText(resultText, "");
@@ -135,9 +139,8 @@ public class EventPanelUI : MonoBehaviour
     /// </summary>
     public void DisplayResult(string message, bool isPositive)
     {
-        if (resultText == null) return;
-        string color = isPositive ? "green" : "red";
-        resultText.text = $"<color={color}>{message}</color>";
+        string color = isPositive ? Positive : Negative;
+        SetText(resultText, string.IsNullOrWhiteSpace(message) ? "" : $"<color={color}>{message}</color>");
     }
 
     /// <summary>
@@ -146,11 +149,9 @@ public class EventPanelUI : MonoBehaviour
     /// </summary>
     public void DisplayBattleResult(bool victory, int rewardOrPenalty)
     {
-        if (resultText == null) return;
-
-        resultText.text = victory
-            ? $"<color=green><b>ПОБЕДА!</b></color>  +{rewardOrPenalty} фелсов"
-            : $"<color=red><b>ПОРАЖЕНИЕ!</b></color>  {rewardOrPenalty} фелсов";
+        SetText(resultText, victory
+            ? $"<color={Positive}><b>ПОБЕДА!</b></color>  +{rewardOrPenalty} фелсов"
+            : $"<color={Negative}><b>ПОРАЖЕНИЕ!</b></color>  {rewardOrPenalty} фелсов");
     }
 
     /// <summary>
@@ -168,8 +169,8 @@ public class EventPanelUI : MonoBehaviour
             $"Атака врага: ({enemyAttack})");
 
         SetText(valueText, wouldWin
-            ? "<color=green>Сил достаточно!</color>"
-            : "<color=red>Сил не хватает!</color>");
+            ? $"<color={Positive}>Сил достаточно!</color>"
+            : $"<color={Negative}>Сил не хватает!</color>");
     }
 
     /// <summary>
@@ -179,7 +180,7 @@ public class EventPanelUI : MonoBehaviour
     public void DisplayEscapeMessage(string enemyName)
     {
         SetText(effectTypeText, $"Встреча с <b>{enemyName}</b>");
-        SetText(valueText,      "<color=yellow>Дымовая завеса!</color>");
+        SetText(valueText,      "Дымовая завеса!");
         SetText(resultText,     "Вы скрылись без потерь.");
     }
 
@@ -231,7 +232,9 @@ public class EventPanelUI : MonoBehaviour
 
     private static void SetText(TextMeshProUGUI field, string value)
     {
-        if (field != null) field.text = value;
+        if (field == null) return;
+        field.text = value;
+        field.gameObject.SetActive(!string.IsNullOrWhiteSpace(value));
     }
 
     private static string FormatEffectType(ShadowEffectType type) => type switch
@@ -249,7 +252,7 @@ public class EventPanelUI : MonoBehaviour
 
     private static string FormatValue(ShadowEffectType type, int value)
     {
-        string prefix = value >= 0 ? "<color=green>+" : "<color=red>";
+        string prefix = value >= 0 ? $"<color={Positive}>+" : $"<color={Negative}>";
         string suffix = "</color>";
 
         return type switch

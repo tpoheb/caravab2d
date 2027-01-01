@@ -18,6 +18,7 @@ using UnityEngine;
 public sealed class OnlineMatch : MonoBehaviour
 {
     private const string ReadyMessage = "caravan.ready", StartMessage = "caravan.start",
+        LoadedMessage = "caravan.loaded", PlayMessage = "caravan.play",
         CommandRequestMessage = "caravan.command-request", CommandMessage = "caravan.command",
         HashMessage = "caravan.hash", ResyncMessage = "caravan.resync", EndMessage = "caravan.end";
     private const int MaxMessageSize = 1 << 20;
@@ -34,6 +35,8 @@ public sealed class OnlineMatch : MonoBehaviour
     public static bool IsLocalTurn => !IsActive || GameManager.Instance == null || GameManager.Instance.ActiveSeat == LocalSeat;
     /// <summary>Снимок старта, полученный клиентом от хозяина; ApplicationFlow загружает его.</summary>
     public CaravanSaveData StartSnapshot { get; private set; }
+    public bool ReadyToPlay => _started && !_ending;
+    public bool IsEnding => _ending;
     /// <summary>Партия закончилась для всех: причина для экрана главного меню.</summary>
     public static event Action<string> Ended;
 
@@ -42,7 +45,8 @@ public sealed class OnlineMatch : MonoBehaviour
     private string[] _owners = Array.Empty<string>();
     private string[] _names = Array.Empty<string>();
     private readonly Dictionary<ulong, int> _clientSeats = new();
-    private readonly List<ulong> _waitingClients = new();
+    private readonly Dictionary<ulong, string> _waitingClients = new();
+    private readonly HashSet<int> _loadedSeats = new();
     private byte[] _startPayload;
     private int _nextSequence = 1;
     private readonly Dictionary<long, string> _hostHashes = new();
@@ -63,6 +67,7 @@ public sealed class OnlineMatch : MonoBehaviour
     public static OnlineMatch Begin(bool isHost)
     {
         End();
+        PlayerCommands.ResetQueue(0);
         var root = new GameObject("OnlineMatch");
         DontDestroyOnLoad(root);
         Instance = root.AddComponent<OnlineMatch>();
@@ -77,16 +82,24 @@ public sealed class OnlineMatch : MonoBehaviour
         if (Instance == null) return;
         var match = Instance;
         Instance = null;
+        match.Release();
         Destroy(match.gameObject);
     }
 
     private void OnDestroy()
     {
+        if (Instance != this) return;
+        Instance = null;
+        Release();
+    }
+
+    private void Release()
+    {
+        _ending = true;
         if (PlayerCommands.Router == Route) PlayerCommands.Router = null;
         PlayerCommands.ResetQueue(0);
         if (_game != null) _game.SeatTurnStarted -= OnSeatTurnStarted;
         Unregister();
-        if (Instance == this) Instance = null;
     }
 
     private void Register()
@@ -96,6 +109,8 @@ public sealed class OnlineMatch : MonoBehaviour
         var messages = _manager.CustomMessagingManager;
         messages.RegisterNamedMessageHandler(ReadyMessage, OnReady);
         messages.RegisterNamedMessageHandler(StartMessage, OnStart);
+        messages.RegisterNamedMessageHandler(LoadedMessage, OnLoaded);
+        messages.RegisterNamedMessageHandler(PlayMessage, OnPlay);
         messages.RegisterNamedMessageHandler(CommandRequestMessage, OnCommandRequest);
         messages.RegisterNamedMessageHandler(CommandMessage, OnCommand);
         messages.RegisterNamedMessageHandler(HashMessage, OnHash);
@@ -110,7 +125,7 @@ public sealed class OnlineMatch : MonoBehaviour
         _manager.OnClientDisconnectCallback -= OnClientDisconnected;
         var messages = _manager.CustomMessagingManager;
         if (messages == null) return;
-        foreach (var name in new[] { ReadyMessage, StartMessage, CommandRequestMessage, CommandMessage, HashMessage, ResyncMessage, EndMessage })
+        foreach (var name in new[] { ReadyMessage, StartMessage, LoadedMessage, PlayMessage, CommandRequestMessage, CommandMessage, HashMessage, ResyncMessage, EndMessage })
             messages.UnregisterNamedMessageHandler(name);
     }
 
@@ -146,7 +161,8 @@ public sealed class OnlineMatch : MonoBehaviour
         var packet = new StartPacket { owners = _owners, sequence = 0, snapshot = JsonUtility.ToJson(snapshot) };
         _startPayload = Pack(JsonUtility.ToJson(packet));
         Activate(game);
-        foreach (var client in _waitingClients) Send(StartMessage, client, _startPayload);
+        _loadedSeats.Add(_localSeat);
+        foreach (var client in _waitingClients) SendStart(client.Key, client.Value);
         _waitingClients.Clear();
     }
 
@@ -158,36 +174,62 @@ public sealed class OnlineMatch : MonoBehaviour
     }
 
     /// <summary>Клиент: снимок старта загружен в сцену.</summary>
-    public void ClientStarted(GameManager game) => Activate(game);
+    public void ClientStarted(GameManager game)
+    {
+        if (_localSeat < 0) throw new InvalidOperationException("В снимке нет места этого игрока.");
+        Activate(game);
+        Send(LoadedMessage, NetworkManager.ServerClientId, Array.Empty<byte>());
+    }
 
     private void Activate(GameManager game)
     {
         _game = game;
         _game.SeatTurnStarted += OnSeatTurnStarted;
         PlayerCommands.Router = Route;
-        _started = true;
-        GameLog.Info($"[Онлайн] Партия начата: место этого компьютера {_localSeat + 1} из {_owners.Length}.");
     }
 
     private void OnReady(ulong sender, FastBufferReader reader)
     {
-        if (!_isHost || sender == NetworkManager.ServerClientId) return;
+        if (!_isHost || _ending || _started || sender == NetworkManager.ServerClientId) return;
         string playerId = Encoding.UTF8.GetString(ReadBytes(reader));
+        // Быстрый клиент может запросить снимок ещё до назначения мест на хозяине.
+        if (_startPayload == null) _waitingClients[sender] = playerId;
+        else SendStart(sender, playerId);
+    }
+
+    private void SendStart(ulong sender, string playerId)
+    {
         int seat = Array.IndexOf(_owners, playerId);
-        if (seat < 0) { Debug.LogWarning("[Онлайн] Неизвестный игрок просит старт партии: " + playerId); return; }
+        if (seat < 0 || seat == _localSeat || _clientSeats.ContainsValue(seat) || _clientSeats.ContainsKey(sender)) return;
         _clientSeats[sender] = seat;
-        if (_startPayload != null) Send(StartMessage, sender, _startPayload);
-        else if (!_waitingClients.Contains(sender)) _waitingClients.Add(sender);
+        Send(StartMessage, sender, _startPayload);
     }
 
     private void OnStart(ulong sender, FastBufferReader reader)
     {
-        if (_isHost || sender != NetworkManager.ServerClientId) return;
+        if (_isHost || _ending || StartSnapshot != null || sender != NetworkManager.ServerClientId) return;
         var packet = JsonUtility.FromJson<StartPacket>(Unpack(ReadBytes(reader)));
         _owners = packet.owners ?? Array.Empty<string>();
         _localSeat = Array.IndexOf(_owners, OnlineRoom.Session?.CurrentPlayer?.Id ?? "");
-        PlayerCommands.ResetQueue(packet.sequence);
+        // Команды новее снимка уже могли попасть в очередь. Очистка нужна лишь при создании матча.
+        PlayerCommands.RewindTo(packet.sequence);
         StartSnapshot = JsonUtility.FromJson<CaravanSaveData>(packet.snapshot);
+    }
+
+    // Клиент подтверждает именно восстановление снимка, а не только загрузку сцены.
+    private void OnLoaded(ulong sender, FastBufferReader reader)
+    {
+        if (!_isHost || _ending || _started || !_clientSeats.TryGetValue(sender, out int seat)) return;
+        _loadedSeats.Add(seat);
+        if (_loadedSeats.Count != _owners.Length) return;
+        SendToClients(PlayMessage, Array.Empty<byte>());
+        _started = true;
+    }
+
+    private void OnPlay(ulong sender, FastBufferReader reader)
+    {
+        if (!_isHost && !_ending && _game != null && sender == NetworkManager.ServerClientId)
+            _started = true;
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -206,7 +248,7 @@ public sealed class OnlineMatch : MonoBehaviour
 
     private void OnCommandRequest(ulong sender, FastBufferReader reader)
     {
-        if (!_isHost || !_started) return;
+        if (!_isHost || !ReadyToPlay) return;
         var command = JsonUtility.FromJson<PlayerCommand>(Encoding.UTF8.GetString(ReadBytes(reader)));
         // Хозяин принимает команду только для места, которым управляет отправитель.
         if (command == null || !_clientSeats.TryGetValue(sender, out int seat) || command.seat != seat) return;

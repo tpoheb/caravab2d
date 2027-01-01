@@ -21,6 +21,11 @@ public partial class GameManager : MonoBehaviour
 
     public GameState State { get; private set; } = GameState.Idle;
 
+    // Комната может закрыться раньше выгрузки сцены. Режим партии сохраняется до уничтожения GameManager.
+    private bool _onlineSession;
+    private bool _leavingOnlineSession;
+    public static bool IsOnlineSession => OnlineRoom.IsInMatch || (Instance != null && Instance._onlineSession);
+
     /// <summary>Текущий личный ход игрока. Увеличивается после завершения ходов ИИ.</summary>
     public int TurnNumber { get; private set; }
 
@@ -65,12 +70,21 @@ public partial class GameManager : MonoBehaviour
             return;
         }
         // Характеристики партии к этому моменту уже инициализировал PlayerStats в Awake.
+        _onlineSession = OnlineRoom.IsInMatch;
         InitializeSeats(seatNames, catalog);
         _gameStarted = true;
         StartTurn();
         playerToken.EnterStartCity();
         CheckBankruptcy();
         SeatTurnStarted?.Invoke(_activeSeat);
+    }
+
+    internal void StopOnlineSession()
+    {
+        if (!_onlineSession || _leavingOnlineSession) return;
+        _leavingOnlineSession = true;
+        StopAllCoroutines();
+        AITurnManager.Instance?.StopProcessing();
     }
 
     // ─────────────────────────────────────────────────────────────────────

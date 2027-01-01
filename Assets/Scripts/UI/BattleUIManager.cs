@@ -86,18 +86,20 @@ public class BattleUIManager : MonoBehaviour
     private void EnsurePhaseText(TextMeshProUGUI template)
     {
         if (phaseText != null || template == null) return;
-        var obj = new GameObject("Текущая фаза", typeof(RectTransform));
+        var obj = new GameObject("PhaseText", typeof(RectTransform));
         obj.transform.SetParent(endTurnButton.transform, false);
         phaseText = obj.AddComponent<TextMeshProUGUI>();
         phaseText.font = template.font;
         phaseText.fontSize = 16;
+        phaseText.color = new Color32(48, 29, 16, 255);
         phaseText.alignment = TextAlignmentOptions.Center;
         phaseText.raycastTarget = false;
         var rect = phaseText.rectTransform;
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
-        rect.pivot = new Vector2(0.5f, 0f);
-        rect.anchoredPosition = new Vector2(0f, 8f);
-        rect.sizeDelta = new Vector2(420f, 32f);
+        // Над кнопкой находится итог встречи. Для подписи оставлена строка под кнопкой.
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, -6f);
+        rect.sizeDelta = new Vector2(234f, 30f);
     }
 
     public void ClearEncounterText() => eventPanel?.ClearAll();

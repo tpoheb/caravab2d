@@ -18,9 +18,11 @@ public enum PlayerCommandType : byte
 public sealed class PlayerCommand
 {
     public PlayerCommandType type;
-    // Круг и место, для которых игрок отдал команду.
+    // Круг, место и фаза на момент нажатия. Следующая фаза может использовать ту же кнопку.
     public int turn, seat;
+    public GameState phase;
     public string id;
+    // Для карты руки count — размер руки при выборе, чтобы различать соседние копии одной карты.
     public int index, count;
     // Номер команды от хозяина сетевой партии; 0 — локальная команда.
     public int sequence;
@@ -75,16 +77,16 @@ public static class PlayerCommands
     public static void Hire(TeamSystem team, UnitData unit, Action refresh) =>
         SubmitAsset(PlayerCommandType.Hire, unit, 0, 0, () => { team.TryHireUnit(unit); refresh?.Invoke(); });
     public static void Fire(TeamSystem team, TeamMember member, Action refresh) =>
-        Submit(new PlayerCommand { type = PlayerCommandType.Fire, index = team.CurrentTeam.IndexOf(member) },
+        SubmitAsset(PlayerCommandType.Fire, member?.unitData, 0, 0,
             () => { team.FireUnit(member); refresh?.Invoke(); });
     public static void JoinGuild(GuildSystem guilds, GuildData guild, Action refresh) =>
         SubmitAsset(PlayerCommandType.JoinGuild, guild, 0, 0, () => { if (guilds.TryJoinGuild(guild)) refresh?.Invoke(); });
     public static void LeaveGuild(GuildSystem guilds, Action refresh) =>
         Submit(new PlayerCommand { type = PlayerCommandType.LeaveGuild }, () => { guilds.LeaveGuild(); refresh?.Invoke(); });
     public static void UseHandCard(HandManager hand, int index) =>
-        Submit(new PlayerCommand { type = PlayerCommandType.UseHandCard, index = index }, () => hand.UseCard(index));
+        SubmitAsset(PlayerCommandType.UseHandCard, hand.CardAt(index), hand.CardCount, index, () => hand.UseCard(index));
     public static void DiscardHandCard(HandManager hand, int index) =>
-        Submit(new PlayerCommand { type = PlayerCommandType.DiscardHandCard, index = index }, () => hand.DiscardCard(index));
+        SubmitAsset(PlayerCommandType.DiscardHandCard, hand.CardAt(index), hand.CardCount, index, () => hand.DiscardCard(index));
     public static void CloseStory(StorySystem.StoryWindowUI window) =>
         Submit(new PlayerCommand { type = PlayerCommandType.CloseStory }, window.Close);
 
@@ -98,7 +100,7 @@ public static class PlayerCommands
     private static void Submit(PlayerCommand command, Action local)
     {
         var game = GameManager.Instance;
-        if (game != null) { command.turn = game.TurnNumber; command.seat = game.ActiveSeat; }
+        if (game != null) { command.turn = game.TurnNumber; command.seat = game.ActiveSeat; command.phase = game.State; }
         if (Router != null && Router(command)) return;
         local();
         Executed?.Invoke(command);
@@ -142,6 +144,11 @@ public static class PlayerCommands
         {
             if (game.IsGameOver) { Pending.Clear(); return; }
             var next = Pending.Peek();
+            if (next.sequence > 0 && next.sequence <= LastSequence)
+            {
+                Pending.Dequeue();
+                continue;
+            }
             int order = next.turn != game.TurnNumber ? next.turn.CompareTo(game.TurnNumber) : next.seat.CompareTo(game.ActiveSeat);
             if (order < 0)
             {
@@ -184,7 +191,7 @@ public static class PlayerCommands
     private static void Apply(PlayerCommand command)
     {
         var game = GameManager.Instance;
-        if (game == null) return;
+        if (game == null || command.phase != game.State) return;
         switch (command.type)
         {
             case PlayerCommandType.SelectPath:
@@ -219,8 +226,11 @@ public static class PlayerCommands
             case PlayerCommandType.Fire:
             {
                 var team = GameSaveService.Find<TeamSystem>();
-                if (team != null && command.index >= 0 && command.index < team.CurrentTeam.Count)
-                    team.FireUnit(team.CurrentTeam[command.index]);
+                // В команде максимум один наёмник данной специальности. Индекс после увольнения меняется.
+                var unit = Resolve<UnitData>(command);
+                var member = team?.CurrentTeam.Find(value => value.unitData == unit);
+                if (member == null) break;
+                team.FireUnit(member);
                 RefreshOpenPanel<HirePanelUI>(panel => panel.RefreshContent());
                 break;
             }
@@ -233,11 +243,15 @@ public static class PlayerCommands
                 RefreshOpenPanel<GuildPanelUI>(panel => panel.RefreshContent());
                 break;
             case PlayerCommandType.UseHandCard:
-                HandManager.Instance?.UseCard(command.index);
-                break;
             case PlayerCommandType.DiscardHandCard:
-                HandManager.Instance?.DiscardCard(command.index);
+            {
+                var hand = HandManager.Instance;
+                if (hand == null || hand.CardCount != command.count ||
+                    hand.CardAt(command.index) != Resolve<HandCardData>(command)) break;
+                if (command.type == PlayerCommandType.UseHandCard) hand.UseCard(command.index);
+                else hand.DiscardCard(command.index);
                 break;
+            }
             case PlayerCommandType.CloseStory:
                 GameSaveService.Find<StorySystem.StoryWindowUI>()?.Close();
                 break;

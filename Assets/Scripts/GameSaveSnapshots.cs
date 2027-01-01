@@ -60,6 +60,8 @@ public partial class GameManager
 
     public void RestoreSave(CaravanSaveData data, SaveGameCatalog catalog)
     {
+        // Первичная загрузка клиента и повторная синхронизация не меняют режим уже начатой партии.
+        _onlineSession |= OnlineRoom.IsInMatch;
         // Все ссылки проверены сервисом до первой мутации мира. Рынки и колода общие и восстанавливаются
         // до личного состояния: открытая панель города читает рынок, рука — текущую карту.
         foreach (var market in data.markets)
@@ -76,8 +78,8 @@ public partial class GameManager
         cardManager.RestoreSave(data, catalog);
         RestorePlayer(data, catalog, data.phase == GameState.InCity);
         AITurnManager.Instance?.RestoreSave(data, catalog);
-        RestoreSeats(data, catalog);
         TurnNumber = data.turn;
+        RestoreSeats(data, catalog);
         Encounter.RestoreState(data.pendingBattle);
         battleManager.RestoreSave(data, catalog);
         SetState(data.phase);
@@ -236,8 +238,9 @@ public partial class BattleManager
         _retryUsed = saved.retryUsed; _ignoreAttackPenalties = saved.ignoreAttackPenalties;
         _attackFloor = saved.attackFloor; _withdrawn = saved.withdrawn; _penaltyIncreasePercent = saved.penaltyIncreasePercent;
         if (_card == null) return;
+        // Как при живом бое, оставляем на экране расчёт броска рядом с итогом.
+        RefreshPreview();
         if (_resolved) uiManager?.DisplayBattleResult(_victory, _card, TotalAttack);
-        else RefreshPreview();
         RefreshPostCombatPreview();
     }
 }

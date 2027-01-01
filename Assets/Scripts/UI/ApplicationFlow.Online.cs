@@ -65,7 +65,7 @@ public sealed partial class ApplicationFlow
         var match = OnlineMatch.Begin(host);
 
         float deadline = Time.realtimeSinceStartup + 60;
-        while (OnlineRoom.IsInMatch && Time.realtimeSinceStartup < deadline &&
+        while (OnlineRoom.IsInMatch && match != null && !match.IsEnding && Time.realtimeSinceStartup < deadline &&
                (SceneManager.GetActiveScene().name != GameSceneName || !IsGameSceneReady()))
         {
             if (operation != null) _progress.fillAmount = Mathf.Min(.9f, operation.progress);
@@ -75,6 +75,7 @@ public sealed partial class ApplicationFlow
         string error = null;
         try
         {
+            if (match == null || match.IsEnding) throw new InvalidOperationException("Участник покинул комнату.");
             var bootstrap = RequireOnlineScene();
             if (host)
             {
@@ -89,11 +90,11 @@ public sealed partial class ApplicationFlow
         {
             _loadingText.text = "Получаем партию от хозяина…";
             deadline = Time.realtimeSinceStartup + 30;
-            while (OnlineRoom.IsInMatch && match != null && match.StartSnapshot == null && Time.realtimeSinceStartup < deadline)
+            while (OnlineRoom.IsInMatch && match != null && !match.IsEnding && match.StartSnapshot == null && Time.realtimeSinceStartup < deadline)
                 yield return null;
             try
             {
-                if (!OnlineRoom.IsInMatch || match == null) throw new InvalidOperationException("Связь с комнатой потеряна.");
+                if (!OnlineRoom.IsInMatch || match == null || match.IsEnding) throw new InvalidOperationException("Связь с комнатой потеряна.");
                 if (match.StartSnapshot == null) throw new InvalidOperationException("Хозяин не прислал партию.");
                 RequireOnlineScene().Restore(match.StartSnapshot, _catalog);
                 match.ClientStarted(GameManager.Instance);
@@ -101,12 +102,22 @@ public sealed partial class ApplicationFlow
             catch (Exception exception) { error = "Не удалось загрузить сетевую партию: " + exception.Message; }
         }
 
+        if (error == null)
+        {
+            _loadingText.text = "Ждём остальных игроков…";
+            deadline = Time.realtimeSinceStartup + 60;
+            while (OnlineRoom.IsInMatch && match != null && !match.IsEnding && !match.ReadyToPlay &&
+                   Time.realtimeSinceStartup < deadline)
+                yield return null;
+            if (!OnlineRoom.IsInMatch || match == null || match.IsEnding) error = "Связь с участником потеряна.";
+            else if (!match.ReadyToPlay) error = "Не все игроки успели загрузить партию.";
+        }
+
         IsLoadingSession = false;
         if (error != null) { Debug.LogWarning(error); yield return ReturnFromOnline(error); yield break; }
 
         IsRestoring = false;
         _progress.fillAmount = 1; _loadingText.text = "Караван готов";
-        yield return null;
         IsBusy = false; _canvasRoot.SetActive(false);
     }
 
@@ -137,11 +148,17 @@ public sealed partial class ApplicationFlow
         StartCoroutine(ReturnFromOnline("Сетевая партия прервана. " + reason));
     }
 
-    private IEnumerator LeaveOnlineMatch(bool quit)
+    private void BeginOnlineExit(string message)
     {
-        BeginLoading("Покидаем сетевую партию…");
+        GameManager.Instance?.StopOnlineSession();
+        BeginLoading(message);
         PauseMenuController.Instance?.Resume();
         EventSystem.current?.SetSelectedGameObject(null);
+    }
+
+    private IEnumerator LeaveOnlineMatch(bool quit)
+    {
+        BeginOnlineExit("Покидаем сетевую партию…");
         yield return LeaveOnlineRoom();
         if (quit) { QuitApplication(); yield break; }
         yield return LoadScene("MainMenu");
@@ -150,9 +167,7 @@ public sealed partial class ApplicationFlow
 
     private IEnumerator ReturnFromOnline(string message)
     {
-        BeginLoading("Возвращаемся в главное меню…");
-        PauseMenuController.Instance?.Resume();
-        EventSystem.current?.SetSelectedGameObject(null);
+        BeginOnlineExit("Возвращаемся в главное меню…");
         yield return LeaveOnlineRoom();
         if (SceneManager.GetActiveScene().name != "MainMenu") yield return LoadScene("MainMenu");
         _notice = message;

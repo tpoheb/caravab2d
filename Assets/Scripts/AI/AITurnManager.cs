@@ -156,7 +156,7 @@ public partial class AITurnManager : MonoBehaviour
 
     public IReadOnlyList<AITrader> AiTraders => _aiTraders;
 
-    public void StopForGameOver()
+    public void StopProcessing()
     {
         StopAllCoroutines();
         _isProcessing = false;

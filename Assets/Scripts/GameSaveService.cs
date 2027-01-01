@@ -40,7 +40,7 @@ public static class GameSaveService
     {
         error = null;
         // Сетевая партия не должна перезаписать автосохранение одиночной игры.
-        if (OnlineRoom.IsInMatch) { error = "Сетевая партия не сохраняется."; return false; }
+        if (GameManager.IsOnlineSession) { error = "Сетевая партия не сохраняется."; return false; }
         try
         {
             if (GameManager.Instance == null || ApplicationFlow.Instance == null)
@@ -54,7 +54,7 @@ public static class GameSaveService
 
     public static void TryAutosave()
     {
-        if (ApplicationFlow.Instance != null && !ApplicationFlow.Instance.IsRestoring && !OnlineRoom.IsInMatch)
+        if (ApplicationFlow.Instance != null && !ApplicationFlow.Instance.IsRestoring && !GameManager.IsOnlineSession)
             ApplicationFlow.Instance.NotifySaveResult(TrySave(out var error), error);
     }
 

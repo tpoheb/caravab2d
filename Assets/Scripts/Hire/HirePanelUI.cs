@@ -82,13 +82,15 @@ public class HirePanelUI : MonoBehaviour
         foreach (TeamMember member in teamSystem.CurrentTeam)
         {
             TeamMember captured = member;
+            int excess = teamSystem.ExcessWeightAfterFiring(member);
 
             SpawnCard(
                 data:        member.unitData,
                 parent:      currentTeamContainer,
                 onAction:    () => OnFireClicked(captured),
-                interactable: true,
-                showCost:    false
+                interactable: excess == 0,
+                showCost:    false,
+                excessWeight: excess
             );
         }
     }
@@ -101,7 +103,7 @@ public class HirePanelUI : MonoBehaviour
     private void OnFireClicked(TeamMember member) => PlayerCommands.Fire(teamSystem, member, RefreshContent);
 
     private void SpawnCard(UnitData data, Transform parent,
-                           System.Action onAction, bool interactable, bool showCost)
+                           System.Action onAction, bool interactable, bool showCost, int excessWeight = 0)
     {
         if (unitCardPrefab == null)
         {
@@ -119,7 +121,7 @@ public class HirePanelUI : MonoBehaviour
             return;
         }
 
-        card.Setup(data, onAction, interactable, showCost);
+        card.Setup(data, onAction, interactable, showCost, excessWeight);
     }
 
     private void UpdateCityName(City city)

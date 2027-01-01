@@ -237,7 +237,7 @@ public sealed partial class ApplicationFlow : MonoBehaviour
     {
         if (IsBusy) return;
         // Сетевая партия не сохраняется: выход только покидает комнату.
-        StartCoroutine(OnlineRoom.IsInMatch ? LeaveOnlineMatch(quit) : SaveAndLeave(quit));
+        StartCoroutine(GameManager.IsOnlineSession ? LeaveOnlineMatch(quit) : SaveAndLeave(quit));
     }
     private IEnumerator SaveAndLeave(bool quit)
     {

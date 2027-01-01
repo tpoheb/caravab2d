@@ -15,7 +15,7 @@ using UnityEngine.UI;
 
 /// <summary>Полный маршрут меню → игра → автосохранение → меню → продолжение в реальной сцене.</summary>
 [InitializeOnLoad]
-public static class GameMenuPlayModeChecks
+public static partial class GameMenuPlayModeChecks
 {
     [Serializable] private sealed class SavedSceneSetup { public SceneSetup[] scenes; }
     private const string EditorSetup = "GameMenuChecks.EditorSetup";
@@ -163,12 +163,15 @@ public static class GameMenuPlayModeChecks
                         Get<int>(Get<PathController>(GameSaveService.Find<PlayerToken>(), "pathController"), "currentCellIndex") == 0,
                         "Выход из города сразу приводит на первую клетку.");
                     DrawType<ShadowCardData>();
+                    CheckEncounterPanel(false);
                     ClickPhase(); ClickPhase(); ClickPhase();
                     break;
                 case 3:
                     if (!GameManager.Instance.CanSave || GameManager.Instance.TurnNumber < 2) return;
                     Require(GameSaveService.TryRead(out var next, out _) && next.turn == 2 && next.aiTurn == 1, "После хода сохраняются игрок и очередь ИИ.");
-                    DrawType<BattleCardData>(); ClickPhase();
+                    DrawType<BattleCardData>();
+                    CheckEncounterPanel(false);
+                    RepeatBeforeReply(() => GameSaveService.Find<BattleManager>().GetUIManager().EndTurnButton.onClick.Invoke());
                     Require(GameManager.Instance.State == GameState.InBattle, "Проверяем сохранение незавершённого боя.");
                     Require(Get<Transform>(HandManager.Instance, "handTransform").gameObject.activeSelf,
                         "В дорожной встрече рука показывается автоматически.");
@@ -227,6 +230,7 @@ public static class GameMenuPlayModeChecks
                     var post = GameManager.Instance.CaptureSave(flow.Catalog);
                     Require(post.phase == GameState.PostEncounter && post.money == _expected.money && post.hand.SequenceEqual(_expected.hand),
                         "Загрузка результата боя не должна повторно выдавать деньги или карту награды.");
+                    CheckEncounterPanel(true);
                     PauseMenuController.Instance.Pause(); PauseMenuController.Instance.RequestMainMenu(); PauseMenuController.Instance.ConfirmQuit();
                     break;
                 case 9:
@@ -318,6 +322,8 @@ public static class GameMenuPlayModeChecks
                     Require(game.IsMultiSeat && game.SeatCount == 2 && game.ActiveSeat == 0 && game.SeatName(1) == "Борис" &&
                         game.State == GameState.InCity, "Новая партия на двоих начинается ходом первого игрока в стартовом городе.");
                     RequireHandover("Аня");
+                    CheckCityCommands(game, flow.Catalog);
+                    CheckOnlineStart(game, flow.Catalog);
                     var inventory = GameSaveService.Find<PlayerInventory>();
                     _startMoney = inventory.Money;
                     _seatItem = GameSaveService.Find<CityManager>().AllCities.SelectMany(city => city.RuntimeData.items).First(entry => entry.item != null).item;
@@ -402,11 +408,24 @@ public static class GameMenuPlayModeChecks
                         GameSaveService.Find<PlayerInventory>().GetItemStock(_seatItem) == 3,
                         "Продолжение восстанавливает обоих игроков и активное место.");
                     Debug.Log("GAME_HOT_SEAT_RESTORE_PASSED");
-                    PauseMenuController.Instance.Pause(); PauseMenuController.Instance.RequestMainMenu(); PauseMenuController.Instance.ConfirmQuit();
+                    Require(game.TurnNumber == 2 && Get<TMP_Text>(SeatHandoverUI.Instance, "_bannerText").text.EndsWith("круг 2"),
+                        "Табло показывает загруженный круг до первого действия игрока.");
+                    DisconnectOnline(flow, bankruptcy: false);
                     break;
                 }
                 case 23:
                     if (flow.IsBusy) return;
+                    CheckLocalFileAfterDisconnect();
+                    flow.ContinueGame();
+                    break;
+                case 24:
+                    if (flow.IsBusy) return;
+                    DisconnectOnline(flow, bankruptcy: true);
+                    break;
+                case 25:
+                    if (flow.IsBusy) return;
+                    CheckLocalFileAfterDisconnect();
+                    Debug.Log("ONLINE_DISCONNECT_SAVE_CHECKS_PASSED");
                     File.WriteAllText(CheckPath, "{broken save}"); flow.ShowMainMenu();
                     Require(!Get<Button>(flow, "_continue").interactable, "Повреждённое сохранение не разрешает продолжение.");
                     Require(RuntimeErrors.Count == 0, "Ошибки выполнения во время маршрута: " + string.Join("\n", RuntimeErrors));

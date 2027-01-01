@@ -123,7 +123,7 @@ public partial class PauseMenuController : MonoBehaviour
         if (!_paused) return;
         _returnToMenu = false;
         _confirmationTitle.text = "Выйти из игры?";
-        SetExitTexts(OnlineRoom.IsInMatch ? "Выйти" : "Сохранить и выйти");
+        SetExitTexts(GameManager.IsOnlineSession ? "Выйти" : "Сохранить и выйти");
         OpenExitConfirmation();
     }
 
@@ -132,7 +132,7 @@ public partial class PauseMenuController : MonoBehaviour
         if (!_paused) return;
         _returnToMenu = true;
         _confirmationTitle.text = "Вернуться в главное меню?";
-        SetExitTexts(OnlineRoom.IsInMatch ? "Вернуться в меню" : "Сохранить и вернуться");
+        SetExitTexts(GameManager.IsOnlineSession ? "Вернуться в меню" : "Сохранить и вернуться");
         OpenExitConfirmation();
     }
 
@@ -140,7 +140,7 @@ public partial class PauseMenuController : MonoBehaviour
     private void SetExitTexts(string confirm)
     {
         _confirmButton.GetComponentInChildren<TMP_Text>().text = confirm;
-        _confirmationNote.text = !OnlineRoom.IsInMatch ? "Путешествие будет сохранено." :
+        _confirmationNote.text = !GameManager.IsOnlineSession ? "Путешествие будет сохранено." :
             OnlineRoom.IsHost ? "Партия не сохраняется и закончится для всех." : "Сетевая партия не сохраняется.";
     }
 

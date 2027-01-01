@@ -30,9 +30,10 @@ public class UnitCardUI : MonoBehaviour
     /// </summary>
     /// <param name="data">ScriptableObject юнита.</param>
     /// <param name="onAction">Callback по клику на карточку (Нанять / Уволить).</param>
-    /// <param name="interactable">false — если специальность уже занята.</param>
+    /// <param name="interactable">Доступен ли наём или увольнение.</param>
     /// <param name="showCost">false для карточек в разделе «Команда» (уже нанят).</param>
-    public void Setup(UnitData data, Action onAction, bool interactable = true, bool showCost = true)
+    /// <param name="excessWeight">Вес, мешающий уволить наёмника.</param>
+    public void Setup(UnitData data, Action onAction, bool interactable = true, bool showCost = true, int excessWeight = 0)
     {
         if (data == null)
         {
@@ -45,8 +46,8 @@ public class UnitCardUI : MonoBehaviour
 
         if (hireCostText != null)
         {
-            hireCostText.gameObject.SetActive(showCost);
-            hireCostText.text = $"Цена найма: {data.hireCost} ₽";
+            hireCostText.gameObject.SetActive(showCost || excessWeight > 0);
+            hireCostText.text = excessWeight > 0 ? $"Разгрузите\n{excessWeight} ед." : $"Цена найма: {data.hireCost} ₽";
         }
 
         if (statsText != null)

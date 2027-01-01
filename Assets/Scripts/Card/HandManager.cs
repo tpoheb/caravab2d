@@ -39,6 +39,7 @@ public partial class HandManager : MonoBehaviour
     private bool _wasInCity;
     public bool IsCityHandOpen => _cityHandOpen;
     public int CardCount => currentHand.Count;
+    internal HandCardData CardAt(int index) => index >= 0 && index < currentHand.Count ? currentHand[index] : null;
     public float PendingPenaltyReduction => Mathf.Clamp01(_pendingPenaltyReduction);
 
     public float ConsumePenaltyReduction()
