@@ -21,8 +21,8 @@ public static class OnlineNetwork
         var manager = root.AddComponent<NetworkManager>();
         manager.NetworkConfig = new NetworkConfig
         {
-            // Версия 1 — подтверждение загрузки и проверка фазы и цели команды.
-            ProtocolVersion = 1,
+            // Версия 3 — общие бои караванов и выбывание ботов.
+            ProtocolVersion = 3,
             NetworkTransport = transport,
             EnableSceneManagement = true,
             ConnectionApproval = false,

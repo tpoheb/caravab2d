@@ -145,7 +145,7 @@ public partial class BattleManager : MonoBehaviour
         if (!IsDefeat) return;
         float reduction = HandManager.Instance?.PendingPenaltyReduction ?? 0f;
         int penalty = Mathf.RoundToInt(DefeatPenalty * (1f - reduction));
-        uiManager?.DisplaySettledPenalty(penalty);
+        uiManager?.DisplaySettledPenalty(penalty, teamSystem.BattleInitiativeChange(false));
     }
 
     /// <summary>Фиксируем исход. Штраф ждёт посткомбат; победная награда доступна сразу.</summary>
@@ -155,9 +155,11 @@ public partial class BattleManager : MonoBehaviour
         _resolved = true;
         int totalAttack = TotalAttack;
         _victory = totalAttack >= EnemyAttack;
-        uiManager?.DisplayBattleResult(_victory, _card, totalAttack);
+        int initiativeChange = teamSystem.BattleInitiativeChange(_victory);
+        uiManager?.DisplayBattleResult(_victory, _card, initiativeChange);
         if (_victory)
         {
+            teamSystem.ApplyBattleInitiative(initiativeChange);
             teamSystem.AddMoney(_card.rewardMoney);
             HandManager.Instance?.GiveRandomReward();
             OnBattleWon?.Invoke();
@@ -176,10 +178,13 @@ public partial class BattleManager : MonoBehaviour
         if (_card == null || !_resolved) return;
         if (!_victory)
         {
+            // До завершения постфазы повторный бой ещё может сменить исход.
+            int initiativeChange = teamSystem.BattleInitiativeChange(false);
+            teamSystem.ApplyBattleInitiative(initiativeChange);
             float reduction = Mathf.Clamp01(HandManager.Instance?.ConsumePenaltyReduction() ?? 0f);
             int penalty = Mathf.RoundToInt(DefeatPenalty * (1f - reduction));
             teamSystem.RemoveMoney(penalty);
-            uiManager?.DisplaySettledPenalty(penalty);
+            uiManager?.DisplaySettledPenalty(penalty, initiativeChange);
             GameLog.Info($"[BattleManager] Штраф после посткомбата: {penalty} фелсов.");
         }
         ResetState(null);

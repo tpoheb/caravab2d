@@ -20,6 +20,7 @@ public partial class GameManager : MonoBehaviour
     [SerializeField] private Button drawCardButton;
 
     public GameState State { get; private set; } = GameState.Idle;
+    private GameState CityState => WaitingForCity ? GameState.WaitingInCity : GameState.InCity;
 
     // Комната может закрыться раньше выгрузки сцены. Режим партии сохраняется до уничтожения GameManager.
     private bool _onlineSession;
@@ -157,7 +158,7 @@ public partial class GameManager : MonoBehaviour
 
     public void OnCardCancelled() => Encounter.OnCardCancelled();
 
-    /// <summary>Общая кнопка продолжает текущую фазу; ход заканчивается только после постфазы.</summary>
+    /// <summary>Кнопка продвигает фазу или завершает ход после карты либо боя караванов.</summary>
     public void RequestEndTurn() => AdvancePhase();
 
     public void AdvancePhase() => Encounter.AdvancePhase();
@@ -175,6 +176,7 @@ public partial class GameManager : MonoBehaviour
         // Блокировка действий до выплаты штрафа, тика эффектов и запуска ИИ.
         SetState(GameState.EndingTurn);
         Encounter.CompleteEncounter();
+        _roadBattles.Clear();
         if (IsGameOver) return;
         shadowEffectManager?.ProcessTurn();
     }
@@ -204,6 +206,15 @@ public partial class GameManager : MonoBehaviour
 
     public void OnPathSelected(PathCellInitializer path) => TrySelectPath(path);
 
+    public void WaitInCity()
+    {
+        if (IsGameplayBlocked || State != GameState.WaitingInCity || !WaitingForCity) return;
+        SetState(GameState.EndingTurn);
+        GameSaveService.Find<CityPanel>()?.ClosePanel();
+        shadowEffectManager?.ProcessTurn();
+        if (!IsGameOver) FinishEndTurn();
+    }
+
     /// <summary>Выход из города на путь. false — путь не принят, панель города должна остаться открытой.</summary>
     public bool TrySelectPath(PathCellInitializer path)
     {
@@ -215,6 +226,8 @@ public partial class GameManager : MonoBehaviour
         }
         if (path == null) { Debug.LogError("[GameManager] Путь null!"); return false; }
 
+        var seat = StoredSeat(_activeSeat);
+        if (seat != null) seat.cityVisitTurn = 0;
         playerToken.StartPath(path);
         SetState(GameState.Moving);
         ContinueMovement();
@@ -233,15 +246,20 @@ public partial class GameManager : MonoBehaviour
         bool reachedCity = playerToken.AdvanceToken();
 
         if (reachedCity)
-            SetState(GameState.InCity);
+            SetState(CityState);
         else
-            SetState(GameState.DrawingCard);
+        {
+            ResolveRoadMeetings(_activeSeat);
+            if (IsGameOver) return;
+            SetState(_roadBattles.Count > 0 ? GameState.RoadBattleResult : GameState.DrawingCard);
+        }
     }
 
     private void OnArrivedAtCity(City city)
     {
+        LeaveRoad(_activeSeat);
         GameLog.Info($"[GameManager] Прибыли в {city.CityName}.");
-        SetState(GameState.InCity);
+        SetState(CityState);
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -266,6 +284,7 @@ public partial class GameManager : MonoBehaviour
     private void UpdatePhaseUI()
     {
         var ui = battleManager != null ? GetUIManager() : null;
+        if (State == GameState.RoadBattleResult) ui?.DisplayRoadBattles(_roadBattles);
         ui?.ShowPhase(State, cardManager != null && cardManager.CurrentCard is BattleCardData, CanAdvancePhase);
     }
 

@@ -49,15 +49,18 @@ public partial class PauseMenuController
     private void ShowStandings()
     {
         var game = GameManager.Instance;
-        if (game == null || !game.IsMultiSeat) return;
+        if (game == null) return;
         var panel = (RectTransform)_gameOverPanel.transform;
-        panel.sizeDelta = new Vector2(620, 540);
         var reason = panel.Find("GameOverReason").GetComponent<TMPro.TMP_Text>();
+        if (game.RoadDefeatReason != null) reason.text = game.RoadDefeatReason;
+        if (!game.IsMultiSeat) return;
+        panel.sizeDelta = new Vector2(620, 540);
         var rect = reason.rectTransform;
         rect.anchoredPosition = new Vector2(0, 20); rect.sizeDelta = new Vector2(550, 280);
         reason.richText = false;
         var standings = game.Standings();
-        reason.text = $"У каравана «{game.ActiveSeatName}» закончились деньги.\nИтоги:\n" + string.Join("\n",
+        string defeat = game.RoadDefeatReason ?? $"У каравана «{game.SeatName(game.BankruptSeat)}» закончились деньги.";
+        reason.text = defeat + "\nИтоги:\n" + string.Join("\n",
             standings.Select((entry, index) => $"{index + 1}. {entry.name} — {entry.money} монет"));
         ((RectTransform)panel.Find("GameOverTitle")).anchoredPosition = new Vector2(0, 205);
         ((RectTransform)panel.Find("MainMenuButton")).anchoredPosition = new Vector2(0, -205);

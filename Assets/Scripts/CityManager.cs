@@ -127,7 +127,9 @@ public partial class CityManager : MonoBehaviour
             _tradeModifiers.AddDeferredCityBonus(_effectManager.ConsumeBonusTrade() * 0.01f);
     }
 
-    private void HandleTradeClosed()
+    private void HandleTradeClosed() => ReopenCity();
+
+    public void ReopenCity()
     {
         if (lastArrivedCity == null)
         {

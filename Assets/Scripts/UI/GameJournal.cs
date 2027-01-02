@@ -11,6 +11,7 @@ public class JournalEntryData
 {
     public string message;
     public int turnNumber;
+    public bool roadBattle;
 
     public JournalEntryData() { }
 
@@ -22,8 +23,7 @@ public class JournalEntryData
 }
 
 /// <summary>
-/// Журнал квестов. Подписывается на GameEvents.OnQuestJournalEntry
-/// и отображает записи в прокручиваемом списке.
+/// Личный журнал квестов и боёв караванов. Новые записи выводятся сверху.
 ///
 /// Структура сцены:
 ///   JournalRoot (этот компонент, всегда активен)
@@ -86,6 +86,7 @@ public partial class GameJournal : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Instance == this) Instance = null;
         if (toggleButton != null) toggleButton.onClick.RemoveListener(Toggle);
         if (closeButton  != null) closeButton.onClick.RemoveListener(Close);
     }
@@ -99,7 +100,11 @@ public partial class GameJournal : MonoBehaviour
         GameLog.Info($"[GameJournal] HandleQuestEntry: title='{title}', body='{body}'");
 
         string message = string.IsNullOrEmpty(body) ? title : $"{title}: {body}";
-        var entry = new JournalEntryData(message, CurrentTurn());
+        AddEntry(new JournalEntryData(message, CurrentTurn()));
+    }
+
+    internal void AddEntry(JournalEntryData entry)
+    {
         _questEntries.Add(entry);
         SpawnEntry(entry);
     }
@@ -159,10 +164,14 @@ public partial class GameJournal : MonoBehaviour
 
     public void Clear()
     {
+        if (journalPanel != null) journalPanel.SetActive(false);
         _questEntries.Clear();
         if (questEntryContainer == null) return;
         foreach (Transform child in questEntryContainer)
+        {
+            child.gameObject.SetActive(false);
             Destroy(child.gameObject);
+        }
     }
 
     // ──────────────────────────────────────────────

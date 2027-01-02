@@ -93,12 +93,8 @@ public class CityData : ScriptableObject
 
         public void RegeneratePrice()
         {
-            // Восстанавливаем обе цены
-            currentBuyPrice = currentBuyPrice + (baseBuyPrice - currentBuyPrice) * regenRate;
-            currentBuyPrice = Mathf.Clamp(currentBuyPrice, minBuyPrice, maxBuyPrice);
-
-            currentSellPrice = currentSellPrice + (baseSellPrice - currentSellPrice) * regenRate;
-            currentSellPrice = Mathf.Clamp(currentSellPrice, minSellPrice, maxSellPrice);
+            currentBuyPrice = MarketPricing.Regenerate(MarketPricing.BuyCurve(this));
+            currentSellPrice = MarketPricing.Regenerate(MarketPricing.SellCurve(this));
 
             // Спрос мог вернуться к норме после регенерации цены
             UpdateDemand();

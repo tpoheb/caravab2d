@@ -7,7 +7,7 @@ using UnityEngine;
 public enum PlayerCommandType : byte
 {
     SelectPath = 1, DrawCard, AdvancePhase, Buy, Sell, Hire, Fire, JoinGuild, LeaveGuild,
-    UseHandCard, DiscardHandCard, CloseStory
+    UseHandCard, DiscardHandCard, CloseStory, WaitInCity
 }
 
 /// <summary>
@@ -69,6 +69,7 @@ public static class PlayerCommands
             () => panel.ApplyPathSelection(path));
     }
     public static void DrawCard(GameManager game) => Submit(new PlayerCommand { type = PlayerCommandType.DrawCard }, game.DrawCard);
+    public static void WaitInCity(GameManager game) => Submit(new PlayerCommand { type = PlayerCommandType.WaitInCity }, game.WaitInCity);
     public static void AdvancePhase(GameManager game) => Submit(new PlayerCommand { type = PlayerCommandType.AdvancePhase }, game.RequestEndTurn);
     public static void Buy(TradeSystem trade, CityData.CityItem row, int count) =>
         SubmitAsset(PlayerCommandType.Buy, row?.item, count, 0, () => trade.BuyItem(row, count));
@@ -97,10 +98,18 @@ public static class PlayerCommands
         Submit(new PlayerCommand { type = type, id = catalog != null ? catalog.Id(asset) : null, count = count, index = index, Target = asset }, local);
     }
 
+    private static bool AllowedInPhase(PlayerCommand command) => command.phase switch
+    {
+        GameState.WaitingInCity => command.type is PlayerCommandType.WaitInCity or PlayerCommandType.CloseStory,
+        GameState.RoadBattleResult => command.type is PlayerCommandType.AdvancePhase or PlayerCommandType.CloseStory,
+        _ => true
+    };
+
     private static void Submit(PlayerCommand command, Action local)
     {
         var game = GameManager.Instance;
         if (game != null) { command.turn = game.TurnNumber; command.seat = game.ActiveSeat; command.phase = game.State; }
+        if (!AllowedInPhase(command)) return;
         if (Router != null && Router(command)) return;
         local();
         Executed?.Invoke(command);
@@ -191,7 +200,7 @@ public static class PlayerCommands
     private static void Apply(PlayerCommand command)
     {
         var game = GameManager.Instance;
-        if (game == null || command.phase != game.State) return;
+        if (game == null || command.phase != game.State || !AllowedInPhase(command)) return;
         switch (command.type)
         {
             case PlayerCommandType.SelectPath:
@@ -201,6 +210,9 @@ public static class PlayerCommands
                 GameSaveService.Find<CityPanel>()?.ApplyPathSelection(path);
                 break;
             }
+            case PlayerCommandType.WaitInCity:
+                game.WaitInCity();
+                break;
             case PlayerCommandType.DrawCard:
                 game.DrawCard();
                 break;

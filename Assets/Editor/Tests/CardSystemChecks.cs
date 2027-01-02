@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>Проверки настоящих игровых классов в Unity Editor, без загрузки и изменения сцены.</summary>
-public static class CardSystemChecks
+public static partial class CardSystemChecks
 {
     [MenuItem("Tools/Проверки/Фазы хода, колода и общий рынок")]
     public static void Run()
@@ -21,6 +21,8 @@ public static class CardSystemChecks
             CheckSharedMarket(objects);
             CheckBotDifficulty(objects);
             CheckDestinationTreasury(objects);
+            CheckInitiative(objects);
+            CheckTradeCompetition(objects);
             CheckBotPopulation(objects);
             CheckTurnSequence(objects);
             CheckSessionStart(objects);

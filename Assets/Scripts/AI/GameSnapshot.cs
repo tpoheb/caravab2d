@@ -11,14 +11,37 @@ public class GameSnapshot
     public IReadOnlyList<TraderSnapshot> Traders { get; }
     public IReadOnlyList<GoodSnapshot> Goods { get; }
     public int TurnNumber { get; }
+    public int PlayerStepsPerRound { get; }
+    private readonly List<(City city, int turns)> _waitingPlayers;
 
     public GameSnapshot(IReadOnlyList<CitySnapshot> cities, IReadOnlyList<TraderSnapshot> traders,
-        IReadOnlyList<GoodSnapshot> goods, int turnNumber)
+        IReadOnlyList<GoodSnapshot> goods, int turnNumber, int playerStepsPerRound = 1,
+        IEnumerable<(City city, int turns)> waitingPlayers = null)
     {
         Cities = new List<CitySnapshot>(cities).AsReadOnly();
         Traders = new List<TraderSnapshot>(traders).AsReadOnly();
         Goods = new List<GoodSnapshot>(goods).AsReadOnly();
         TurnNumber = turnNumber;
+        PlayerStepsPerRound = playerStepsPerRound;
+        _waitingPlayers = waitingPlayers == null ? new() : new(waitingPlayers);
+    }
+
+    // Срок относительно текущего круга. Назначенные места ботов учтены в TradeCompetition.
+    internal int AfterWaitingPlayers(City city)
+    {
+        int first = 1;
+        foreach (var player in _waitingPlayers)
+            if (ReferenceEquals(player.city, city)) first = System.Math.Max(first, player.turns + 1);
+        return first;
+    }
+
+    // Прогноз восстановления цен. Игрок снова делает шаг в круг своего посещения города.
+    internal int PlayerSteps(int from, int to)
+    {
+        int steps = (to - from) * PlayerStepsPerRound;
+        foreach (var player in _waitingPlayers)
+            steps -= System.Math.Max(0, System.Math.Min(to, player.turns - 1) - from);
+        return steps;
     }
 
     public CitySnapshot GetCity(City city)
@@ -92,6 +115,7 @@ public class CitySnapshot
     }
 
     public bool TryGetMarket(int good, out GoodMarket market) => _markets.TryGetValue(good, out market);
+    public int RouteLength(int index) => index < RouteLengths.Count ? System.Math.Max(1, RouteLengths[index]) : 1;
     public int GetStock(int good) => TryGetMarket(good, out var market) ? market.Stock : 0;
     public float GetPrice(int good) => TryGetMarket(good, out var market) ? market.Buy.Price : 0f;
     public float GetSellPrice(int good) => TryGetMarket(good, out var market) ? market.Sell.Price : 0f;
@@ -107,20 +131,30 @@ public class TraderSnapshot
     public City CurrentCity { get; }
     public int Gold { get; }
     public bool OnPath { get; }
+    public int Initiative { get; }
+    public bool WaitingInCity { get; }
     public PathCellInitializer ChosenPath { get; }
+    /// <summary>Куда уже едет караван и через сколько ходов начнёт там торговать.</summary>
+    public City Destination { get; }
+    public int TurnsToArrival { get; }
     /// <summary>Зерно случайных решений бота в этом ходу.</summary>
     public int Seed { get; }
     private readonly Dictionary<int, int> _holdings = new Dictionary<int, int>();
     private readonly Dictionary<int, float> _averagePrices = new Dictionary<int, float>();
 
     public TraderSnapshot(ITrader trader, City currentCity, int gold, bool onPath, PathCellInitializer chosenPath,
-        IReadOnlyDictionary<int, int> holdings, IReadOnlyDictionary<int, float> averagePrices, int seed)
+        IReadOnlyDictionary<int, int> holdings, IReadOnlyDictionary<int, float> averagePrices, int seed,
+        City destination = null, int turnsToArrival = 0, int initiative = 5, bool waitingInCity = false)
     {
         Trader = trader;
         CurrentCity = currentCity;
         Gold = gold;
         OnPath = onPath;
+        Initiative = initiative;
+        WaitingInCity = waitingInCity;
         ChosenPath = chosenPath;
+        Destination = destination;
+        TurnsToArrival = turnsToArrival;
         Seed = seed;
         if (holdings != null)
             foreach (var entry in holdings) _holdings[entry.Key] = entry.Value;

@@ -317,13 +317,15 @@ public partial class HandManager : MonoBehaviour
 
     public void RefreshUI()
     {
-        bool inCity = GameManager.Instance != null && GameManager.Instance.State == GameState.InCity;
+        bool inCity = GameManager.Instance != null &&
+            (GameManager.Instance.State == GameState.InCity || GameManager.Instance.State == GameState.WaitingInCity);
         // Каждый приезд начинает с закрытой руки; обновления карт не закрывают её повторно.
-        if (!inCity || !_wasInCity) _cityHandOpen = false;
+        if (!inCity || !_wasInCity || GameManager.Instance.State == GameState.WaitingInCity) _cityHandOpen = false;
         _wasInCity = inCity;
         if (handTransform == null) return;
 
-        handTransform.gameObject.SetActive(!inCity || _cityHandOpen);
+        bool roadBattle = GameManager.Instance != null && GameManager.Instance.State == GameState.RoadBattleResult;
+        handTransform.gameObject.SetActive(!roadBattle && (!inCity || _cityHandOpen));
         // В пути рука видна постоянно, закрывать её нечего.
         if (cityCloseButton != null) cityCloseButton.gameObject.SetActive(inCity && _cityHandOpen);
         if (cardPrefab == null) return;

@@ -7,7 +7,7 @@ using UnityEngine;
 /// ИИ-торговец. Зеркало PlayerToken:
 ///   - В городе: выбирает путь, торгует
 ///   - В пути: делает один шаг за ход
-///   - Последняя клетка: в следующем ходе входит в город, торгует и выходит на новый путь
+///   - Последняя клетка: в следующем ходе входит в город. Торгует и уезжает в свой круг.
 /// Планирование идёт в фоне только по снимку (TraderSnapshot); груз и деньги меняются на главном потоке.
 /// </summary>
 public partial class AITrader : MonoBehaviour, ITrader
@@ -15,6 +15,9 @@ public partial class AITrader : MonoBehaviour, ITrader
     // --- ITrader ---
     public string    DisplayName { get; private set; }
     public int       Initiative  { get; private set; }
+    public int       Attack      => _profile.attack;
+    public bool      IsEliminated { get; private set; }
+    public Cell      CurrentCell => IsOnPath ? _pathController.CurrentCell : null;
     public int       Gold        { get; private set; }
     public City      CurrentCity { get; private set; }
     public Inventory Inventory   { get; } = new Inventory();
@@ -23,6 +26,7 @@ public partial class AITrader : MonoBehaviour, ITrader
     private readonly Dictionary<Item, float> _avgPurchasePrices = new Dictionary<Item, float>();
 
     public event Action<ITrader, City>                OnArrivedAtCity;
+    public event Action OnStepCompleted;
     public event Action<ITrader, PathCellInitializer> OnPathBlocked;
 
     // --- Состояние ---
@@ -40,6 +44,8 @@ public partial class AITrader : MonoBehaviour, ITrader
     /// <summary>Бот едет по маршруту и в этом ходу не торгует.</summary>
     public bool IsOnPath => _state == TraderState.OnPath;
     public PathCellInitializer ChosenPath => _chosenPath;
+    public int RemainingSteps => IsOnPath ? _pathController.RemainingSteps : 0;
+    public int CityVisitTurn { get; internal set; }
 
     // ------------------------------------------------------------------
     // Инициализация
@@ -51,8 +57,10 @@ public partial class AITrader : MonoBehaviour, ITrader
         _profile        = profile;
         DisplayName     = number > 0 ? $"{profile.displayName} {number}" : profile.displayName;
         Initiative      = profile.initiative;
+        IsEliminated    = false;
         Gold            = profile.startGold;
         CurrentCity     = startCity;
+        CityVisitTurn   = 0;
         _state          = TraderState.InCity;
         _strategy       = new AiStrategy(difficulty);
 
@@ -88,11 +96,10 @@ public partial class AITrader : MonoBehaviour, ITrader
 
         // На пути: просто продолжаем идти, торговли нет.
         if (self.OnPath) return new TurnIntent { Trader = this, SelectedPath = self.ChosenPath };
+        if (self.WaitingInCity) return new TurnIntent { Trader = this };
 
         // В городе: товар и путь выбирает стратегия. Путь фиксируется при исполнении, после проверки выезда.
-        var intent = _strategy.Evaluate(snapshot, self, new System.Random(self.Seed));
-        intent.Departs = intent.SelectedPath != null;
-        return intent;
+        return _strategy.Evaluate(snapshot, self, new System.Random(self.Seed));
     }
 
     // ------------------------------------------------------------------
@@ -102,7 +109,7 @@ public partial class AITrader : MonoBehaviour, ITrader
 
     public void ExecuteTrade(TurnIntent intent, WorldEconomy economy)
     {
-        if (_state != TraderState.InCity) return;
+        if (IsEliminated || _state != TraderState.InCity) return;
 
         foreach (var order in intent.SellOrders)
             economy.Sell(CurrentCity, order.Item, order.Amount, this);
@@ -117,6 +124,7 @@ public partial class AITrader : MonoBehaviour, ITrader
 
     public IEnumerator ExecuteMovement(TurnIntent intent)
     {
+        if (IsEliminated) yield break;
         if (intent.SelectedPath == null)
         {
             GameLog.Info($"[AITrader] {DisplayName}: путь не выбран — стоим в {CurrentCity?.CityName}.");
@@ -127,6 +135,7 @@ public partial class AITrader : MonoBehaviour, ITrader
         if (_pathController.CurrentPath != intent.SelectedPath)
         {
             _pathController.SetPath(intent.SelectedPath);
+            CityVisitTurn = 0;
             _state = TraderState.OnPath;
             _chosenPath = intent.SelectedPath;
             GameLog.Info($"[AITrader] {DisplayName}: выходит из {CurrentCity?.CityName} " +
@@ -143,6 +152,8 @@ public partial class AITrader : MonoBehaviour, ITrader
         else
         {
             _pathController.MoveCurrent();
+            OnStepCompleted?.Invoke();
+            if (IsEliminated || GameManager.IsGameOverActive) yield break;
             yield return new WaitForSeconds(AITurnManager.Instance.StepDelay);
         }
     }
@@ -183,6 +194,19 @@ public partial class AITrader : MonoBehaviour, ITrader
 
     public void AddGold(int amount)   => Gold += amount;
     public void SpendGold(int amount) => Gold  = Mathf.Max(0, Gold - amount);
+
+    internal void ModifyInitiative(int change) => Initiative = Mathf.Max(0, Initiative + change);
+
+    // Профиль и номер остаются в партии для сохранений и сетевого повтора.
+    internal void Eliminate()
+    {
+        IsEliminated = true;
+        CityVisitTurn = 0;
+        CurrentCity = null;
+        _chosenPath = null;
+        _state = TraderState.InCity;
+        _pathController.ResetPath();
+    }
 
     /// <summary>Средняя цена покупки единицы товара — для решения о продаже.</summary>
     public float GetAveragePurchasePrice(Item item) =>

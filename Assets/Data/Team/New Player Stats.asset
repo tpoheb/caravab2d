@@ -15,3 +15,4 @@ MonoBehaviour:
   _baseAttack: 5
   _baseBargain: 0
   _baseCapacity: 15
+  _baseInitiative: 5

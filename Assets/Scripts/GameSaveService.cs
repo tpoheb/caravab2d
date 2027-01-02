@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -117,6 +118,10 @@ public static class GameSaveService
     {
         if (!IsStablePhase(data.phase) || data.turn < 1)
             throw new InvalidDataException("Некорректное состояние партии.");
+        bool waiting = data.cityVisitTurn > data.turn;
+        if ((data.phase == GameState.WaitingInCity && (!waiting || string.IsNullOrEmpty(data.city) ||
+             !string.IsNullOrEmpty(data.playerRoute.path))) || (data.phase == GameState.InCity && waiting))
+            throw new InvalidDataException("Некорректная очередь в городе.");
         if (catalog.Get<PlayerStatsConfig>(data.statsAsset) == null) throw new InvalidDataException("Нет характеристик игрока.");
         ValidatePlayer(data, catalog);
         // Места игроков за одним компьютером: активное хранится в полях верхнего уровня, остальные — в своих SeatSave.
@@ -133,6 +138,18 @@ public static class GameSaveService
                 ValidatePlayer(seat, catalog);
             }
         }
+        if (data.roadContacts != null)
+        {
+            int count = Math.Max(1, data.seats?.Count ?? 0) + data.traders.Count;
+            var seen = new HashSet<(int, int)>();
+            foreach (var pair in data.roadContacts)
+                if (pair.first < 0 || pair.first >= pair.second || pair.second >= count || !seen.Add((pair.first, pair.second)))
+                    throw new InvalidDataException("Некорректные участники боя караванов.");
+        }
+        if (data.phase == GameState.RoadBattleResult &&
+            (data.roadBattles == null || data.roadBattles.Count == 0 || !string.IsNullOrEmpty(data.currentCard) ||
+             data.pendingBattle || string.IsNullOrEmpty(data.playerRoute.path)))
+            throw new InvalidDataException("Некорректный результат боя караванов.");
         foreach (var id in data.deck.Concat(data.discard)) RequireAsset<ICard>(catalog, id);
         if (!string.IsNullOrEmpty(data.previewCard) &&
             (!data.deck.Contains(data.previewCard) || !string.IsNullOrEmpty(data.currentCard)))
@@ -158,6 +175,9 @@ public static class GameSaveService
         }
         foreach (var trader in data.traders)
         {
+            if (trader.gold < 0 || trader.eliminated && (trader.gold != 0 || trader.visible ||
+                trader.cityVisitTurn != 0 || !string.IsNullOrEmpty(trader.route.path)))
+                throw new InvalidDataException("Некорректное состояние каравана ИИ.");
             RequireAsset<TraderProfile>(catalog, trader.profile); Resolve<City>(trader.city); ValidateRoute(trader.route);
             foreach (var good in trader.goods)
             {
@@ -206,6 +226,7 @@ public static class GameSaveService
         if (path != null && (route.cell < -1 || route.cell >= path.CellCount))
             throw new InvalidDataException("Сохранённая клетка маршрута отсутствует.");
     }
-    private static bool IsStablePhase(GameState phase) => phase == GameState.InCity || phase == GameState.DrawingCard ||
-        phase == GameState.PreparingEncounter || phase == GameState.InBattle || phase == GameState.ResolvingEvent || phase == GameState.PostEncounter || phase == GameState.GameOver;
+    internal static bool IsStablePhase(GameState phase) => phase is
+        GameState.InCity or GameState.WaitingInCity or GameState.DrawingCard or GameState.PreparingEncounter or
+        GameState.InBattle or GameState.ResolvingEvent or GameState.PostEncounter or GameState.RoadBattleResult or GameState.GameOver;
 }

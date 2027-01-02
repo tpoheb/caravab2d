@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1ea34ecab806434f92623dcf3446442, type: 3}
   m_Name: TraderProfile
   m_EditorClassIdentifier: Assembly-CSharp::TraderProfile
-  displayName: Unnamed Trader
+  displayName: Торговец
+  attack: 5
   initiative: 5
   startGold: 1000
   greedWeight: 1

@@ -9,7 +9,8 @@
 
 | API | Назначение |
 |---|---|
-| `State` | `Idle`, `InCity`, `Moving`, `DrawingCard`, `PreparingEncounter`, `ResolvingEvent`, `InBattle`, `PostEncounter`, `EndingTurn`, `WaitingForAI` |
+| `State` | `Idle`, `InCity`, `WaitingInCity`, `Moving`, `DrawingCard`, `PreparingEncounter`, `ResolvingEvent`, `InBattle`, `PostEncounter`, `RoadBattleResult`, `EndingTurn`, `WaitingForAI`, `GameOver` |
+| `WaitInCity()` | Завершает ход ожидающего каравана без дорожного шага и встречи |
 | `TurnNumber` | Номер личного хода игрока; первый задаётся при запуске, следующий — после ИИ |
 | `OnPathSelected(path)` | Только из `InCity`: устанавливает путь и сразу делает первый шаг |
 | `ContinueMovement()` | Только из `Moving`: шаг на клетку либо вход в город |
@@ -141,7 +142,7 @@ public bool AdvanceToken();
 |---|---|
 | `AITurnManager.ProcessAITurnAndWait()` | Корутина цикла ИИ, которую ждёт GameManager |
 | `AITurnManager.ProcessAITurn()` | Совместимый запуск корутины без ожидания у вызывающего |
-| `TurnQueue.ProcessTurnCoroutine()` | Общий снимок, фоновое планирование, последовательное исполнение |
+| `TurnQueue.ProcessTurnCoroutine()` | Общий снимок, параллельная подготовка, согласование и последовательное исполнение |
 | `AITrader.PrepareTurn()` | Бесплатный вход с последней клетки в город перед снимком |
 | `ITrader.PlanTurn(snapshot)` | План без изменения мира и Unity API |
 | `ITrader.ExecuteTrade(intent, economy)` | Торговля при нахождении в городе |
@@ -150,10 +151,12 @@ public bool AdvanceToken();
 | `WorldEconomy.GetCityData(city)` | Текущий `City.RuntimeData`, без подмены исходным ассетом |
 | `WorldEconomy.TakeSnapshot(traders, turn, seed)` | Копии ценовых кривых, запасов, казны и путей городов из `CityManager.AllCities` и состояние ботов (`TraderSnapshot`) |
 | `AiStrategy.Evaluate()` | Местные продажи, выбор дороги и объёма закупки с учётом казны назначения и груза в пути |
+| `TradeCompetition.Resolve()` | Согласование выездов и поставок с учётом очереди в городе, инициативы и срока пути |
+| `MarketForecast` | Копия рынка для оценки выкупа, изменения запаса и цен между поставками |
 | `WorldEconomy.Buy()` / `Sell()` | AI-сделки на общем runtime-рынке по кривой `MarketPricing`, с частичным исполнением |
 | `MarketPricing` (`Scripts/Trade/`) | Общая ценовая кривая игрока и ИИ: стоимость партии, наибольшая доступная партия, сдвиг цен после сделки |
 
-Планирование ИИ параллельное; торговля и движение последовательны в порядке списка. `Initiative` сохранена в данных, но не определяет очередь. ИИ не получают дорожные карты.
+Первичные планы ИИ рассчитываются параллельно. После согласования боты торгуют и движутся в порядке списка. Общая очередь по инициативе ограничивает доступ к городу для ботов и людей. ИИ не получают дорожные карты. Они участвуют в [боях караванов](ARCHITECTURE.md#встреча-караванов). Выбывшие боты исключаются из планирования и исполнения ходов.
 
 `GameSnapshot` копирует коллекции. `CitySnapshot.GetPrice()`, `GetSellPrice()`, `GetStock()` читают скопированные значения; `Paths` — копия списка ссылок. `GetCity()` сравнивает ссылки без Unity API. Сами Unity-объекты не клонируются и не должны разыменовываться из фонового потока.
 

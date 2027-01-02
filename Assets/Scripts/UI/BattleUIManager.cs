@@ -65,6 +65,10 @@ public class BattleUIManager : MonoBehaviour
                 label = "Применить событие";
                 phase = "Событие";
                 break;
+            case GameState.RoadBattleResult:
+                label = "Завершить ход";
+                phase = "Бой караванов";
+                break;
             case GameState.PostEncounter:
                 label = "Завершить ход";
                 phase = isBattle ? "После битвы" : "После события";
@@ -104,7 +108,11 @@ public class BattleUIManager : MonoBehaviour
 
     public void ClearEncounterText() => eventPanel?.ClearAll();
 
-    public void DisplaySettledPenalty(int amount) => eventPanel?.DisplayBattleResult(false, -amount);
+    public void DisplayRoadBattles(System.Collections.Generic.IReadOnlyList<RoadBattleReport> reports) =>
+        eventPanel?.DisplayRoadBattles(reports);
+
+    public void DisplaySettledPenalty(int amount, int initiativeChange) =>
+        eventPanel?.DisplayBattleResult(false, -amount, initiativeChange);
 
     // ── Тексты — делегируем в EventPanelUI ───────────────────────────────
 
@@ -117,10 +125,10 @@ public class BattleUIManager : MonoBehaviour
     /// <summary>
     /// Итог боя: победа или поражение.
     /// </summary>
-    public void DisplayBattleResult(bool victory, BattleCardData card, int playerFinalAttack)
+    public void DisplayBattleResult(bool victory, BattleCardData card, int initiativeChange)
     {
         int amount = victory ? card.rewardMoney : card.penaltyMoney;
-        eventPanel?.DisplayBattleResult(victory, amount);
+        eventPanel?.DisplayBattleResult(victory, amount, initiativeChange);
     }
 
     /// <summary>

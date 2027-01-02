@@ -18,6 +18,10 @@ public partial class PathController : MonoBehaviour
         Mathf.Clamp01((cell + 1f) / (path.CellCount + 1f));
     public bool HasActivePath => currentPath != null;
     public PathCellInitializer CurrentPath => currentPath;
+    public Cell CurrentCell => HasActivePath && IsValidIndex(currentCellIndex) ? pathCells[currentCellIndex] : null;
+    /// <summary>Сколько клеток ещё предстоит пройти до бесплатного входа в город.</summary>
+    public int RemainingSteps => HasActivePath && pathCells != null
+        ? Mathf.Max(0, pathCells.Length - currentCellIndex - 1) : 0;
     public bool IsReadyToArrive => HasActivePath &&
         (pathCells == null || currentCellIndex >= pathCells.Length - 1);
 

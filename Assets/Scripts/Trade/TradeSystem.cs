@@ -85,7 +85,7 @@ public class TradeSystem : MonoBehaviour
     // --- Методы, вызываемые командами сделок (PlayerCommands) ---
     public void BuyItem(CityData.CityItem cityItem, int quantity)
     {
-        if (GameManager.IsGameplayBlocked) return;
+        if (GameManager.IsGameplayBlocked || (GameManager.Instance != null && GameManager.Instance.WaitingForCity)) return;
         // ИСПРАВЛЕНИЕ: Используем RuntimeData
         if (_currentCity?.RuntimeData == null) return;
 
@@ -103,7 +103,7 @@ public class TradeSystem : MonoBehaviour
 
     public void SellItem(CityData.CityItem cityItem, int quantity)
     {
-        if (GameManager.IsGameplayBlocked) return;
+        if (GameManager.IsGameplayBlocked || (GameManager.Instance != null && GameManager.Instance.WaitingForCity)) return;
         // ИСПРАВЛЕНИЕ: Используем RuntimeData
         if (_currentCity?.RuntimeData == null) return;
 

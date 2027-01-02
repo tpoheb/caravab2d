@@ -99,6 +99,9 @@ public partial class AITurnManager : MonoBehaviour
             }
 
             trader.Initialize(profile, startCity, Difficulty, i + 1);
+            int bot = _aiTraders.Count;
+            trader.OnStepCompleted += () => GameManager.Instance?.OnBotRoadStep(bot);
+            trader.OnArrivedAtCity += (_, _) => GameManager.Instance?.OnBotLeftRoad(bot);
             if (startCity != null) go.transform.position = startCity.transform.position;
             _aiTraders.Add(trader);
 

@@ -17,6 +17,7 @@ MonoBehaviour:
   attackBonus: 4
   bargainBonus: 0
   capacityBonus: 0
+  initiativeBonus: 1
   perkDescription:
   hireCost: 600
   salaryPerTurn: 0

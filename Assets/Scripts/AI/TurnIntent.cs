@@ -18,6 +18,12 @@ public class TurnIntent
     /// </summary>
     public bool Departs { get; set; }
 
+    /// <summary>Все выезды заняты. Уведомление отправляется при исполнении хода.</summary>
+    public PathCellInitializer BlockedPath { get; set; }
+
+    // Прогноз этого бота для согласования планов в фоне. Живой рынок здесь не хранится.
+    internal TradeForecast Forecast { get; set; }
+
     /// <summary>Список товаров для покупки в текущем городе.</summary>
     public List<TradeOrder> BuyOrders { get; set; } = new List<TradeOrder>();
 

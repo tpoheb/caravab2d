@@ -11,6 +11,8 @@ public class CityPanel : MonoBehaviour
     [Header("UI Настройки")]
     [SerializeField] private GameObject pathButtonPrefab;
     [SerializeField] private Transform pathButtonsContainer;
+    [SerializeField] private TMP_Text _pathHeading;
+    private TMP_Text _queueNotice;
     [SerializeField] private Button hireTeamButton;
     [SerializeField] private Button buyGoodsButton;
     [SerializeField] private Button guildButton;
@@ -92,9 +94,46 @@ public class CityPanel : MonoBehaviour
         }
     }
 
+    private void UpdateQueueNotice(GameManager game)
+    {
+        if (_pathHeading == null) return;
+        bool waiting = game != null && game.WaitingForCity;
+        _pathHeading.gameObject.SetActive(!waiting);
+        if (!waiting)
+        {
+            if (_queueNotice != null) _queueNotice.gameObject.SetActive(false);
+            return;
+        }
+        if (_queueNotice == null)
+        {
+            _queueNotice = Instantiate(_pathHeading, _pathHeading.transform.parent);
+            _queueNotice.name = "CityQueueNotice";
+            _queueNotice.raycastTarget = false;
+            _queueNotice.rectTransform.anchoredPosition = new Vector2(0f, 90f);
+            _queueNotice.rectTransform.sizeDelta = new Vector2(530f, 400f);
+            _queueNotice.color = new Color32(59, 30, 12, 255);
+        }
+        int position = game.CityVisitTurn - game.TurnNumber + 1;
+        _queueNotice.text = $"<size=155%><b>Очередь в городе</b></size>\n\n" +
+            $"Круг {game.TurnNumber}     Инициатива {game.Initiative}     Место в очереди {position}\n\n" +
+            $"<size=120%>Торговля, наём и выезд\nоткроются в круге <b>{game.CityVisitTurn}</b>.</size>\n\n" +
+            "Сначала проходят те, кто уже ждал.\nПри одновременном прибытии решает\nинициатива, при равенстве — порядок хода.";
+        _queueNotice.gameObject.SetActive(true);
+    }
+
     private void BuildPathButtons()
     {
         ClearPathButtons();
+
+        var game = GameManager.Instance;
+        UpdateQueueNotice(game);
+        if (game != null && game.WaitingForCity)
+        {
+            var wait = CreatePathButton("Завершить ход");
+            wait.name = "WaitInCityButton";
+            wait.onClick.AddListener(() => PlayerCommands.WaitInCity(game));
+            return;
+        }
 
         if (_currentCity.Paths == null || _currentCity.Paths.Count == 0) return;
 
@@ -102,19 +141,20 @@ public class CityPanel : MonoBehaviour
         {
             if (path == null || path.FinishCity == null) continue;
 
-            GameObject buttonObj = Instantiate(pathButtonPrefab, pathButtonsContainer);
-            UIButtonSound.AttachHierarchy(buttonObj);
-            Button pathButton = buttonObj.GetComponent<Button>();
-
-            TMP_Text buttonText = pathButton.GetComponentInChildren<TMP_Text>();
-            if (buttonText != null)
-                buttonText.text = $"Путь к {path.FinishCity.CityName}";
-
-            PathCellInitializer capturedPath = path;
-            pathButton.onClick.AddListener(() => OnPathButtonClicked(capturedPath));
-
-            _pathButtons.Add(pathButton);
+            var button = CreatePathButton($"Путь к {path.FinishCity.CityName}");
+            button.onClick.AddListener(() => OnPathButtonClicked(path));
         }
+    }
+
+    private Button CreatePathButton(string label)
+    {
+        var obj = Instantiate(pathButtonPrefab, pathButtonsContainer);
+        UIButtonSound.AttachHierarchy(obj);
+        var button = obj.GetComponent<Button>();
+        var text = button.GetComponentInChildren<TMP_Text>();
+        if (text != null) text.text = label;
+        _pathButtons.Add(button);
+        return button;
     }
 
     private void OnPathButtonClicked(PathCellInitializer path)
@@ -143,6 +183,10 @@ public class CityPanel : MonoBehaviour
     private void SetupActionButtons()
     {
         SetupHandCardButton();
+        bool available = GameManager.Instance == null || !GameManager.Instance.WaitingForCity;
+        hireTeamButton.gameObject.SetActive(available);
+        buyGoodsButton.gameObject.SetActive(available);
+        if (_handCardButton != null) _handCardButton.gameObject.SetActive(available);
         hireTeamButton.onClick.RemoveAllListeners();
         buyGoodsButton.onClick.RemoveAllListeners();
 
@@ -153,7 +197,7 @@ public class CityPanel : MonoBehaviour
         if (guildButton != null)
         {
             guildButton.onClick.RemoveAllListeners();
-            bool isCapital = _currentCity != null && _currentCity.IsCapital;
+            bool isCapital = available && _currentCity != null && _currentCity.IsCapital;
             guildButton.gameObject.SetActive(isCapital);
             if (isCapital)
                 guildButton.onClick.AddListener(OnGuildClicked);
@@ -232,6 +276,7 @@ public class CityPanel : MonoBehaviour
             if (btn != null)
             {
                 btn.onClick.RemoveAllListeners();
+                btn.gameObject.SetActive(false);
                 Destroy(btn.gameObject);
             }
         }

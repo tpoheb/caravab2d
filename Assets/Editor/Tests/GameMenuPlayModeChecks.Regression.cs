@@ -107,6 +107,7 @@ public static partial class GameMenuPlayModeChecks
         Require(result.gameObject.activeInHierarchy == resolved && (result.text.Length > 0) == resolved,
             "Поле результата видно ровно тогда, когда есть итог боя.");
         if (!resolved) return;
+        Require(result.text.Contains("Инициатива"), "После загрузки итога боя видно изменение инициативы.");
         var phase = Get<TMP_Text>(GameSaveService.Find<BattleManager>().GetUIManager(), "phaseText");
         Canvas.ForceUpdateCanvases();
         var root = result.rectTransform.parent;

@@ -3,12 +3,15 @@ using System;
 /// <summary>Цена одного товара в городе: копия для расчёта, без ссылок на рынок.</summary>
 public readonly struct PriceCurve
 {
-    public readonly float Price, Min, Max, Volatility;
+    public readonly float Price, Min, Max, Volatility, BasePrice, RegenRate;
 
-    public PriceCurve(float price, float min, float max, float volatility)
+    public PriceCurve(float price, float min, float max, float volatility, float basePrice = 0, float regenRate = 0)
     {
         Price = price; Min = min; Max = max; Volatility = volatility;
+        BasePrice = basePrice; RegenRate = regenRate;
     }
+
+    public PriceCurve WithPrice(float price) => new PriceCurve(price, Min, Max, Volatility, BasePrice, RegenRate);
 }
 
 /// <summary>
@@ -20,10 +23,24 @@ public readonly struct PriceCurve
 public static class MarketPricing
 {
     public static PriceCurve BuyCurve(CityData.CityItem item) =>
-        new PriceCurve(item.currentBuyPrice, item.minBuyPrice, item.maxBuyPrice, item.volatility);
+        new PriceCurve(item.currentBuyPrice, item.minBuyPrice, item.maxBuyPrice, item.volatility, item.baseBuyPrice, item.regenRate);
 
     public static PriceCurve SellCurve(CityData.CityItem item) =>
-        new PriceCurve(item.currentSellPrice, item.minSellPrice, item.maxSellPrice, item.volatility);
+        new PriceCurve(item.currentSellPrice, item.minSellPrice, item.maxSellPrice, item.volatility, item.baseSellPrice, item.regenRate);
+
+    /// <summary>Восстановление после шагов игроков. Каждый шаг округляется так же, как в игровом мире.</summary>
+    public static float Regenerate(PriceCurve curve, int steps = 1)
+    {
+        float price = curve.Price;
+        for (int i = 0; i < steps; i++)
+        {
+            float next = price + (curve.BasePrice - price) * curve.RegenRate;
+            next = Math.Min(curve.Max, Math.Max(curve.Min, next));
+            if (next == price) break;
+            price = next;
+        }
+        return price;
+    }
 
     public static float NextBuyPrice(float price, PriceCurve curve) => Math.Min(curve.Max, price * (1f + curve.Volatility));
     public static float NextSellPrice(float price, PriceCurve curve) => Math.Max(curve.Min, price * (1f - curve.Volatility));

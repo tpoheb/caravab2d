@@ -6,9 +6,7 @@ using UnityEngine;
 // Частичные классы держат запись состояния рядом с моделью, без доступа через Reflection.
 public partial class GameManager
 {
-    public bool CanSave => State == GameState.GameOver || State == GameState.InCity || State == GameState.DrawingCard ||
-        State == GameState.PreparingEncounter || State == GameState.InBattle ||
-        State == GameState.ResolvingEvent || State == GameState.PostEncounter;
+    public bool CanSave => GameSaveService.IsStablePhase(State);
 
     public CaravanSaveData CaptureSave(SaveGameCatalog catalog)
     {
@@ -16,6 +14,8 @@ public partial class GameManager
         var data = new CaravanSaveData
         {
             savedAt = DateTime.UtcNow.ToString("O"), turn = TurnNumber, phase = State,
+            roadContacts = new List<RoadContactSave>(_roadContacts),
+            roadBattles = new List<RoadBattleReport>(_roadBattles),
             pendingBattle = Encounter.PendingBattle, statsAsset = catalog.Id(playerStats.Config),
             randomState = GameRandom.State
         };
@@ -38,6 +38,7 @@ public partial class GameManager
     /// <summary>Личное состояние активного игрока: поля верхнего уровня сохранения (они же поля SeatSave).</summary>
     private void CapturePlayer(CaravanSaveData data, SaveGameCatalog catalog)
     {
+        data.cityVisitTurn = CityVisitTurn;
         playerInventory.CaptureSave(data, catalog);
         playerStats.CaptureSave(data);
         var team = GameSaveService.Find<TeamSystem>();
@@ -75,14 +76,21 @@ public partial class GameManager
                 item.UpdateDemand();
             }
         }
+        if (State == GameState.RoadBattleResult) GetUIManager()?.ClearEncounterText();
         cardManager.RestoreSave(data, catalog);
-        RestorePlayer(data, catalog, data.phase == GameState.InCity);
+        RestorePlayer(data, catalog);
         AITurnManager.Instance?.RestoreSave(data, catalog);
         TurnNumber = data.turn;
         RestoreSeats(data, catalog);
+        _roadContacts.Clear();
+        if (data.roadContacts != null) _roadContacts.AddRange(data.roadContacts);
+        _roadBattles.Clear();
+        if (data.roadBattles != null) _roadBattles.AddRange(data.roadBattles);
         Encounter.RestoreState(data.pendingBattle);
         battleManager.RestoreSave(data, catalog);
         SetState(data.phase);
+        if (data.phase == GameState.InCity || data.phase == GameState.WaitingInCity)
+            GameSaveService.Find<CityManager>().ReopenCity();
         GameRandom.State = data.randomState;
         // Восстановленная партия считается начатой: дальше работают проверка банкротства и автосохранение.
         _gameStarted = true;
@@ -92,7 +100,7 @@ public partial class GameManager
     /// Личное состояние в компоненты игрока: при загрузке сохранения и при смене активного места.
     /// Эффекты прибытия в город не применяются повторно: восстановление не вызывает прибытие.
     /// </summary>
-    private void RestorePlayer(CaravanSaveData data, SaveGameCatalog catalog, bool openCity)
+    private void RestorePlayer(CaravanSaveData data, SaveGameCatalog catalog)
     {
         playerStats.RestoreSave(data);
         GameSaveService.Find<TeamSystem>().RestoreCrew(data.crew, catalog);
@@ -107,7 +115,7 @@ public partial class GameManager
         var cities = GameSaveService.Find<CityManager>();
         cities.RestoreVisits((data.visitedCities ?? new List<string>()).Select(GameSaveService.Resolve<City>),
             GameSaveService.Resolve<City>(data.city));
-        cities.RestoreCity(GameSaveService.Resolve<City>(data.city), openCity);
+        cities.RestoreCity(GameSaveService.Resolve<City>(data.city), false);
         handManager.RestoreSave(data, catalog);
         shadowEffectManager.RestoreSave(data);
         GameSaveService.Find<TradeCardModifiers>()?.RestoreSave(data);
@@ -140,11 +148,14 @@ public partial class PlayerStats
     public void CaptureSave(CaravanSaveData data)
     {
         data.attack = _currentAttack; data.bargain = _currentBargain; data.capacity = _currentCapacity;
+        data.initiativeDelta = _initiativeDelta;
         data.multipliers = new List<int>(_teamMultiplierStack);
     }
     public void RestoreSave(CaravanSaveData data)
     {
         _currentAttack = data.attack; _currentBargain = data.bargain; _currentCapacity = data.capacity;
+        _initiativeDelta = Mathf.Max(-BaseInitiative, data.initiativeDelta);
+        _crewInitiative = 0;
         _teamMultiplierStack = new List<int>(data.multipliers);
         OnStatsChanged?.Invoke();
     }
@@ -153,9 +164,10 @@ public partial class TeamSystem
 {
     public void RestoreCrew(List<string> crew, SaveGameCatalog catalog)
     {
-        // Бонусы уже включены в снимок PlayerStats.
+        // Бонусы атаки, торга и груза уже в снимке. Инициативу пересчитываем по составу команды.
         CurrentTeam.Clear();
         foreach (var id in crew) CurrentTeam.Add(new TeamMember(catalog.Get<UnitData>(id)));
+        RefreshInitiative();
     }
 }
 public partial class GuildSystem
@@ -240,7 +252,7 @@ public partial class BattleManager
         if (_card == null) return;
         // Как при живом бое, оставляем на экране расчёт броска рядом с итогом.
         RefreshPreview();
-        if (_resolved) uiManager?.DisplayBattleResult(_victory, _card, TotalAttack);
+        if (_resolved && _victory) uiManager?.DisplayBattleResult(true, _card, teamSystem.BattleInitiativeChange(true));
         RefreshPostCombatPreview();
     }
 }
@@ -278,6 +290,8 @@ public partial class AITrader
     public TraderSave CaptureSave(SaveGameCatalog catalog)
     {
         var saved = new TraderSave { profile = catalog.Id(_profile), city = GameSaveService.SceneId(CurrentCity),
+            initiativeDelta = Initiative - _profile.initiative, eliminated = IsEliminated,
+            cityVisitTurn = CityVisitTurn,
             gold = Gold, route = _pathController.CaptureRoute(), position = transform.position, visible = gameObject.activeSelf };
         // Товары ботов сохраняются по ID каталога, как груз игрока.
         foreach (var item in Inventory.GetAll()) saved.goods.Add(new GoodsSave { id = catalog.Id(item.Key),
@@ -287,6 +301,9 @@ public partial class AITrader
     public void RestoreSave(TraderSave saved, SaveGameCatalog catalog)
     {
         Gold = saved.gold; CurrentCity = GameSaveService.Resolve<City>(saved.city);
+        Initiative = Mathf.Max(0, _profile.initiative + saved.initiativeDelta);
+        IsEliminated = saved.eliminated;
+        CityVisitTurn = saved.cityVisitTurn;
         Inventory.Clear(); _avgPurchasePrices.Clear();
         foreach (var good in saved.goods)
         {
@@ -295,6 +312,7 @@ public partial class AITrader
             var item = GameSaveService.ResolveTraderItem(catalog, good.id);
             Inventory.Add(item, good.quantity); _avgPurchasePrices[item] = good.averagePrice;
         }
+        if (IsEliminated) { Eliminate(); return; }
         _pathController.RestoreRoute(saved.route); _chosenPath = _pathController.CurrentPath;
         _state = _chosenPath != null ? TraderState.OnPath : TraderState.InCity;
         if (!_pathController.HasActivePath)

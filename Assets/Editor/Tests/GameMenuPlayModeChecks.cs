@@ -151,6 +151,40 @@ public static partial class GameMenuPlayModeChecks
                     Require(GameSaveService.TryRead(out var first, out _) && first.turn == 1, "Новая партия создаёт автосохранение.");
                     Require(first.traders.Count == 2 && first.botDifficulty == BotDifficulty.Hard &&
                         AITurnManager.Instance.AiTraders.Count == 2, "Количество и сложность применяются до первого сохранения.");
+                    _beforeInitiative = first;
+                    CheckRoadBattles(flow.Catalog);
+                    _stage = 59;
+                    break;
+                case 60:
+                    if (!PlayerCommands.IsReady(GameManager.Instance)) return;
+                    CheckBotRoadBattle(flow.Catalog);
+                    StartOncomingBot(flow.Catalog);
+                    break;
+                case 61:
+                    if (!PlayerCommands.IsReady(GameManager.Instance)) return;
+                    CheckOncomingBot(flow.Catalog);
+                    GameManager.Instance.RestoreSave(_beforeInitiative, flow.Catalog);
+                    StartContestedVisit(flow.Catalog);
+                    _stage = 49;
+                    break;
+                case 50:
+                    if (!PlayerCommands.IsReady(GameManager.Instance)) return;
+                    CheckWaitAndFinish(flow.Catalog, 2, 4);
+                    break;
+                case 51:
+                    if (!PlayerCommands.IsReady(GameManager.Instance)) return;
+                    Require(AITurnManager.Instance.AiTraders[0].IsOnPath &&
+                        AITurnManager.Instance.AiTraders[1].CityVisitTurn == 3, "Первый бот уехал, очередь переходит ко второму.");
+                    CheckWaitAndFinish(flow.Catalog, 3, 4);
+                    break;
+                case 52:
+                    if (!PlayerCommands.IsReady(GameManager.Instance)) return;
+                    CheckCityUnlocked(4);
+                    Require(AITurnManager.Instance.AiTraders[1].IsOnPath, "Второй бот покинул город.");
+                    Debug.Log("GAME_BOT_INITIATIVE_PASSED");
+                    GameManager.Instance.RestoreSave(_beforeInitiative, flow.Catalog);
+                    GameSaveService.TryAutosave();
+                    _stage = 2;
                     CheckCityHand(PauseMenuController.Instance);
                     PrepareCaravan();
                     var city = GameSaveService.Find<CityManager>().PlayerCurrentCity;
@@ -228,8 +262,9 @@ public static partial class GameMenuPlayModeChecks
                 case 8:
                     if (flow.IsBusy) return;
                     var post = GameManager.Instance.CaptureSave(flow.Catalog);
-                    Require(post.phase == GameState.PostEncounter && post.money == _expected.money && post.hand.SequenceEqual(_expected.hand),
-                        "Загрузка результата боя не должна повторно выдавать деньги или карту награды.");
+                    Require(post.phase == GameState.PostEncounter && post.money == _expected.money &&
+                        post.hand.SequenceEqual(_expected.hand) && post.initiativeDelta == _expected.initiativeDelta,
+                        "Загрузка результата боя не должна повторно выдавать деньги, инициативу или карту награды.");
                     CheckEncounterPanel(true);
                     PauseMenuController.Instance.Pause(); PauseMenuController.Instance.RequestMainMenu(); PauseMenuController.Instance.ConfirmQuit();
                     break;
@@ -350,8 +385,14 @@ public static partial class GameMenuPlayModeChecks
                         "Состояние первого игрока сохранено на его клетке дороги.");
                     Require(GameSaveService.TryRead(out var seated, out _) && seated.seats.Count == 2 && seated.activeSeat == 1 &&
                         seated.seats[0].name == "Аня" && seated.seats[1].name == "Борис", "Автосохранение хранит обоих игроков и активное место.");
-                    SelectRoute(SeatRoute()); DrawAny();
-                    ClickPhase(); ClickPhase(); ClickPhase();
+                    var before = game.CaptureSave(flow.Catalog);
+                    SelectRoute(SeatRoute());
+                    var after = game.CaptureSave(flow.Catalog);
+                    Require(game.State == GameState.RoadBattleResult && after.roadBattles.Count == 1 &&
+                        after.deck.SequenceEqual(before.deck) && after.discard.SequenceEqual(before.discard) &&
+                        after.seats[0].journal.Count == before.seats[0].journal.Count + 1 &&
+                        after.journal.Count == before.journal.Count + 1, "Встреча двух игроков заменяет карту и видна обоим.");
+                    ClickPhase();
                     break;
                 }
                 case 19:
@@ -365,7 +406,7 @@ public static partial class GameMenuPlayModeChecks
                     // Повтор: та же партия из снимка начала круга и записанных команд — основа сетевой партии.
                     PlayerCommands.Executed -= Record;
                     _replayEnd = GameSaveService.ComparableJson(game.CaptureSave(flow.Catalog));
-                    Require(_recorded.Count >= 8, "Записаны команды обоих игроков: " + _recorded.Count);
+                    Require(_recorded.Count >= 7, "Записаны команды обоих игроков с заменой карты боем: " + _recorded.Count);
                     game.RestoreSave(_replayStart, flow.Catalog);
                     PlayerCommands.ResetQueue(0);
                     for (int index = 0; index < _recorded.Count; index++)
@@ -410,6 +451,35 @@ public static partial class GameMenuPlayModeChecks
                     Debug.Log("GAME_HOT_SEAT_RESTORE_PASSED");
                     Require(game.TurnNumber == 2 && Get<TMP_Text>(SeatHandoverUI.Instance, "_bannerText").text.EndsWith("круг 2"),
                         "Табло показывает загруженный круг до первого действия игрока.");
+                    StartContestedVisit(flow.Catalog);
+                    _stage = 52;
+                    break;
+                }
+                case 53:
+                    RequireHandover("Аня");
+                    CheckWaitAndFinish(flow.Catalog, 2, 3);
+                    break;
+                case 54:
+                {
+                    var game = GameManager.Instance;
+                    if (game.ActiveSeat != 1 || !game.CanSave) return;
+                    RequireHandover("Борис");
+                    Require(game.Initiative == 6 && game.StoredSeat(0).cityVisitTurn == 3,
+                        "Бонус команды второго игрока определяет порядок даже до смены места.");
+                    CheckCityUnlocked(2);
+                    SelectRoute(SeatRoute()); DrawAny();
+                    ClickPhase(); ClickPhase(); ClickPhase();
+                    break;
+                }
+                case 55:
+                {
+                    var game = GameManager.Instance;
+                    if (game.ActiveSeat != 0 || !game.CanSave) return;
+                    RequireHandover("Аня");
+                    CheckCityUnlocked(3);
+                    Require(game.Initiative == 5 && game.StoredSeat(1).cityVisitTurn == 0, "После выезда место освобождается.");
+                    Debug.Log("GAME_SEAT_INITIATIVE_PASSED");
+                    _stage = 22;
                     DisconnectOnline(flow, bankruptcy: false);
                     break;
                 }
@@ -450,7 +520,8 @@ public static partial class GameMenuPlayModeChecks
         button.onClick.Invoke();
         bool valid = before == GameState.PreparingEncounter
             ? game.State == GameState.ResolvingEvent || game.State == GameState.InBattle
-            : before == GameState.PostEncounter ? game.State == GameState.WaitingForAI : game.State == GameState.PostEncounter;
+            : before is GameState.PostEncounter or GameState.RoadBattleResult
+                ? game.State == GameState.WaitingForAI : game.State == GameState.PostEncounter;
         Require(valid, "Одно нажатие должно продвигать ровно одну фазу: " + before + " → " + game.State);
     }
 

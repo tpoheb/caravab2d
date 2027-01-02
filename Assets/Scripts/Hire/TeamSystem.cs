@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public partial class TeamSystem : MonoBehaviour
@@ -21,6 +22,7 @@ public partial class TeamSystem : MonoBehaviour
 
     public bool TryHireUnit(UnitData unitData)
     {
+        if (GameManager.Instance != null && GameManager.Instance.WaitingForCity) return false;
         if (IsSpecialtyTaken(unitData.specialty))
         {
             GameLog.Info($"[TeamSystem] В команде уже есть {unitData.specialty}!");
@@ -35,6 +37,7 @@ public partial class TeamSystem : MonoBehaviour
         var newMember = new TeamMember(unitData);
         CurrentTeam.Add(newMember);
         newMember.ApplyBonuses(playerStats);
+        RefreshInitiative();
         return true;
     }
 
@@ -57,6 +60,7 @@ public partial class TeamSystem : MonoBehaviour
 
     public void FireUnit(TeamMember member)
     {
+        if (GameManager.Instance != null && GameManager.Instance.WaitingForCity) return;
         if (member == null || ExcessWeightAfterFiring(member) > 0) return;
         RemoveMember(member);
     }
@@ -65,7 +69,14 @@ public partial class TeamSystem : MonoBehaviour
     {
         if (!CurrentTeam.Remove(member)) return;
         member.RemoveBonuses(playerStats);
+        RefreshInitiative();
     }
+
+    private void RefreshInitiative() =>
+        playerStats.SetCrewInitiative(CurrentTeam.Sum(member => member.unitData.initiativeBonus));
+
+    internal int BattleInitiativeChange(bool victory) => victory ? 1 : playerStats.PermanentInitiative > 0 ? -1 : 0;
+    internal void ApplyBattleInitiative(int change) => playerStats.ModifyInitiative(change);
 
     /// <summary>
     /// Увольняет случайного члена команды без выплаты.

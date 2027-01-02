@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// UI-отображение одной записи журнала квестов.
+/// Одна запись журнала квестов и боёв караванов.
 ///
 /// Структура префаба:
 ///   Icon (Image)        — необязательно
@@ -19,6 +19,7 @@ public class JournalEntryUI : MonoBehaviour
 
     [Header("Иконка")]
     [SerializeField] private Sprite questIcon;
+    [SerializeField] private Sprite roadBattleIcon;
 
     public void Setup(JournalEntryData data)
     {
@@ -26,10 +27,10 @@ public class JournalEntryUI : MonoBehaviour
             messageText.text = data.message;
 
         if (turnText != null)
-            turnText.text = $"Ход {data.turnNumber}";
+            turnText.text = data.roadBattle ? $"Ход {data.turnNumber}    Бой караванов" : $"Ход {data.turnNumber}";
 
         if (iconImage != null)
-            iconImage.sprite = questIcon;
+            iconImage.sprite = data.roadBattle ? roadBattleIcon : questIcon;
     }
 
     private void OnValidate()

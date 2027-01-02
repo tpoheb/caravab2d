@@ -20,6 +20,9 @@ public partial class GameManager
 
     public int SeatCount => Math.Max(1, _seats.Count);
     public int ActiveSeat => _activeSeat;
+    public int CityVisitTurn => StoredSeat(_activeSeat)?.cityVisitTurn ?? 0;
+    public bool WaitingForCity => CityVisitTurn > TurnNumber;
+    public int Initiative => playerStats != null ? playerStats.Initiative : 0;
     /// <summary>Партия на нескольких игроков: между ходами показывается экран передачи хода.</summary>
     public bool IsMultiSeat => _seats.Count > 1;
     public string ActiveSeatName => SeatName(_activeSeat);
@@ -38,6 +41,14 @@ public partial class GameManager
     public static string DefaultSeatName(int seat) => "Игрок " + (seat + 1);
 
     public int SeatMoney(int seat) => seat == _activeSeat ? playerInventory.Money : StoredSeat(seat)?.money ?? 0;
+
+    private int SeatInitiative(int index)
+    {
+        if (index == _activeSeat) return Initiative;
+        var seat = _seats[index];
+        return Mathf.Max(0, playerStats.BaseInitiative + seat.initiativeDelta) +
+            seat.crew.Sum(id => _catalog.Get<UnitData>(id).initiativeBonus);
+    }
 
     /// <summary>Места по убыванию денег — итог партии.</summary>
     public IReadOnlyList<(string name, int money)> Standings() => Enumerable.Range(0, SeatCount)
@@ -89,7 +100,50 @@ public partial class GameManager
         // Начинается следующий круг. Вход в город не завершает ход:
         // после городских действий OnPathSelected приведёт на первую клетку.
         TurnNumber++;
+        AssignCityVisits();
         BeginSeatTurn(0);
+    }
+
+    private City QueuedCity(int index)
+    {
+        var seat = _seats[index];
+        if (seat.cityVisitTurn < TurnNumber) return null;
+        return index == _activeSeat ? GameSaveService.Find<CityManager>()?.PlayerCurrentCity :
+            GameSaveService.Resolve<City>(seat.city);
+    }
+
+    // К началу фазы ИИ все люди уже сделали шаг либо остались в городе.
+    internal IEnumerable<(City city, int turns)> WaitingPlayers()
+    {
+        for (int i = 0; i < _seats.Count; i++)
+        {
+            int turns = _seats[i].cityVisitTurn - TurnNumber;
+            if (turns > 0) yield return (QueuedCity(i), turns);
+        }
+    }
+
+    // До первого хода круга видны последние клетки всех участников, включая неактивные места.
+    private void AssignCityVisits()
+    {
+        var queue = new CityInitiative(TurnNumber);
+        for (int i = 0; i < _seats.Count; i++)
+        {
+            var seat = _seats[i];
+            City city;
+            if (i == _activeSeat)
+            {
+                var route = playerToken.RouteController;
+                city = route != null && route.IsReadyToArrive ? route.CurrentPath.FinishCity : QueuedCity(i);
+            }
+            else
+            {
+                var path = GameSaveService.Resolve<PathCellInitializer>(seat.playerRoute?.path);
+                city = path != null && seat.playerRoute.cell >= path.CellCount - 1 ? path.FinishCity : QueuedCity(i);
+            }
+            if (city != null) queue.Add(city, seat.cityVisitTurn, SeatInitiative(i), visit => seat.cityVisitTurn = visit);
+        }
+        if (AITurnManager.Instance != null) queue.AddBots(AITurnManager.Instance.AiTraders);
+        queue.Assign();
     }
 
     private void BeginSeatTurn(int seat)
@@ -102,6 +156,12 @@ public partial class GameManager
             state.started = true;
             Encounter.ResetBattleFlag();
             playerToken.EnterStartCity();
+        }
+        else if (CityVisitTurn > 0 && CityVisitTurn >= TurnNumber && !playerToken.RouteController.HasActivePath)
+        {
+            // Повторный вход снова применил бы эффекты прибытия. Только открываем город.
+            SetState(CityState);
+            GameSaveService.Find<CityManager>().ReopenCity();
         }
         else
         {
@@ -125,7 +185,7 @@ public partial class GameManager
             _activeSeat = seat;
             var incoming = new CaravanSaveData();
             ApplyPlayer(_seats[seat], incoming);
-            RestorePlayer(incoming, _catalog, false);
+            RestorePlayer(incoming, _catalog);
         }
         finally { _switchingSeat = false; }
         GameLog.Info($"[GameManager] Ходит {ActiveSeatName} (место {seat + 1} из {SeatCount}).");
@@ -156,6 +216,7 @@ public partial class GameManager
             foreach (var seat in data.seats) _seats.Add(Clone(seat));
             _activeSeat = Mathf.Clamp(data.activeSeat, 0, _seats.Count - 1);
         }
+        _seats[_activeSeat].cityVisitTurn = data.cityVisitTurn;
         if (IsMultiSeat) SeatHandoverUI.Attach(this);
         SeatChanged?.Invoke();
     }

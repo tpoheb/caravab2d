@@ -112,7 +112,7 @@ public partial class WorldEconomy : MonoBehaviour
 
     /// <summary>
     /// Копия рынков, путей и состояния ботов для фонового планирования. Вызывается на главном потоке.
-    /// seed — общее зерно хода (его берёт TurnQueue из UnityEngine.Random); у каждого бота своё производное.
+    /// seed — общее зерно хода из GameRandom. У каждого бота своё производное.
     /// Снимок не меняет мир и не расходует случайные числа.
     /// </summary>
     public GameSnapshot TakeSnapshot(IReadOnlyList<AITrader> traders = null, int turnNumber = 0, int seed = 0)
@@ -161,7 +161,7 @@ public partial class WorldEconomy : MonoBehaviour
             for (int i = 0; i < traders.Count; i++)
             {
                 var trader = traders[i];
-                if (trader == null) continue;
+                if (trader == null || trader.IsEliminated) continue;
                 var holdings = new Dictionary<int, int>();
                 var averages = new Dictionary<int, float>();
                 foreach (var entry in trader.Inventory.GetAll())
@@ -171,11 +171,17 @@ public partial class WorldEconomy : MonoBehaviour
                     holdings[good] = entry.Value;
                     averages[good] = trader.GetAveragePurchasePrice(entry.Key);
                 }
+                var path = trader.ChosenPath;
+                int wait = !trader.IsOnPath && turnNumber > 0 ? trader.CityVisitTurn - turnNumber : 0;
                 traderSnapshots.Add(new TraderSnapshot(trader, trader.CurrentCity, trader.Gold,
-                    trader.IsOnPath, trader.ChosenPath, holdings, averages, TraderSeed(seed, i)));
+                    trader.IsOnPath, path, holdings, averages, TraderSeed(seed, i),
+                    wait > 0 ? trader.CurrentCity : path != null ? path.FinishCity : null,
+                    wait > 0 ? wait : trader.RemainingSteps, trader.Initiative, wait > 0));
             }
 
-        return new GameSnapshot(citySnapshots, traderSnapshots, goods, turnNumber);
+        var game = GameManager.Instance;
+        return new GameSnapshot(citySnapshots, traderSnapshots, goods, turnNumber,
+            game != null ? game.SeatCount : 1, game != null ? game.WaitingPlayers() : null);
     }
 
     /// <summary>Зерно бота: общее зерно хода и номер в очереди дают разные, но воспроизводимые решения.</summary>

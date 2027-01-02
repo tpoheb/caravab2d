@@ -33,6 +33,7 @@ public static class EndGameChecks
             CheckBattlePenalty(objects, 4, 6);
             CheckBattlePenalty(objects, 10, 0);
             CheckBattlePenalty(objects, 25, 0);
+            CheckRoadBankruptcy(objects);
             CheckLastPurchase(objects);
             CheckMandatoryExpenses(objects);
 
@@ -72,6 +73,7 @@ public static class EndGameChecks
         inventory.Money = 10;
         var game = root.AddComponent<GameManager>();
         Set(game, "playerInventory", inventory);
+        Set(game, "playerStats", stats);
         Set(game, "_gameStarted", true);
         Set(game, "<State>k__BackingField", GameState.InCity);
         Set(game, "<TurnNumber>k__BackingField", 1);
@@ -105,11 +107,37 @@ public static class EndGameChecks
         Require(!nextTurn.MoveNext() && game.TurnNumber == 1, "После поражения личный ход не увеличивается.");
     }
 
+    private static void CheckRoadBankruptcy(List<UnityEngine.Object> objects)
+    {
+        foreach (bool activeLoses in new[] { false, true })
+        {
+            var game = CreateGame(objects, out var inventory);
+            inventory.Money = 100;
+            Set(game, "<State>k__BackingField", GameState.Moving);
+            var seats = (List<SeatSave>)Get(game, "_seats");
+            seats.Add(new SeatSave { name = "Аня", started = true });
+            var other = new SeatSave { name = "Борис", started = true, money = 47, attack = 14 };
+            if (!activeLoses) other.multipliers.Add(-50);
+            seats.Add(other);
+            typeof(GameManager).GetMethod("ResolveRoadBattle", Private).Invoke(game, new object[] { 0, 1 });
+            int loser = activeLoses ? 0 : 1;
+            Require(game.IsGameOver && !game.CanAdvancePhase && game.BankruptSeat == loser &&
+                game.RoadDefeatReason.Contains(game.SeatName(loser)) &&
+                game.SeatMoney(loser) == 0 && game.SeatMoney(1 - loser) == 147,
+                "Проигравший отдаёт последние деньги. Партия заканчивается для обоих участников.");
+            Require(game.Initiative == (activeLoses ? 4 : 6) &&
+                other.initiativeDelta == (activeLoses ? 1 : -1) && other.journal.Count == 1,
+                "Инициатива и журнал второго игрока учитывают бой до завершения партии.");
+        }
+        Debug.Log("ROAD_BATTLE_BANKRUPTCY_PASSED");
+    }
+
     private static void CheckBattlePenalty(List<UnityEngine.Object> objects, int penalty, int expectedMoney)
     {
         var game = CreateGame(objects, out var inventory);
         var team = game.gameObject.AddComponent<TeamSystem>();
         Set(team, "playerInventory", inventory);
+        Set(team, "playerStats", game.GetComponent<PlayerStats>());
         var battle = game.gameObject.AddComponent<BattleManager>();
         Set(battle, "teamSystem", team);
         Set(game, "battleManager", battle);

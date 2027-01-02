@@ -14,6 +14,8 @@ public partial class PlayerStats : MonoBehaviour
     private int _currentAttack;
     private int _currentBargain;
     private int _currentCapacity;
+    private int _initiativeDelta;
+    private int _crewInitiative;
 
     // Накопленный множитель команды (100 = норма, 50 = лихорадка -50%).
     // Стек нужен, потому что несколько эффектов TeamStats могут висеть одновременно.
@@ -21,9 +23,12 @@ public partial class PlayerStats : MonoBehaviour
 
     public PlayerStatsConfig Config => config;
 
-    public int Attack   => ApplyMultipliers(_currentAttack);
-    public int Bargain  => ApplyMultipliers(_currentBargain);
+    public int Attack   => ApplyMultipliers(_currentAttack, _teamMultiplierStack);
+    public int Bargain  => ApplyMultipliers(_currentBargain, _teamMultiplierStack);
     public int Capacity => _currentCapacity; // грузоподъёмность не масштабируется командой
+    public int Initiative => PermanentInitiative + _crewInitiative;
+    internal int PermanentInitiative => BaseInitiative + _initiativeDelta;
+    internal int BaseInitiative => config != null ? config.BaseInitiative : 0;
 
     public event Action OnStatsChanged;
 
@@ -47,6 +52,7 @@ public partial class PlayerStats : MonoBehaviour
         _currentAttack   = config != null ? config.BaseAttack : 0;
         _currentBargain  = config != null ? config.BaseBargain : 0;
         _currentCapacity = config != null ? config.BaseCapacity : 0;
+        _initiativeDelta = _crewInitiative = 0;
         _teamMultiplierStack = new List<int>();
 
         OnStatsChanged?.Invoke();
@@ -70,6 +76,19 @@ public partial class PlayerStats : MonoBehaviour
     public void ModifyCapacity(int value)
     {
         _currentCapacity += value;
+        OnStatsChanged?.Invoke();
+    }
+
+    // Штраф не расходует временные очки команды. В старых сохранениях поправка равна нулю.
+    public void ModifyInitiative(int amount)
+    {
+        _initiativeDelta = Mathf.Max(-BaseInitiative, _initiativeDelta + amount);
+        OnStatsChanged?.Invoke();
+    }
+
+    internal void SetCrewInitiative(int value)
+    {
+        _crewInitiative = value;
         OnStatsChanged?.Invoke();
     }
 
@@ -112,13 +131,13 @@ public partial class PlayerStats : MonoBehaviour
     /// Перемножает все активные множители из стека.
     /// Порядок не важен — итог одинаков.
     /// </summary>
-    private int ApplyMultipliers(int baseValue)
+    internal static int ApplyMultipliers(int baseValue, List<int> multipliers)
     {
-        if (_teamMultiplierStack == null || _teamMultiplierStack.Count == 0)
+        if (multipliers == null || multipliers.Count == 0)
             return baseValue;
 
         float result = baseValue;
-        foreach (int pct in _teamMultiplierStack)
+        foreach (int pct in multipliers)
             result *= (100f + pct) / 100f;
 
         return Mathf.RoundToInt(result);

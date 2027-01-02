@@ -28,6 +28,7 @@ public class EventPanelUI : MonoBehaviour
 
     [Header("Панель")]
     [SerializeField] private GameObject panelRoot;
+    [SerializeField] private GameObject deckRoot;
 
     [Header("Текстовые поля — общие")]
     [Tooltip("Название Shadow-карты или имя врага Battle-карты.")]
@@ -49,6 +50,7 @@ public class EventPanelUI : MonoBehaviour
     [Header("Текстовое поле — итог")]
     [Tooltip("Shadow: результат применения эффекта. Battle: победа/поражение с суммой.")]
     [SerializeField] private TextMeshProUGUI resultText;
+    private TextMeshProUGUI _roadReport;
 
     // ── Unity ─────────────────────────────────────────────────────────────
 
@@ -147,11 +149,13 @@ public class EventPanelUI : MonoBehaviour
     /// Итог боя: победа или поражение с итоговыми числами.
     /// Вызывается из BattleUIManager после броска кубика.
     /// </summary>
-    public void DisplayBattleResult(bool victory, int rewardOrPenalty)
+    public void DisplayBattleResult(bool victory, int rewardOrPenalty, int initiativeChange)
     {
-        SetText(resultText, victory
+        var outcome = victory
             ? $"<color={Positive}><b>ПОБЕДА!</b></color>  +{rewardOrPenalty} фелсов"
-            : $"<color={Negative}><b>ПОРАЖЕНИЕ!</b></color>  {rewardOrPenalty} фелсов");
+            : $"<color={Negative}><b>ПОРАЖЕНИЕ!</b></color>  {rewardOrPenalty} фелсов";
+        string change = initiativeChange > 0 ? $"+{initiativeChange}" : initiativeChange.ToString();
+        SetText(resultText, $"<size=83%>{outcome}   Инициатива {change}</size>");
     }
 
     /// <summary>
@@ -215,6 +219,11 @@ public class EventPanelUI : MonoBehaviour
     /// </summary>
     public void ClearAll()
     {
+        if (_roadReport != null && _roadReport.gameObject.activeSelf)
+        {
+            _roadReport.gameObject.SetActive(false);
+            if (deckRoot != null) deckRoot.SetActive(true);
+        }
         SetText(titleText,       "");
         SetText(descriptionText, "");
         SetText(effectTypeText,  "");
@@ -224,6 +233,41 @@ public class EventPanelUI : MonoBehaviour
     }
 
     // ── Вспомогательные методы ────────────────────────────────────────────
+
+    public void DisplayRoadBattles(System.Collections.Generic.IReadOnlyList<RoadBattleReport> reports)
+    {
+        ClearAll();
+        Show();
+        SetText(titleText, "Бой караванов");
+        if (descriptionText == null || panelRoot == null) return;
+        if (deckRoot != null) deckRoot.SetActive(false);
+        if (_roadReport == null)
+        {
+            _roadReport = Instantiate(descriptionText, panelRoot.transform);
+            _roadReport.name = "RoadBattleReport";
+            var rect = _roadReport.rectTransform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
+            rect.localScale = Vector3.one;
+            rect.anchoredPosition = new Vector2(0, 38);
+            rect.sizeDelta = new Vector2(580, 480);
+            _roadReport.raycastTarget = false;
+            _roadReport.alignment = TextAlignmentOptions.Center;
+            _roadReport.enableAutoSizing = true;
+            _roadReport.fontSizeMin = 12;
+            _roadReport.fontSizeMax = 25;
+            _roadReport.richText = false;
+        }
+        var text = new System.Text.StringBuilder("Атака + инициатива = сила");
+        foreach (var report in reports)
+        {
+            text.Append("\n\n").Append(report.player);
+            if (reports.Count <= 2)
+                text.Append('\n').Append(report.opponent).Append("\n\n").Append(report.outcome);
+            else
+                text.Append("  —  ").Append(report.opponent).Append('\n').Append(report.outcome?.Replace('\n', ' '));
+        }
+        SetText(_roadReport, text.ToString());
+    }
 
     private void Show()
     {

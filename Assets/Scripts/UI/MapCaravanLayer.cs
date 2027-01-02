@@ -122,6 +122,12 @@ internal sealed class MapCaravanLayer
         for (int i = 0; i < _entries.Count; i++)
         {
             var entry = _entries[i];
+            if (entry.Trader != null && entry.Trader.IsEliminated)
+            {
+                entry.Marker.gameObject.SetActive(false);
+                entry.Caption.text = $"{i + 1}. {entry.Name} (выбыл)";
+                continue;
+            }
             Locate(entry, out var city, out var path, out float progress);
             bool visible = city != null && _positions.ContainsKey(city);
             entry.Marker.gameObject.SetActive(visible);

@@ -14,7 +14,11 @@ public class TraderProfile : ScriptableObject
     public string displayName = "Unnamed Trader";
 
     [Header("Характеристики")]
-    [Tooltip("Порядок хода: выше = действует первым при конфликте путей.")]
+    [Tooltip("Базовая атака в бою с другим караваном на дороге.")]
+    [Min(0)] public int attack = 5;
+
+    [Tooltip("При одновременном прибытии в город первым торгует караван с большей инициативой.")]
+    [Min(0)]
     public int initiative = 5;
 
     [Tooltip("Стартовое золото.")]

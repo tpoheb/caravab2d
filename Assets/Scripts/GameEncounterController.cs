@@ -63,7 +63,7 @@ public sealed class GameEncounterController
 
     public bool CanAdvancePhase => !GameManager.IsGameplayBlocked &&
         (State == GameState.PreparingEncounter || State == GameState.ResolvingEvent ||
-         State == GameState.PostEncounter ||
+         State == GameState.PostEncounter || State == GameState.RoadBattleResult ||
          (State == GameState.InBattle && _battleManager.HasDiceRoll));
 
     public void OnShadowCardRevealed()
@@ -127,6 +127,7 @@ public sealed class GameEncounterController
                 break;
 
             case GameState.PostEncounter:
+            case GameState.RoadBattleResult:
                 EndPlayerTurn();
                 break;
         }

@@ -9,6 +9,8 @@ using UnityEngine;
     public string savedAt;
     public int turn;
     public GameState phase;
+    public List<RoadContactSave> roadContacts = new List<RoadContactSave>();
+    public List<RoadBattleReport> roadBattles = new List<RoadBattleReport>();
     public bool pendingBattle;
     // Совместимость со старыми сохранениями; выбор кубика больше не используется.
     public bool choosingDice;
@@ -23,6 +25,7 @@ using UnityEngine;
     public List<string> crew = new List<string>();
     public string guild, statsAsset;
     public int attack, bargain, capacity;
+    public int initiativeDelta, cityVisitTurn;
     public List<int> multipliers = new List<int>();
     public List<string> hand = new List<string>();
     public float penaltyReduction;
@@ -69,6 +72,7 @@ using UnityEngine;
     public List<string> crew = new List<string>();
     public string guild;
     public int attack, bargain, capacity;
+    public int initiativeDelta, cityVisitTurn;
     public List<int> multipliers = new List<int>();
     public List<string> hand = new List<string>();
     public float penaltyReduction;
@@ -80,6 +84,9 @@ using UnityEngine;
     public List<JournalEntryData> journal = new List<JournalEntryData>();
 }
 [Serializable] public sealed class RouteSave { public string path; public int cell = -1; }
+// Номера караванов постоянны на протяжении партии. Сначала места людей, затем боты.
+[Serializable] public struct RoadContactSave { public int first, second; }
+[Serializable] public struct RoadBattleReport { public string player, opponent, outcome; }
 [Serializable] public sealed class GoodsSave { public string id; public int quantity; public float averagePrice; }
 [Serializable] public sealed class MarketSave
 {
@@ -91,6 +98,9 @@ using UnityEngine;
 [Serializable] public sealed class TraderSave
 {
     public string profile, city;
+    public int cityVisitTurn;
+    public int initiativeDelta;
+    public bool eliminated;
     public int gold;
     public RouteSave route = new RouteSave();
     public Vector3 position;

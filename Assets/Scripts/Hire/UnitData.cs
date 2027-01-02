@@ -20,6 +20,8 @@ public class UnitData : ScriptableObject
     public int attackBonus;
     public int bargainBonus;
     public int capacityBonus;
+    [Tooltip("Бонус к инициативе на рынке, пока наёмник в команде.")]
+    [Min(0)] public int initiativeBonus;
 
     [Header("Уникальный перк")]
     [Tooltip("Описание будущего перка. Пока не используется игровой логикой.")]

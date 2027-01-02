@@ -27,15 +27,21 @@ public class TurnQueue
         if (GameManager.IsGameOverActive) yield break;
         TurnNumber++;
         OnTurnStarted?.Invoke(TurnNumber);
-        if (_traders.Count == 0)
+        var active = _traders.Where(t => t is not AITrader bot || !bot.IsEliminated).ToList();
+        if (active.Count == 0)
         {
             OnTurnResolved?.Invoke(TurnNumber);
             yield break;
         }
 
-        var aiTraders = _traders.OfType<AITrader>().ToList();
+        var aiTraders = active.OfType<AITrader>().ToList();
+        // Общая очередь уже назначила места людям и ботам. При отдельном запуске ИИ
+        // распределяем ещё не назначенные места между прибывающими ботами.
+        var visits = new CityInitiative(TurnNumber);
+        visits.AddBots(aiTraders);
+        visits.Assign();
         foreach (var trader in aiTraders) trader.PrepareTurn();
-        // Зерно хода берётся из UnityEngine.Random на главном потоке. Его состояние входит в сохранение,
+        // Зерно хода берётся из GameRandom на главном потоке. Его состояние входит в сохранение,
         // поэтому после загрузки боты принимают те же решения.
         int seed = GameRandom.Range(0, int.MaxValue);
         var snapshot = _economy.TakeSnapshot(aiTraders, TurnNumber, seed);
@@ -47,7 +53,7 @@ public class TurnQueue
         }
 
         // Один снимок для всех планов. Исполнение строго последовательное.
-        var tasks = _traders.Select(trader => Task.Run(() => trader.PlanTurn(snapshot))).ToArray();
+        var tasks = active.Select(trader => Task.Run(() => trader.PlanTurn(snapshot))).ToArray();
         var planning = Task.WhenAll(tasks);
         while (!planning.IsCompleted || PauseMenuController.IsPaused)
         {
@@ -57,26 +63,47 @@ public class TurnQueue
         if (GameManager.IsGameOverActive) yield break;
         if (planning.IsFaulted) _ = planning.Exception;
 
-        var claims = new PathClaims();
+        var intents = new TurnIntent[tasks.Length];
         for (int i = 0; i < tasks.Length; i++)
+        {
+            if (tasks[i].IsFaulted) Debug.LogException(tasks[i].Exception);
+            else if (!tasks[i].IsCanceled) intents[i] = tasks[i].Result;
+        }
+
+        // Первичные решения независимы. Согласуем их на копиях рынков до первой реальной сделки.
+        if (aiTraders.Count > 1)
+        {
+            var competition = Task.Run(() => TradeCompetition.Resolve(snapshot, intents));
+            while (!competition.IsCompleted || PauseMenuController.IsPaused)
+            {
+                if (GameManager.IsGameOverActive) yield break;
+                yield return null;
+            }
+            if (competition.IsFaulted)
+            {
+                Debug.LogException(competition.Exception);
+                OnTurnResolved?.Invoke(TurnNumber);
+                yield break;
+            }
+        }
+
+        var claims = new PathClaims();
+        foreach (var intent in intents)
         {
             while (PauseMenuController.IsPaused && !GameManager.IsGameOverActive) yield return null;
             if (GameManager.IsGameOverActive) yield break;
-            if (tasks[i].IsFaulted)
-            {
-                Debug.LogException(tasks[i].Exception);
-                continue;
-            }
-            if (tasks[i].IsCanceled) continue;
-            var intent = tasks[i].Result;
-            if (intent == null) continue;
-            // За ход на дорогу выезжает не больше одного торговца; кто уже в пути, не блокируется.
+            // Ранее прошедший караван мог разорить следующего бота уже после планирования.
+            if (intent == null || intent.Trader is AITrader { IsEliminated: true }) continue;
+            // Последняя проверка для всех ITrader, включая тех, кто задаёт маршрут вручную.
             if (intent.Departs && intent.SelectedPath != null && !claims.TryClaim(intent.SelectedPath))
             {
-                var blocked = intent.SelectedPath;
+                intent.BlockedPath = intent.SelectedPath;
                 intent.SelectedPath = null;
-                if (intent.Trader is AITrader blockedTrader) blockedTrader.NotifyPathBlocked(blocked);
+                intent.Departs = false;
+                intent.BuyOrders.Clear();
             }
+            if (intent.BlockedPath != null && intent.Trader is AITrader blockedTrader)
+                blockedTrader.NotifyPathBlocked(intent.BlockedPath);
 
             intent.Trader.ExecuteTrade(intent, _economy);
             yield return intent.Trader.ExecuteMovement(intent);
